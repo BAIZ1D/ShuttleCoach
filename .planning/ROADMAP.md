@@ -29,7 +29,7 @@ ShuttleCoach SEA is built through 8 structured, horizontal software engineering 
 **Plans**: 3 plans
 
 Plans:
-- [ ] 01-01: Author Software Requirements Specification (SRS) covering functional, non-functional, and constraint requirements.
+- [x] 01-01: Author Software Requirements Specification (SRS) covering functional, non-functional, and constraint requirements.
 - [ ] 01-02: Design Use Case and User Interaction Diagrams with role-based flow specifications.
 - [ ] 01-03: Design System Architecture, Component Interfaces, Sequence, and Data Flow Diagrams.
 
@@ -159,7 +159,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Software Engineering Specification & Architecture Diagrams | 0/3 | Not started | - |
+| 1. Software Engineering Specification & Architecture Diagrams | 1/3 | In Progress|  |
 | 2. Regional Data Extraction & Preprocessing Pipeline | 0/3 | Not started | - |
 | 3. Tactical ML Model Development & Evaluation | 0/3 | Not started | - |
 | 4. Model Optimization & ONNX Export | 0/2 | Not started | - |
