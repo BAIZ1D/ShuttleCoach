@@ -104,3 +104,85 @@ flowchart TB
     class UC01,UC02,UC03,UC04,UC05,UC06,UC07,UC08,UC09,UC10,UC11 ucStyle;
     class CorePWA,CloudSync subStyle;
 ```
+
+
+---
+
+## 3.0 System Architecture & Component Diagram (SPEC-03)
+
+### 3.1 Structural Overview & Ball-and-Socket Port Modeling
+The UML 2.0 Component Model decouples client-side presentation from tactical machine learning computation and cloud synchronization. To guarantee zero main-thread jank and strict modularity, all inter-subsystem communication is mediated through formal ball-and-socket (lollipop) interfaces:
+- **`ITacticalPredictor`**: Provided by `WebWorkerEngine` to evaluate rally state tensors and return stroke distributions, landing coordinates, and win probabilities. Required by `CourtStoreService`.
+- **`IRallyStateStore`**: Provided by `CourtStoreService` to maintain coordinate state, clamp to court lines, manage mini-rally progression, and notify subscribers. Required by `CanvasRendererService`.
+- **`ICourtRenderer`**: Provided by `CanvasRendererService` to render the 2D SVG court, animate puck coordinates, and project directional flight trajectory arrows.
+- **`IModelRegistry`**: Provided by `FastAPIBackendService` to serve version manifests and download URLs. Required by `OfflineCacheManager`.
+- **`ITelemetrySync`**: Provided by `FastAPIBackendService` to receive batched anonymous telemetry. Required by `TelemetryClientService`.
+- **`IVideoStaging`**: Provided by `FastAPIBackendService` to stage smartphone video uploads for roadmap computer vision processing.
+
+### 3.2 Formal Mermaid Source (`component-architecture`)
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryBorderColor': '#000000', 'primaryTextColor': '#000000', 'lineColor': '#000000', 'tertiaryColor': '#ffffff'}}}%%
+flowchart TB
+    %% Client Edge Subsystem
+    subgraph ClientPWA ["<<subsystem>> ShuttleCoach SEA (Offline PWA Core)"]
+        direction TB
+
+        subgraph PresentationLayer ["Presentation & UI Layer"]
+            CanvasRendererService["<<service>>\nCanvasRendererService\n(2D SVG Court & Flight Overlay)"]
+            UIComponents["<<component>>\nInteractive Board UI\n(Pucks, Selector, Cards)"]
+        end
+
+        subgraph DomainLayer ["Domain State & Storage Layer"]
+            CourtStoreService["<<service>>\nCourtStoreService\n(Rally State, Clamping, History)"]
+            OfflineCacheManager["<<service>>\nOfflineCacheManager\n(Workbox Shell & IndexedDB)"]
+            TelemetryClientService["<<service>>\nTelemetryClientService\n(In-Memory Queue & sendBeacon)"]
+        end
+
+        subgraph EngineLayer ["Tactical Inference Engine Layer"]
+            WebWorkerEngine["<<service>>\nWebWorkerEngine\n(ONNX Runtime Wasm SIMD)"]
+            TabularFallbackEngine["<<service>>\nTabularFallbackEngine\n(Deterministic Heuristic Rules)"]
+        end
+    end
+
+    %% Cloud Sync Subsystem
+    subgraph CloudBackend ["<<subsystem>> Optional Cloud Sync Tier (FastAPI)"]
+        direction TB
+        FastAPIBackendService["<<service>>\nFastAPIBackendService\n(Model Registry, Telemetry, Staging)"]
+    end
+
+    %% Ball-and-Socket Interface Nodes
+    ICourtRenderer(("<<interface>>\nICourtRenderer"))
+    IRallyStateStore(("<<interface>>\nIRallyStateStore"))
+    ITacticalPredictor(("<<interface>>\nITacticalPredictor"))
+    IModelRegistry(("<<interface>>\nIModelRegistry"))
+    ITelemetrySync(("<<interface>>\nITelemetrySync"))
+    IVideoStaging(("<<interface>>\nIVideoStaging"))
+
+    %% Component Realizations (Provides: solid line with circle)
+    CanvasRendererService --- ICourtRenderer
+    CourtStoreService --- IRallyStateStore
+    WebWorkerEngine --- ITacticalPredictor
+    TabularFallbackEngine -.- ITacticalPredictor
+    FastAPIBackendService --- IModelRegistry
+    FastAPIBackendService --- ITelemetrySync
+    FastAPIBackendService --- IVideoStaging
+
+    %% Component Usages (Requires: dashed line to socket)
+    UIComponents -.-> ICourtRenderer
+    UIComponents -.-> IRallyStateStore
+    CanvasRendererService -.-> IRallyStateStore
+    CourtStoreService -.-> ITacticalPredictor
+    OfflineCacheManager -.-> IModelRegistry
+    TelemetryClientService -.-> ITelemetrySync
+    UIComponents -.-> IVideoStaging
+
+    %% Styling Directives (Classic Monochrome)
+    classDef compStyle fill:#ffffff,stroke:#000000,stroke-width:1.5px,color:#000000;
+    classDef ifaceStyle fill:#ffffff,stroke:#000000,stroke-width:1.5px,color:#000000;
+    classDef subStyle fill:#ffffff,stroke:#000000,stroke-width:1.5px,stroke-dasharray: 4 4,color:#000000;
+
+    class CanvasRendererService,UIComponents,CourtStoreService,OfflineCacheManager,TelemetryClientService,WebWorkerEngine,TabularFallbackEngine,FastAPIBackendService compStyle;
+    class ICourtRenderer,IRallyStateStore,ITacticalPredictor,IModelRegistry,ITelemetrySync,IVideoStaging ifaceStyle;
+    class ClientPWA,CloudBackend,PresentationLayer,DomainLayer,EngineLayer subStyle;
+```
