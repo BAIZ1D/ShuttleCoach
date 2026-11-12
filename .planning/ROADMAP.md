@@ -6,7 +6,7 @@ ShuttleCoach SEA is built through 8 structured, horizontal software engineering 
 
 ## Phases
 
-- [ ] **Phase 1: Software Engineering Specification & Architecture Diagrams** - Formal SRS, Use Case Diagrams, System Architecture, and Sequence/Data Flow Diagrams.
+- [x] **Phase 1: Software Engineering Specification & Architecture Diagrams** - Formal SRS, Use Case Diagrams, System Architecture, and Sequence/Data Flow Diagrams. (completed 2026-11-12)
 - [ ] **Phase 2: Regional Data Extraction & Preprocessing Pipeline** - Filter INA/MAS/THA from ShuttleSet & ShuttleSet22, homography projection to court meters, data cleaning, and feature tensors.
 - [ ] **Phase 3: Tactical ML Model Development & Evaluation** - Train lightweight stroke classification, landing grid regression, and win-probability models with playstyle conditioning.
 - [ ] **Phase 4: Model Optimization & ONNX Export** - Quantize models to INT8 ONNX (<10MB) and verify numerical equivalence with Python baselines.
@@ -31,7 +31,7 @@ ShuttleCoach SEA is built through 8 structured, horizontal software engineering 
 Plans:
 - [x] 01-01: Author Software Requirements Specification (SRS) covering functional, non-functional, and constraint requirements.
 - [x] 01-02: Design Use Case and User Interaction Diagrams with role-based flow specifications.
-- [ ] 01-03: Design System Architecture, Component Interfaces, Sequence, and Data Flow Diagrams.
+- [x] 01-03: Design System Architecture, Component Interfaces, Sequence, and Data Flow Diagrams.
 
 ---
 
@@ -159,7 +159,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Software Engineering Specification & Architecture Diagrams | 2/3 | In Progress|  |
+| 1. Software Engineering Specification & Architecture Diagrams | 3/3 | Complete   | 2026-11-12 |
 | 2. Regional Data Extraction & Preprocessing Pipeline | 0/3 | Not started | - |
 | 3. Tactical ML Model Development & Evaluation | 0/3 | Not started | - |
 | 4. Model Optimization & ONNX Export | 0/2 | Not started | - |

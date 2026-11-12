@@ -11,8 +11,8 @@ Requirements for initial release, structured into systematic software engineerin
 
 - [x] **SPEC-01**: Formal Software Requirements Specification (SRS) detailing Functional and Non-Functional Requirements.
 - [x] **SPEC-02**: Comprehensive Use Case Diagram modeling Student Player, Rural School Coach, and System boundaries (online/offline).
-- [ ] **SPEC-03**: System Architecture Diagram & Component Diagram showing Data Pipeline, Model Engine, Client PWA, and FastAPI Backend.
-- [ ] **SPEC-04**: Sequence Diagrams & Data Flow Diagrams illustrating user interaction, offline tensor processing, and model inference flow.
+- [x] **SPEC-03**: System Architecture Diagram & Component Diagram showing Data Pipeline, Model Engine, Client PWA, and FastAPI Backend.
+- [x] **SPEC-04**: Sequence Diagrams & Data Flow Diagrams illustrating user interaction, offline tensor processing, and model inference flow.
 
 ### Regional Data & Preprocessing Pipeline (DATA)
 
@@ -91,8 +91,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | SPEC-01 | Phase 1 | Complete |
 | SPEC-02 | Phase 1 | Complete |
-| SPEC-03 | Phase 1 | Pending |
-| SPEC-04 | Phase 1 | Pending |
+| SPEC-03 | Phase 1 | Complete |
+| SPEC-04 | Phase 1 | Complete |
 | DATA-01 | Phase 2 | Pending |
 | DATA-02 | Phase 2 | Pending |
 | DATA-03 | Phase 2 | Pending |
