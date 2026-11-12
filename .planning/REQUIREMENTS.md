@@ -16,7 +16,7 @@ Requirements for initial release, structured into systematic software engineerin
 
 ### Regional Data & Preprocessing Pipeline (DATA)
 
-- [ ] **DATA-01**: Regional data extraction script filtering matches from both ShuttleSet and ShuttleSet22 for Indonesian (INA), Malaysian (MAS), and Thai (THA) players.
+- [x] **DATA-01**: Regional data extraction script filtering matches from both ShuttleSet and ShuttleSet22 for Indonesian (INA), Malaysian (MAS), and Thai (THA) players.
 - [ ] **DATA-02**: Homography projective transformation converting camera pixel space coordinates to standardized metric court meters ($13.4\text{m} \times 5.18\text{m}$).
 - [ ] **DATA-03**: Data cleaning pipeline dropping flawed rallies, removing unknown stroke types, and standardizing player names.
 - [ ] **DATA-04**: Feature engineering module constructing normalized state vectors $(x, y, ox, oy, \text{stroke}, \text{score}, \text{round})$.
@@ -93,7 +93,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SPEC-02 | Phase 1 | Complete |
 | SPEC-03 | Phase 1 | Complete |
 | SPEC-04 | Phase 1 | Complete |
-| DATA-01 | Phase 2 | Pending |
+| DATA-01 | Phase 2 | Complete |
 | DATA-02 | Phase 2 | Pending |
 | DATA-03 | Phase 2 | Pending |
 | DATA-04 | Phase 2 | Pending |
