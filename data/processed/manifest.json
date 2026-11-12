@@ -1,0 +1,43 @@
+{
+  "manifest_version": "1.0.0",
+  "timestamp": "2026-11-12T03:45:51.260328+00:00",
+  "seed": 42,
+  "gamma": 0.9,
+  "horizon_cap": 20,
+  "row_counts": {
+    "train": 19295,
+    "val": 4642,
+    "test": 3253,
+    "total": 27190
+  },
+  "match_counts": {
+    "train": 30,
+    "val": 6,
+    "test": 6,
+    "total": 42
+  },
+  "class_distribution": {
+    "net shot": 5786,
+    "lob": 4370,
+    "defensive shot": 3411,
+    "smash": 3247,
+    "drop": 2385,
+    "short service": 2244,
+    "clear": 2210,
+    "push/rush": 2185,
+    "drive": 939,
+    "long service": 413
+  },
+  "regional_distribution": {
+    "OTHER": 12036,
+    "THA": 5936,
+    "INA": 5202,
+    "MAS": 4016
+  },
+  "sha256_checksums": {
+    "train.parquet": "641be492c6f9a33aee2c3479e5a08dec7a567a82ed2d4683f28e2eee6184e464",
+    "val.parquet": "66e2183e4119f16542b91a215be7be5fc2596fd9b0e0c04682cdd81e070203bb",
+    "test.parquet": "182877064842384ef69990406267cc4fe33f74b490b70ec00092089da93f4b8c",
+    "metadata.json": "7799b34560cacf50de6150a67eb932375333f44fa5e041928b7c3abdef54ed78"
+  }
+}

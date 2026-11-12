@@ -1,6 +1,7 @@
 """Integration and unit test suite for the badminton tactical data pipeline."""
 
 import ast
+import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -621,3 +622,83 @@ def test_splitter_partition_dataset_preservation():
     assert len(val_df) == 5
     assert len(test_df) == 5
     assert len(train_df) + len(val_df) + len(test_df) == len(df)
+
+
+
+# ==============================================================================
+# End-to-End Pipeline & Quality Gate Tests (DATA-05, D-20)
+# ==============================================================================
+
+
+from src.data.pipeline import compute_sha256, run_pipeline
+
+
+def test_e2e_pipeline_mock(mock_data_dir: Path, tmp_path: Path):
+    """Verifies complete end-to-end pipeline execution and serialization on mock fixtures."""
+    out_dir = tmp_path / "processed"
+    res = run_pipeline(
+        raw_dir=mock_data_dir,
+        out_dir=out_dir,
+        train_ratio=0.70,
+        val_ratio=0.15,
+        test_ratio=0.15,
+        seed=42,
+    )
+
+    assert res["total_rows"] == 4
+    assert (out_dir / "train.parquet").exists()
+    assert (out_dir / "val.parquet").exists()
+    assert (out_dir / "test.parquet").exists()
+    assert (out_dir / "metadata.json").exists()
+    assert (out_dir / "manifest.json").exists()
+
+    # Verify parquet files are readable and schema is consistent
+    df_train = pd.read_parquet(out_dir / "train.parquet")
+    assert not df_train.empty
+    critical_cols = [
+        "player_x_m", "player_y_m", "opponent_x_m", "opponent_y_m",
+        "landing_x_m", "landing_y_m", "target_core_type", "target_landing_zone"
+    ]
+    assert df_train[critical_cols].isna().sum().sum() == 0
+
+    # Verify SHA-256 integrity
+    with open(out_dir / "manifest.json") as f:
+        manifest = json.load(f)
+    for fname, expected_hash in manifest["sha256_checksums"].items():
+        actual_hash = compute_sha256(out_dir / fname)
+        assert actual_hash == expected_hash, f"Hash mismatch for {fname}"
+
+
+
+def test_e2e_pipeline_full_corpus():
+    """Verifies generated data/processed artifacts meet all DATA-04/05 and EVAL-01 criteria."""
+    out_dir = Path("data/processed")
+    assert (out_dir / "train.parquet").exists()
+    assert (out_dir / "val.parquet").exists()
+    assert (out_dir / "test.parquet").exists()
+    assert (out_dir / "metadata.json").exists()
+    assert (out_dir / "manifest.json").exists()
+
+    df_train = pd.read_parquet(out_dir / "train.parquet")
+    df_val = pd.read_parquet(out_dir / "val.parquet")
+    df_test = pd.read_parquet(out_dir / "test.parquet")
+
+    total_rows = len(df_train) + len(df_val) + len(df_test)
+    assert total_rows >= 15000, f"Expected >= 15000 rows, got {total_rows}"
+
+    # Critical columns must have 0 nulls across all three splits
+    critical_cols = [
+        "player_x_m", "player_y_m", "player_x_norm", "player_y_norm",
+        "opponent_x_m", "opponent_y_m", "opponent_x_norm", "opponent_y_norm",
+        "landing_x_m", "landing_y_m", "landing_x_norm", "landing_y_norm",
+        "target_core_type", "target_landing_zone", "target_win_prob"
+    ]
+    for split_df in [df_train, df_val, df_test]:
+        assert split_df[critical_cols].isna().sum().sum() == 0
+
+    # Verify SHA-256 checksums match manifest
+    with open(out_dir / "manifest.json") as f:
+        manifest = json.load(f)
+    for fname, expected_hash in manifest["sha256_checksums"].items():
+        actual_hash = compute_sha256(out_dir / fname)
+        assert actual_hash == expected_hash, f"Hash mismatch for {fname}"

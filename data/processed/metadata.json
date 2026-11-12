@@ -1,0 +1,424 @@
+{
+  "dataset_name": "ShuttleCoach SEA Processed Corpus",
+  "version": "1.0.0",
+  "creation_timestamp": "2026-11-12T03:45:51.215045+00:00",
+  "total_rows": 27190,
+  "total_matches": 42,
+  "banned_flaws": true,
+  "court_geometry": {
+    "width_m": 5.18,
+    "length_m": 13.4,
+    "net_y_m": 6.7
+  },
+  "class_mappings": {
+    "core_classes": [
+      "smash",
+      "drop",
+      "clear",
+      "drive",
+      "net shot",
+      "lob",
+      "push/rush",
+      "defensive shot",
+      "short service",
+      "long service"
+    ],
+    "core_class_to_code": {
+      "smash": 0,
+      "drop": 1,
+      "clear": 2,
+      "drive": 3,
+      "net shot": 4,
+      "lob": 5,
+      "push/rush": 6,
+      "defensive shot": 7,
+      "short service": 8,
+      "long service": 9
+    },
+    "chinese_to_core": {
+      "發短球": "short service",
+      "發小球": "short service",
+      "發長球": "long service",
+      "長球": "clear",
+      "殺球": "smash",
+      "點扣": "smash",
+      "切球": "drop",
+      "過度切球": "drop",
+      "過渡切球": "drop",
+      "放小球": "net shot",
+      "勾球": "net shot",
+      "挑球": "lob",
+      "推球": "push/rush",
+      "撲球": "push/rush",
+      "平球": "drive",
+      "小平球": "drive",
+      "後場抽平球": "drive",
+      "擋小球": "defensive shot",
+      "防守回挑": "defensive shot",
+      "防守回抽": "defensive shot"
+    },
+    "chinese_to_detailed": {
+      "發短球": "short service",
+      "發小球": "short service",
+      "發長球": "long service",
+      "長球": "clear",
+      "殺球": "smash",
+      "點扣": "wrist smash",
+      "切球": "drop",
+      "過度切球": "passive drop",
+      "過渡切球": "passive drop",
+      "放小球": "net shot",
+      "勾球": "cross-court net shot",
+      "挑球": "lob",
+      "推球": "push",
+      "撲球": "rush",
+      "平球": "drive",
+      "小平球": "driven flight",
+      "後場抽平球": "back-court drive",
+      "擋小球": "return net",
+      "防守回挑": "defensive return lob",
+      "防守回抽": "defensive return drive"
+    }
+  },
+  "landing_grid": {
+    "zones": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "zone_labels": {
+      "1": "Forecourt Left",
+      "2": "Forecourt Center",
+      "3": "Forecourt Right",
+      "4": "Midcourt Left",
+      "5": "Midcourt Center",
+      "6": "Midcourt Right",
+      "7": "Rearcourt Left",
+      "8": "Rearcourt Center",
+      "9": "Rearcourt Right",
+      "10": "Out-of-bounds"
+    }
+  },
+  "normalization_statistics": {
+    "player_x_m": {
+      "mean": 2.7021005641669116,
+      "std": 1.057365782319125,
+      "min": -0.09997933991100463,
+      "max": 5.076388009398546
+    },
+    "player_y_m": {
+      "mean": 3.145904562058992,
+      "std": 1.5040405408025284,
+      "min": -0.45688373772074437,
+      "max": 6.513934039917281
+    },
+    "opponent_x_m": {
+      "mean": 2.5086559978516383,
+      "std": 0.7378145317451196,
+      "min": -0.757231406925184,
+      "max": 5.6659907707151556
+    },
+    "opponent_y_m": {
+      "mean": 10.509902594267702,
+      "std": 0.9560362347592677,
+      "min": 6.810144600901456,
+      "max": 14.246202256844223
+    },
+    "landing_x_m": {
+      "mean": 2.6310405988147796,
+      "std": 1.670288945874702,
+      "min": -1.0,
+      "max": 6.18
+    },
+    "landing_y_m": {
+      "mean": 9.986502909997295,
+      "std": 2.0660624727924355,
+      "min": -0.5193443879542409,
+      "max": 14.4
+    }
+  },
+  "roster_summary": {
+    "Aakarshi Kashyap": {
+      "country": "IND",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Akane Yamaguchi": {
+      "country": "JPN",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "An Se Young": {
+      "country": "KOR",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Anders Antonsen": {
+      "country": "DEN",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Anthony Sinisuka Ginting": {
+      "country": "INA",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Aya Ohori": {
+      "country": "JPN",
+      "dominant_hand": "L",
+      "gender": "F"
+    },
+    "Brian Yang": {
+      "country": "CAN",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Busanan Ongbamrungphan": {
+      "country": "THA",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Carolina Marin": {
+      "country": "ESP",
+      "dominant_hand": "L",
+      "gender": "F"
+    },
+    "Chen Long": {
+      "country": "CHN",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Chen Yufei": {
+      "country": "CHN",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Chico Aura Dwi Wardoyo": {
+      "country": "INA",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Chou Tien Chen": {
+      "country": "TPE",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Evgeniya Kosetskaya": {
+      "country": "RUS",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Gregoria Mariska Tunjung": {
+      "country": "INA",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Han Yue": {
+      "country": "CHN",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Hans-Kristian Solberg Vittinghus": {
+      "country": "DEN",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "He Bingjiao": {
+      "country": "CHN",
+      "dominant_hand": "L",
+      "gender": "F"
+    },
+    "Heo Kwang Hee": {
+      "country": "KOR",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Jonatan Christie": {
+      "country": "INA",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Kanta Tsuneyama": {
+      "country": "JPN",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Kenta Nishimoto": {
+      "country": "JPN",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Kento Momota": {
+      "country": "JPN",
+      "dominant_hand": "L",
+      "gender": "M"
+    },
+    "Kidambi Srikanth": {
+      "country": "IND",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Kodai Naraoka": {
+      "country": "JPN",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Kunlavut Vitidsarn": {
+      "country": "THA",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Lakshya Sen": {
+      "country": "IND",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Lee Cheuk Yiu": {
+      "country": "HKG",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Lee Zii Jia": {
+      "country": "MAS",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Li Shi Feng": {
+      "country": "CHN",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Liew Daren": {
+      "country": "MAS",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Line Christophersen": {
+      "country": "DEN",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Loh Kean Yew": {
+      "country": "SGP",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Lu Guangzu": {
+      "country": "CHN",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Mia Blichfeldt": {
+      "country": "DEN",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Michelle Li": {
+      "country": "CAN",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Neslihan Yigit": {
+      "country": "TUR",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Ng Ka Long Angus": {
+      "country": "HKG",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Nozomi Okuhara": {
+      "country": "JPN",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Pornpawee Chochuwong": {
+      "country": "THA",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Prannoy H. S.": {
+      "country": "IND",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Pusarla V. Sindhu": {
+      "country": "IND",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Rasmus Gemke": {
+      "country": "DEN",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Ratchanok Intanon": {
+      "country": "THA",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Saina Nehwal": {
+      "country": "IND",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Sameer Verma": {
+      "country": "IND",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Sayaka Takahashi": {
+      "country": "JPN",
+      "dominant_hand": "L",
+      "gender": "F"
+    },
+    "Shi Yuqi": {
+      "country": "CHN",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Supanida Katethong": {
+      "country": "THA",
+      "dominant_hand": "L",
+      "gender": "F"
+    },
+    "Tai Tzu Ying": {
+      "country": "TPE",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Viktor Axelsen": {
+      "country": "DEN",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Wang Tzu Wei": {
+      "country": "TPE",
+      "dominant_hand": "R",
+      "gender": "M"
+    },
+    "Wang Zhiyi": {
+      "country": "CHN",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Yeo Jia Min": {
+      "country": "SGP",
+      "dominant_hand": "R",
+      "gender": "F"
+    },
+    "Zhao Junpeng": {
+      "country": "CHN",
+      "dominant_hand": "L",
+      "gender": "M"
+    }
+  }
+}
