@@ -333,6 +333,12 @@ def _create_mock_rally_df() -> pd.DataFrame:
     return pd.DataFrame({
         "match_id": ["mock_match"] * 8,
         "set_number": [1] * 8,
+        "winner_name": ["Anthony Sinisuka Ginting"] * 8,
+        "loser_name": ["Anders Antonsen"] * 8,
+        "winner_iso": ["INA"] * 8,
+        "loser_iso": ["DEN"] * 8,
+        "roundscore_A": [0, 0, 0, 0, 1, 1, 1, 1],
+        "roundscore_B": [0, 0, 0, 0, 0, 0, 0, 0],
         "rally": [1, 1, 1, 1, 2, 2, 2, 2],
         "ball_round": [1, 2, 3, 4, 1, 2, 3, 4],
         "player": [
@@ -340,6 +346,10 @@ def _create_mock_rally_df() -> pd.DataFrame:
             "Anthony Sinisuka Ginting", "Anders Antonsen",
             "Anthony Sinisuka Ginting", "Anders Antonsen",
             "Anthony Sinisuka Ginting", "Anders Antonsen"
+        ],
+        "getpoint_player": [
+            np.nan, np.nan, np.nan, "Anthony Sinisuka Ginting",
+            np.nan, np.nan, np.nan, "Anders Antonsen"
         ],
         "type": [
             "發短球", "放小球", "挑球", "殺球",
@@ -457,3 +467,96 @@ def test_cleaner_on_sea_corpus():
         total_clean_rows += len(df_clean)
 
     assert total_clean_rows > 1000, f"Expected >1000 rows across 3 matches, got {total_clean_rows}"
+
+
+
+# ==============================================================================
+# Feature Engineering Tests (DATA-04)
+# ==============================================================================
+
+
+from src.data.features import engineer_dataset_features, engineer_rally_features
+
+
+def test_features_markovian_lag_and_serve():
+    """Verifies K=1 Markovian lag state continuity and serve initialization (D-04, D-18)."""
+    df_raw = _create_mock_rally_df()
+    H = np.eye(3, dtype=np.float64)
+    df_clean = clean_match_rallies(df_raw, H)
+
+    df_feat = engineer_dataset_features(df_clean)
+    assert not df_feat.empty
+
+    r1 = df_feat[df_feat["rally"] == 1].reset_index(drop=True)
+    assert len(r1) == 4
+
+    # Stroke 1: Serve
+    assert r1.loc[0, "is_serve"] == 1
+    assert r1.loc[0, "incoming_core_type"] == "none"
+    assert r1.loc[0, "incoming_core_type_code"] == -1
+    assert r1.loc[0, "incoming_landing_zone"] == 0
+    assert np.isnan(r1.loc[0, "incoming_landing_x_m"])
+
+    # Stroke 2: Lag state equals Stroke 1 ground truth
+    assert r1.loc[1, "is_serve"] == 0
+    assert r1.loc[1, "incoming_core_type"] == r1.loc[0, "core_type"]
+    assert r1.loc[1, "incoming_core_type_code"] == r1.loc[0, "core_type_code"]
+    assert r1.loc[1, "incoming_landing_zone"] == r1.loc[0, "landing_zone"]
+    assert abs(r1.loc[1, "incoming_landing_x_m"] - r1.loc[0, "landing_x_m"]) < 1e-4
+
+    # Stroke 3: Lag state equals Stroke 2 ground truth
+    assert r1.loc[2, "incoming_core_type"] == r1.loc[1, "core_type"]
+    assert r1.loc[2, "incoming_landing_zone"] == r1.loc[1, "landing_zone"]
+
+
+def test_features_pressure_and_score():
+    """Verifies score differential, game point flag, and clutch calculations (D-12)."""
+    df_raw = _create_mock_rally_df()
+    df_raw["roundscore_A"] = [20, 20, 20, 20, 15, 15, 15, 15]
+    df_raw["roundscore_B"] = [18, 18, 18, 18, 14, 14, 14, 14]
+    df_raw["winner_name"] = "Anthony Sinisuka Ginting"
+
+    H = np.eye(3, dtype=np.float64)
+    df_clean = clean_match_rallies(df_raw, H)
+    df_feat = engineer_dataset_features(df_clean)
+
+    # Rally 1 at 20-18: is_game_point should be 1
+    r1 = df_feat[df_feat["rally"] == 1]
+    assert (r1["is_game_point"] == 1).all()
+    assert (r1["score_differential"] == 2).iloc[0]  # Ginting leading by 2
+    assert (r1["clutch_score"] > 0).all()
+
+    # Rally 2 at 15-14: is_game_point should be 0
+    r2 = df_feat[df_feat["rally"] == 2]
+    assert (r2["is_game_point"] == 0).all()
+
+
+def test_features_temporal_discount_rewards():
+    """Verifies temporal discounted returns and win probability monotonicity (D-11, D-15)."""
+    df_raw = _create_mock_rally_df()
+    # Mark Anthony Sinisuka Ginting as winner of rally 1 on last stroke
+    df_raw.loc[3, "getpoint_player"] = "Anthony Sinisuka Ginting"
+
+    H = np.eye(3, dtype=np.float64)
+    df_clean = clean_match_rallies(df_raw, H)
+    df_feat = engineer_dataset_features(df_clean, gamma=0.90, horizon_cap=20)
+
+    r1 = df_feat[df_feat["rally"] == 1].reset_index(drop=True)
+
+    # Verify strokes_remaining decrements to 0
+    assert list(r1["strokes_remaining"]) == [3, 2, 1, 0]
+
+    # Verify Ginting (strokes 0 and 2) has is_rally_winner == 1
+    assert r1.loc[0, "is_rally_winner"] == 1
+    assert r1.loc[2, "is_rally_winner"] == 1
+
+    # Verify Antonsen (strokes 1 and 3) has is_rally_winner == 0
+    assert r1.loc[1, "is_rally_winner"] == 0
+    assert r1.loc[3, "is_rally_winner"] == 0
+
+    # Win prob target must be strictly in [0.0, 1.0]
+    assert (r1["target_win_prob"] >= 0.0).all()
+    assert (r1["target_win_prob"] <= 1.0).all()
+
+    # Winning player's win prob target increases towards 1.0
+    assert r1.loc[2, "target_win_prob"] > r1.loc[0, "target_win_prob"]
