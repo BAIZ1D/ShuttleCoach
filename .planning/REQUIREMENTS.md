@@ -10,7 +10,7 @@ Requirements for initial release, structured into systematic software engineerin
 ### Software Engineering & Design Diagrams (SPEC)
 
 - [x] **SPEC-01**: Formal Software Requirements Specification (SRS) detailing Functional and Non-Functional Requirements.
-- [ ] **SPEC-02**: Comprehensive Use Case Diagram modeling Student Player, Rural School Coach, and System boundaries (online/offline).
+- [x] **SPEC-02**: Comprehensive Use Case Diagram modeling Student Player, Rural School Coach, and System boundaries (online/offline).
 - [ ] **SPEC-03**: System Architecture Diagram & Component Diagram showing Data Pipeline, Model Engine, Client PWA, and FastAPI Backend.
 - [ ] **SPEC-04**: Sequence Diagrams & Data Flow Diagrams illustrating user interaction, offline tensor processing, and model inference flow.
 
@@ -90,7 +90,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | SPEC-01 | Phase 1 | Complete |
-| SPEC-02 | Phase 1 | Pending |
+| SPEC-02 | Phase 1 | Complete |
 | SPEC-03 | Phase 1 | Pending |
 | SPEC-04 | Phase 1 | Pending |
 | DATA-01 | Phase 2 | Pending |
