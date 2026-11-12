@@ -19,8 +19,8 @@ Requirements for initial release, structured into systematic software engineerin
 - [x] **DATA-01**: Regional data extraction script filtering matches from both ShuttleSet and ShuttleSet22 for Indonesian (INA), Malaysian (MAS), and Thai (THA) players.
 - [x] **DATA-02**: Homography projective transformation converting camera pixel space coordinates to standardized metric court meters ($13.4\text{m} \times 5.18\text{m}$).
 - [x] **DATA-03**: Data cleaning pipeline dropping flawed rallies, removing unknown stroke types, and standardizing player names.
-- [ ] **DATA-04**: Feature engineering module constructing normalized state vectors $(x, y, ox, oy, \text{stroke}, \text{score}, \text{round})$.
-- [ ] **DATA-05**: Stratified dataset splitter generating reproducible train, validation, and test splits with parquet serialization.
+- [x] **DATA-04**: Feature engineering module constructing normalized state vectors $(x, y, ox, oy, \text{stroke}, \text{score}, \text{round})$.
+- [x] **DATA-05**: Stratified dataset splitter generating reproducible train, validation, and test splits with parquet serialization.
 
 ### Tactical Machine Learning Models (MODEL)
 
@@ -96,8 +96,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DATA-01 | Phase 2 | Complete |
 | DATA-02 | Phase 2 | Complete |
 | DATA-03 | Phase 2 | Complete |
-| DATA-04 | Phase 2 | Pending |
-| DATA-05 | Phase 2 | Pending |
+| DATA-04 | Phase 2 | Complete |
+| DATA-05 | Phase 2 | Complete |
 | MODEL-01 | Phase 3 | Pending |
 | MODEL-02 | Phase 3 | Pending |
 | MODEL-03 | Phase 3 | Pending |
