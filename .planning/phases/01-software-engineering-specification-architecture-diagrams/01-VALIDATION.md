@@ -37,13 +37,14 @@ created: 2026-11-12
 ## Per-Task Verification Map
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
-|---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 01-01-01 | 01 | 1 | SPEC-01 | T-01-01 | Monolithic SRS structure with zero-PII privacy guarantee | integration | `python3 tests/verify_phase1_specs.py --test srs` | ❌ W0 | ⬜ pending |
-| 01-01-02 | 01 | 1 | SPEC-01 | T-01-02 | Multi-tier verification matrix with quantitative SLAs | unit | `python3 tests/verify_phase1_specs.py --test rtvm` | ❌ W0 | ⬜ pending |
-| 01-02-01 | 02 | 1 | SPEC-02 | T-01-03 | 4-actor Use Case model with Cockburn fully-dressed tables | integration | `python3 tests/verify_phase1_specs.py --test usecases` | ❌ W0 | ⬜ pending |
+|---|---|---|---|---|---|---|---|---|---|
+| 01-01-01 | 01 | 1 | SPEC-01 | T-01-01 | Test harness CLI interface initialization | unit | `python3 tests/verify_phase1_specs.py --help` | ❌ W0 | ⬜ pending |
+| 01-01-02 | 01 | 1 | SPEC-01 | T-01-01 | Monolithic SRS Ch 1–3 structure with zero-PII privacy guarantee | integration | `python3 tests/verify_phase1_specs.py --test srs` | ❌ W0 | ⬜ pending |
+| 01-01-03 | 01 | 1 | SPEC-01 | T-01-02 | RTVM Ch 6.0 and Appendices A–D mathematical & schema definitions | unit | `python3 tests/verify_phase1_specs.py --test rtvm` | ❌ W0 | ⬜ pending |
+| 01-02-01 | 02 | 2 | SPEC-02 | T-01-03 | 4-actor Use Case model with Cockburn fully-dressed tables | integration | `python3 tests/verify_phase1_specs.py --test usecases` | ❌ W0 | ⬜ pending |
 | 01-02-02 | 02 | 2 | SPEC-02 | T-01-04 | Valid Mermaid Use Case diagram syntax & monochrome styling | unit | `python3 tests/verify_phase1_specs.py --test mermaid_uc` | ❌ W0 | ⬜ pending |
-| 01-03-01 | 03 | 2 | SPEC-03 | T-01-05 | Component Diagram with formal ball-and-socket UML interfaces | integration | `python3 tests/verify_phase1_specs.py --test components` | ❌ W0 | ⬜ pending |
-| 01-03-02 | 03 | 2 | SPEC-04 | T-01-06 | 4 Sequence Diagrams and Multi-Level DFD (Level 0/1) | integration | `python3 tests/verify_phase1_specs.py --test sequence_dfd` | ❌ W0 | ⬜ pending |
+| 01-03-01 | 03 | 3 | SPEC-03 | T-01-05 | Component Diagram with formal ball-and-socket UML interfaces | integration | `python3 tests/verify_phase1_specs.py --test components` | ❌ W0 | ⬜ pending |
+| 01-03-02 | 03 | 3 | SPEC-04 | T-01-06 | 4 Sequence Diagrams and Multi-Level DFD (Level 0/1) | integration | `python3 tests/verify_phase1_specs.py --test sequence_dfd` | ❌ W0 | ⬜ pending |
 | 01-03-03 | 03 | 3 | SPEC-03, SPEC-04 | T-01-07 | Headless compilation of 10 standalone monochrome SVG assets | e2e | `python3 tests/verify_phase1_specs.py --test svg_export` | ❌ W0 | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
