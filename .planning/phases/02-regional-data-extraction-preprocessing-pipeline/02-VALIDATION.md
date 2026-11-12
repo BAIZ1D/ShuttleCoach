@@ -1,10 +1,11 @@
 ---
 phase: 02
 slug: regional-data-extraction-preprocessing-pipeline
-status: draft
+status: complete
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-11-12
+verified: 2026-11-12
 ---
 
 # Phase 02 — Validation Strategy
@@ -21,7 +22,7 @@ created: 2026-11-12
 | **Config file** | `pyproject.toml` (Wave 0 configures pytest rootdir and pythonpath) |
 | **Quick run command** | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -m "not slow" -q` |
 | **Full suite command** | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -v` |
-| **Estimated runtime** | ~5 seconds |
+| **Estimated runtime** | ~2 seconds |
 
 ---
 
@@ -38,14 +39,14 @@ created: 2026-11-12
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 02-01-01 | 01 | 0 | DATA-01 | — | N/A | setup | `/opt/homebrew/bin/uv run python -c "import pytest, pandas, pyarrow, numpy, sklearn"` | ❌ W0 | ⬜ pending |
-| 02-01-02 | 01 | 1 | DATA-01 | — | N/A | unit | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -k test_roster` | ❌ W0 | ⬜ pending |
-| 02-01-03 | 01 | 1 | DATA-01 | — | N/A | unit | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -k test_extraction_filter` | ❌ W0 | ⬜ pending |
-| 02-02-01 | 02 | 2 | DATA-02 | — | N/A | unit | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -k test_homography` | ❌ W0 | ⬜ pending |
-| 02-02-02 | 02 | 2 | DATA-03 | — | N/A | unit | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -k test_cleaner` | ❌ W0 | ⬜ pending |
-| 02-03-01 | 03 | 3 | DATA-04 | — | N/A | unit | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -k test_features` | ❌ W0 | ⬜ pending |
-| 02-03-02 | 03 | 3 | DATA-05 | — | N/A | unit | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -k test_splitter` | ❌ W0 | ⬜ pending |
-| 02-03-03 | 03 | 3 | DATA-05 | — | N/A | integration | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -k test_e2e_pipeline` | ❌ W0 | ⬜ pending |
+| 02-01-01 | 01 | 0 | DATA-01 | — | N/A | setup | `/opt/homebrew/bin/uv run python -c "import pytest, pandas, pyarrow, numpy, sklearn"` | ✅ | ✅ green |
+| 02-01-02 | 01 | 1 | DATA-01 | — | N/A | unit | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -k test_roster` | ✅ | ✅ green |
+| 02-01-03 | 01 | 1 | DATA-01 | T-02-01, T-02-03 | Path sanitization & AST eval | unit | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -k test_extraction_filter` | ✅ | ✅ green |
+| 02-02-01 | 02 | 2 | DATA-02 | T-02-04, T-02-06 | Singular matrix & buffer clamp | unit | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -k test_homography` | ✅ | ✅ green |
+| 02-02-02 | 02 | 2 | DATA-03 | T-02-05 | Atomic rally drop | unit | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -k test_cleaner` | ✅ | ✅ green |
+| 02-03-01 | 03 | 3 | DATA-04 | — | N/A | unit | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -k test_features` | ✅ | ✅ green |
+| 02-03-02 | 03 | 3 | DATA-05 | T-02-07 | Zero match leakage assertion | unit | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -k test_splitter` | ✅ | ✅ green |
+| 02-03-03 | 03 | 3 | DATA-05 | T-02-08, T-02-09 | SHA-256 manifest & Snappy Parquet | integration | `/opt/homebrew/bin/uv run pytest tests/test_data_pipeline.py -k test_e2e_pipeline` | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -53,12 +54,12 @@ created: 2026-11-12
 
 ## Wave 0 Requirements
 
-- [ ] `.venv` virtual environment initialized via `/opt/homebrew/bin/uv venv -p /opt/homebrew/bin/python3.12 .venv`
-- [ ] Dependencies installed: `pyarrow`, `pandas`, `numpy`, `scikit-learn`, `pytest`
-- [ ] `pyproject.toml` with pytest configuration (`pythonpath = ["."]`)
-- [ ] `tests/fixtures/mock_match/` synthetic match fixture directory
-- [ ] `tests/test_data_pipeline.py` test harness stubs covering roster, homography, cleaner, features, splitter, and e2e pipeline
-- [ ] `data/processed/.gitkeep` directory initialized
+- [x] `.venv` virtual environment initialized via `/opt/homebrew/bin/uv venv -p /opt/homebrew/bin/python3.12 .venv`
+- [x] Dependencies installed: `pyarrow`, `pandas`, `numpy`, `scikit-learn`, `pytest`
+- [x] `pyproject.toml` with pytest configuration (`pythonpath = ["."]`)
+- [x] `tests/fixtures/mock_match/` synthetic match fixture directory
+- [x] `tests/test_data_pipeline.py` test harness stubs covering roster, homography, cleaner, features, splitter, and e2e pipeline
+- [x] `data/processed/.gitkeep` directory initialized
 
 ---
 
@@ -79,4 +80,4 @@ created: 2026-11-12
 - [x] Feedback latency < 5s
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending YYYY-MM-DD
+**Approval:** verified 2026-11-12
