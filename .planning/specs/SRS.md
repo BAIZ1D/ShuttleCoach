@@ -325,3 +325,375 @@ ShuttleCoach SEA is explicitly engineered to run reliably on resource-constraine
 - **NFR-13 (High-Contrast Outdoor Readability)**: All interactive court lines, markers, and tactical badges must satisfy WCAG 2.1 AAA high-contrast standards (minimum contrast ratio of 7:1 against dark court backgrounds and 4.5:1 against light outdoor glare backgrounds).
 - **NFR-14 (Youth Reading Level SLA)**: All generated tactical coaching advice cues, footwork prompts, and instructional text shall maintain a Flesch-Kincaid reading ease grade level $\le 6.0$, ensuring effortless comprehension by 10-14 year old youth athletes.
 - **NFR-15 (Touch Target Accessibility)**: All touch interaction elements on the court canvas and navigation panels must provide a minimum physical touch target bounding box of $48\times 48\text{ CSS pixels}$ with at least $8\text{px}$ spacing between adjacent targets.
+
+
+---
+
+## 4.0 SYSTEM ARCHITECTURE & COMPONENT MODEL
+
+### 4.1 Multi-Tier Architectural Topology
+ShuttleCoach SEA implements a dual-tier edge/cloud architectural topology designed to prioritize edge autonomy while providing an optional synchronization channel:
+
+1. **Client Edge Subsystem (`<<subsystem>> ShuttleCoach SEA (Offline PWA Core)`)**:
+   - Executes entirely within the user's mobile browser sandbox.
+   - Encapsulates three primary internal services: `CanvasRendererService`, `CourtStoreService`, and `WebWorkerEngine`.
+   - Utilizes `CacheStorage` for static assets and `IndexedDB` for quantized `.onnx` model weights.
+   - Operates fully decoupled from network connectivity; all user interactions, coordinate snapping, inference calculations, and tactical advice generation resolve in-memory.
+2. **Optional Cloud Synchronization Tier (`<<subsystem>> Cloud Sync & Telemetry Backend`)**:
+   - Headless FastAPI service deployed in regional cloud infrastructure (Singapore / Jakarta).
+   - Serves model metadata and binary updates via `IModelRegistry`.
+   - Ingests opt-in anonymized telemetry batches via `ITelemetrySync`.
+   - Provides a staging API contract for video analysis via `IVideoStaging`.
+
+### 4.2 Subsystem Decomposition & Component Interfaces
+The system architecture enforces strict component decoupling through formal UML ball-and-socket interfaces:
+- **`ITacticalPredictor`**: Contract provided by `WebWorkerEngine` to execute tensor predictions (`predictOptimalStroke`, `predictLandingZone`, `evaluateWinProbability`).
+- **`IRallyStateStore`**: Contract provided by `CourtStoreService` to manage rally states, clamp boundary coordinates, and emit reactive updates to subscribers.
+- **`ICourtRenderer`**: Contract provided by `CanvasRendererService` to draw the 2D SVG badminton court, render interactive pucks, and project flight trajectory arrows.
+- **`IModelRegistry`**: Contract provided by `FastAPIBackendService` exposing `getLatestModelMetadata()` and weight download endpoints.
+- **`ITelemetrySync`**: Contract providing non-blocking telemetry ingestion.
+- **`IVideoStaging`**: Contract providing session-based multipart video upload staging.
+
+*(Detailed UML 2.0 Component Diagrams and class interface definitions are formalized in `.planning/specs/DIAGRAMS.md` and Appendix C).*
+
+### 4.3 Operational Sequence Models
+The dynamic runtime behavior of ShuttleCoach SEA is defined across four operational sequence models:
+1. **On-Court Tactile Query to Wasm Output**: User touches the 2D court -> `CourtStoreService` clamps coordinates -> dispatches `postMessage` to `WebWorkerEngine` -> `onnxruntime-web` Wasm executes inference ($\le 50\text{ms}$) -> returns Top-3 strokes, landing zone, and win probability -> `CanvasRendererService` draws flight trajectory arrow -> coaching advice card renders.
+2. **Service Worker Asset & Model Pre-caching**: First browser visit -> Service Worker installs -> Workbox precaches static HTML/CSS/JS shell ($\le 200\text{KB}$) -> fetches quantized INT8 ONNX weights ($\le 10\text{MB}$) -> validates SHA-256 hash -> stores blob in `IndexedDB`.
+3. **Airplane Mode Offline Cold Boot**: Device launched in Airplane Mode -> browser fetches shell from `CacheStorage` -> Web Worker pulls model blob from `IndexedDB` -> verifies local integrity -> transitions to "Offline Ready" state with zero network calls.
+4. **Non-blocking Telemetry & Silent Model Check**: Periodic background check when online -> `GET /api/v1/model/latest` checks version -> if newer model exists, notifies UI -> buffered telemetry events flushed via `navigator.sendBeacon`.
+
+*(Full UML 2.0 sequence diagrams are provided in `.planning/specs/DIAGRAMS.md`).*
+
+### 4.4 Court & Application Lifecycle State Machines
+System states are governed by two formal state machines:
+- **Court Interaction Lifecycle**: `IdleCourt` $\rightarrow$ `PlayerPositioned` $\rightarrow$ `BothPositionsSet` $\rightarrow$ `StrokeDesignated` $\rightarrow$ `InferringWasm` $\rightarrow$ `RecommendationActive` $\rightarrow$ `ChainingMiniRally` $\rightarrow$ `IdleCourt`.
+- **PWA Cache & Connectivity Lifecycle**: `BrowserColdBoot` $\rightarrow$ `ServiceWorkerInstalling` $\rightarrow$ `ShellPrecached` $\rightarrow$ `IndexedDBDownloading` $\rightarrow$ `VerifyingIntegrity` $\rightarrow$ `OfflineReadyState` $\rightarrow$ `ActiveOfflineExecution` $\rightarrow$ `SilentBackgroundSync`.
+
+### 4.5 Data Flow Models (DFD Level 0 Context and Level 1 Functional)
+- **DFD Level 0 Context**: Models the boundary between external entities (Youth Player, PE Coach, External CoachAI Corpus, Backend Service) and Process 0.0 (ShuttleCoach SEA Platform).
+- **DFD Level 1 Decomposition**: Deconstructs Process 0.0 into six discrete subprocesses: Process 1.0 (Coordinate Capture & Validation), Process 2.0 (Playstyle Conditioning), Process 3.0 (Wasm Tensor Inference), Process 4.0 (Visual Overlay & Advice Rendering), Process 5.0 (Offline Cache Management), and Process 6.0 (Telemetry & Staging Dispatch).
+
+---
+
+## 5.0 UN SUSTAINABLE DEVELOPMENT GOALS (SDG 4 & 10) IMPACT FRAMEWORK
+
+### 5.1 Alignment with UN SDG 4: Quality Physical Education & Literacy
+The United Nations Sustainable Development Goal 4 seeks to "ensure inclusive and equitable quality education and promote lifelong learning opportunities for all." In physical education, rural schools across Southeast Asia face severe infrastructural constraints:
+- **Severe Coach-to-Student Deficit**: In rural provinces of Indonesia (e.g., East Java, Lampung), Thailand (Isan, Chiang Rai), and Malaysia (Kelantan, Kedah), a single sports teacher or volunteer coach typically supervises 35 to 50 students per session. Individualized technical and tactical instruction is practically impossible.
+- **Target 4.1 & 4.7 Contribution**: ShuttleCoach SEA bridges this instructional divide by acting as an autonomous, on-demand tactical assistant. Students engage in self-directed tactical problem solving, learning court awareness, strategic shot placement, and footwork anticipation through visual feedback.
+- **Measurable Pedagogical Literacy Metric**: Physical literacy improvement measured by students' ability to recognize optimal tactical responses in common rally situations, lifting tactical decision accuracy by $\ge 40\%$ compared to unassisted practice.
+
+### 5.2 Alignment with UN SDG 10: Reduced Inequalities
+The United Nations Sustainable Development Goal 10 focuses on "reducing inequalities within and among countries." In competitive sports:
+- **The Digital Analytics Divide**: Professional badminton academies in capital cities (Jakarta, Kuala Lumpur, Bangkok) utilize multi-camera optical tracking systems (Hawk-Eye, Dartfish), high-performance cloud clusters, and dedicated biomechanics analysts. Grassroots and rural village youth have zero access to these commercial tools due to hardware costs ($>\$10,000$), expensive software subscriptions, and heavy cloud bandwidth requirements.
+- **Target 10.2 & 10.3 Contribution**: ShuttleCoach SEA delivers elite tactical intelligence—distilled from human-annotated tournament sequences of Olympic and World Champions (Anthony Ginting, Jonatan Christie, Lee Zii Jia, Kunlavut Vitidsarn)—directly onto budget smartphones at zero financial cost, functioning 100% offline without cellular data usage.
+- **Equality Metric**: $100\%$ parity of tactical recommendation quality between a youth player in a remote village court and an elite urban academy student.
+
+### 5.3 Grassroots Usability & Comprehension Metrics
+To ensure effective pedagogical delivery across language and literacy barriers:
+- **Flesch-Kincaid Reading Grade Level $\le 6.0$**: Coaching advice text is rigorously constrained to basic, high-impact phrasing easily understood by 10-14 year old children.
+- **Outdoor Sunlight Legibility**: High-contrast court markings (WCAG 2.1 AAA, contrast ratio $\ge 7:1$) ensure clarity under outdoor conditions on unshaded village courts.
+- **Shared Device Support**: Instant drill reset ($<10\text{ms}$) allows a single teacher's smartphone to be shared seamlessly across 20 consecutive student pairs during a single class period.
+
+---
+
+## 6.0 REQUIREMENTS VERIFICATION & TRACEABILITY MATRIX (RTVM)
+
+The Requirements Traceability Verification Matrix (RTVM) indexes all 30 system requirements across the project lifecycle, mapping each to its allocated development phase, MoSCoW priority, formal qualification method, and quantitative acceptance threshold.
+
+### Qualification Methods Defined (ISO/IEC/IEEE 29148:2018):
+- **Test (T)**: Verification via automated execution of software harnesses against measurable numerical inputs/outputs.
+- **Inspection (I)**: Visual examination of artifacts, diagrams, schemas, or source files against explicit structural rules.
+- **Analysis (A)**: Mathematical, theoretical, or statistical evaluation (e.g., coordinate reprojection error, model accuracy, bundle size).
+- **Demonstration (D)**: Operational observation of dynamic behavior in real or simulated target runtime environments.
+
+### Traceability Matrix Table:
+
+| Req ID | Phase | Requirement Title | MoSCoW Priority | Verification Method | Quantitative Threshold / Acceptance Metric |
+|:---|:---:|:---|:---:|:---:|:---|
+| **SPEC-01** | Phase 1 | Master SRS & BDD Criteria | Must Have | Inspection | 100% IEEE 830 / ISO 29148 chapter compliance; 18 FRs with BDD; Zero-PII codified. |
+| **SPEC-02** | Phase 1 | UML 2.0 Use Case Model | Must Have | Inspection | 11 Cockburn use case tables; 4 actors; classic monochrome styling. |
+| **SPEC-03** | Phase 1 | Component & Subsystem Architecture | Must Have | Inspection | 6 ball-and-socket interfaces defined; multi-tier edge/cloud topology modeled. |
+| **SPEC-04** | Phase 1 | Sequence & Multi-Level DFDs | Must Have | Test | 4 operational sequences; dual state machines; DFD Level 0 & 1; 10 SVGs compiled. |
+| **DATA-01** | Phase 2 | Regional SEA Dataset Extraction | Must Have | Test | Filter ShuttleSet/22 for INA, MAS, THA matches; $\ge 15,000$ valid stroke rows. |
+| **DATA-02** | Phase 2 | Planar Homography Projection | Must Have | Analysis | $p_{real} = \frac{1}{w} H p_{pixel}$; reprojection error $< 0.15\text{ m}$ on court ground plane. |
+| **DATA-03** | Phase 2 | Dataset Cleaning & Normalization | Must Have | Test | 0 unknown strokes (`未知球種`); 0 null player coordinates; standardized names. |
+| **DATA-04** | Phase 2 | Feature Vector Construction | Must Have | Test | Normalized 7-dim state $(x, y, ox, oy, \text{stroke}, \text{score}, \text{round}) \in [0.0, 1.0]$. |
+| **DATA-05** | Phase 2 | Stratified Parquet Splitter | Should Have | Test | 70/15/15 match-stratified train/val/test splits saved in Apache Parquet format. |
+| **MODEL-01**| Phase 3 | 18-Stroke Classification Policy | Must Have | Test | Top-1 accuracy $> 45\%$, Top-3 accuracy $> 65\%$, log-loss $< 1.85$ on test set. |
+| **MODEL-02**| Phase 3 | 9-Zone & Continuous Landing Model | Must Have | Test | 9-zone accuracy $> 55\%$; continuous landing coordinate Mean Squared Error $< 0.8\text{ m}$. |
+| **MODEL-03**| Phase 3 | Temporal Discount Win Probability | Must Have | Analysis | $V(s_t, a_t) = \mathbb{E}[\gamma^{(T-t)} R_T]$ with $\gamma \in [0.85, 0.90]$; $P_{win} \in [0.0, 1.0]$. |
+| **MODEL-04**| Phase 3 | Regional Playstyle Conditioning | Should Have | Analysis | Statistically significant shift ($p < 0.05$) in stroke probabilities under INA/MAS/THA. |
+| **MODEL-05**| Phase 3 | Evaluation Suite & Baseline Report | Must Have | Test | Automated script computing Top-k, log-loss, and MRR against heuristic baselines. |
+| **EXPORT-01**| Phase 4 | ONNX Computational Graph Export | Must Have | Test | Valid `.onnx` model graph with standardized tensor input/output signatures. |
+| **EXPORT-02**| Phase 4 | INT8 Dynamic Quantization | Must Have | Analysis | Model artifact size $\le 10\text{ MB}$ ($10,485,760\text{ bytes}$) with $< 2\%$ accuracy drop. |
+| **EXPORT-03**| Phase 4 | Python vs ONNX Numerical Parity | Must Have | Test | Maximum absolute output discrepancy $\le 1.0 \times 10^{-4}$ across 1,000 test vectors. |
+| **BOARD-01**| Phase 5 | Responsive 2D SVG Court Canvas | Must Have | Demonstration | Accurate BWF dimensions ($13.40\text{m} \times 5.18\text{m}$) scaled responsively across 360-428px. |
+| **BOARD-02**| Phase 5 | Touch-Draggable Coordinate Markers | Must Have | Demonstration | 60fps drag tracking ($\le 16.6\text{ms}$ frame time); minimum $48\times 48\text{px}$ touch target. |
+| **BOARD-03**| Phase 5 | Interactive Incoming Stroke Selector| Must Have | Demonstration | Touch sheet selecting all 18 BWF stroke types with instant state dispatch. |
+| **BOARD-04**| Phase 5 | Visual Trajectory Arrow Overlay | Must Have | Demonstration | Vector arrow connecting player to landing coordinate color-coded by tactical intent. |
+| **BOARD-05**| Phase 5 | Natural Language Coaching Cards | Should Have | Inspection | Actionable tactical advice; Flesch-Kincaid readability grade level $\le 6.0$. |
+| **OFFLINE-01**| Phase 6 | In-Browser Web Worker Wasm Engine| Must Have | Test | `onnxruntime-web` Wasm execution decoupled from UI thread with zero frame drops. |
+| **OFFLINE-02**| Phase 6 | Sub-50ms Inference Latency | Must Have | Test | End-to-end Wasm inference latency $\le 50\text{ms}$ on low-end ARM64 test profile. |
+| **OFFLINE-03**| Phase 6 | Workbox Service Worker Caching | Must Have | Demonstration | Static shell precached ($\le 200\text{KB}$); ONNX stored in IndexedDB; 100% offline boot. |
+| **OFFLINE-04**| Phase 6 | Visual Offline Indicator Badge | Should Have | Demonstration | Status indicator displaying "Offline Ready" or background sync state in UI. |
+| **TIER2-01** | Phase 7 | FastAPI Model Registry & Health | Could Have | Test | `GET /api/v1/model/latest` endpoint returning version, size, and SHA-256 hash. |
+| **TIER2-02** | Phase 7 | Ephemeral Telemetry Ingestion | Could Have | Test | `POST /api/v1/telemetry/batch` accepting $\le 50$ anonymized rally records via sendBeacon. |
+| **TIER2-03** | Phase 7 | Video Upload Staging Contract | Could Have | Inspection | OpenAPI 3.1 specification for chunked MP4 video upload staging (v2 hook). |
+| **EVAL-01**  | Phase 8 | End-to-End Automated Test Suite | Must Have | Test | 100% pass rate across unit, integration, and performance benchmark suites. |
+| **EVAL-02**  | Phase 8 | Viewport & Low-End Device Audit | Must Have | Demonstration | Layout stability and touch accuracy confirmed across 360px, 390px, and 428px viewports. |
+| **EVAL-03**  | Phase 8 | UN SDG 4 & 10 Impact Report | Must Have | Inspection | Formal documentation evaluating physical literacy metrics and rural sports accessibility. |
+
+---
+
+## Appendix A: Mathematical Foundations, Coordinate Systems & Homography Formulations
+
+### A.1 Official BWF Singles Court Metric Dimensions
+Under the Badminton World Federation (BWF) Laws of Badminton:
+- **Total Court Length ($L$)**: $13.40\text{ meters}$ ($44.0\text{ feet}$)
+- **Singles Court Width ($W$)**: $5.18\text{ meters}$ ($17.0\text{ feet}$)
+- **Net Line Position**: $y_{net} = 6.70\text{ meters}$
+- **Short Service Lines**: $1.98\text{ m}$ from net line $\Rightarrow y = 4.72\text{ m}$ (Opponent) and $y = 8.68\text{ m}$ (Player)
+- **Center Line**: $x = \frac{5.18}{2} = 2.59\text{ meters}$ (dividing left and right service courts)
+- **Net Post Height**: $1.55\text{ meters}$ at inner sidelines; $1.524\text{ meters}$ at court center
+
+### A.2 Four Standard Coordinate Frames
+1. **Camera Pixel Frame ($\mathcal{F}_{pixel}$)**: Discrete integer coordinates $[x_{pixel}, y_{pixel}]^T \in [0, W_{res}] \times [0, H_{res}]$ extracted from broadcast video footage.
+2. **Metric Court Frame ($\mathcal{F}_{metric}$)**: Real-world Cartesian coordinates $[x, y]^T \in [0.0, 5.18] \times [0.0, 13.40]$ in meters. Origin $(0, 0)$ is fixed at the top-left singles corner.
+3. **Normalized ML Feature Frame ($\mathcal{F}_{norm}$)**: Scale-invariant feature space $[x_{norm}, y_{norm}]^T \in [0.0, 1.0] \times [0.0, 1.0]$:
+   $$x_{norm} = \frac{x}{5.18}, \quad y_{norm} = \frac{y}{13.40}$$
+4. **SVG Vector Canvas Frame ($\mathcal{F}_{svg}$)**: High-resolution viewport defined by `viewBox="0 0 518 1340"`. Translates 1 centimeter directly to 1 SVG coordinate unit.
+
+### A.3 Planar Homography Formulation
+Planar perspective distortion between broadcast camera pixels and the metric court plane is modeled via projective transformation:
+$$\begin{bmatrix} X \\ Y \\ w \end{bmatrix} = H \cdot \begin{bmatrix} x_{pixel} \\ y_{pixel} \\ 1 \end{bmatrix} = \begin{bmatrix} h_{11} & h_{12} & h_{13} \\ h_{21} & h_{22} & h_{23} \\ h_{31} & h_{32} & h_{33} \end{bmatrix} \begin{bmatrix} x_{pixel} \\ y_{pixel} \\ 1 \end{bmatrix}$$
+The metric court coordinates are obtained via perspective division:
+$$p_{real} = \begin{bmatrix} x_{real} \\ y_{real} \end{bmatrix} = \begin{bmatrix} X / w \\ Y / w \end{bmatrix} = \frac{1}{w} H p_{pixel}$$
+where the homogeneous scale factor $w = h_{31} x_{pixel} + h_{32} y_{pixel} + h_{33}$.
+
+The inverse mapping from metric court coordinates back to pixel space is derived using the matrix inverse $H^{-1}$:
+$$p_{pixel} \sim H^{-1} \cdot p_{metric}$$
+
+### A.4 9-Zone Court Grid Discretization & Centroid Table
+The half-court target area is partitioned into 9 strategic tactical zones, with Zone 10 designating out-of-bounds:
+- **Columns (Width)**:
+  - Left Column: $x \in [0.00\text{ m}, 1.727\text{ m}]$
+  - Center Column: $x \in [1.727\text{ m}, 3.453\text{ m}]$
+  - Right Column: $x \in [3.453\text{ m}, 5.180\text{ m}]$
+- **Rows (Depth from Net to Baseline)**:
+  - Forecourt (Net Zone): $\Delta y \in [0.00\text{ m}, 1.98\text{ m}]$
+  - Midcourt (Drive/Body Zone): $\Delta y \in [1.98\text{ m}, 4.70\text{ m}]$
+  - Backcourt (Rear Baseline Zone): $\Delta y \in [4.70\text{ m}, 6.70\text{ m}]$
+
+**Centroid Coordinates ($x_c, y_c$) in Half-Court Metric Space:**
+
+| Zone ID | Zone Tactical Name | $x_{centroid}\text{ (m)}$ | $y_{centroid}\text{ (m)}$ | Strategic Purpose / Tactical Role |
+|:---:|:---|:---:|:---:|:---|
+| **1** | Forecourt Right | $4.317$ | $0.990$ | Tight spinning net shot, tumbling drop, short serve return. |
+| **2** | Forecourt Left | $0.863$ | $0.990$ | Cross-court net tumble, deceptive net hook, tramline pin. |
+| **3** | Backcourt Right | $4.317$ | $5.700$ | Deep attacking clear, baseline punch clear, fast slice drop. |
+| **4** | Backcourt Left | $0.863$ | $5.700$ | Round-the-head smash, deep backhand clear, cross slice. |
+| **5** | Midcourt Right | $4.317$ | $3.340$ | Body smash attack, flat drive exchange, push to hip. |
+| **6** | Midcourt Left | $0.863$ | $3.340$ | Defensive counter drive, block into open tramline space. |
+| **7** | Forecourt Center | $2.590$ | $0.990$ | Center tape kill, tight tumbling net return, service push. |
+| **8** | Midcourt Center | $2.590$ | $3.340$ | Center drive directly into opponent body/hip, fast flat counter. |
+| **9** | Backcourt Center | $2.590$ | $5.700$ | High defensive clear to push opponent backward and reset tempo. |
+| **10**| Out of Bounds | — | — | Unforced error or forced error outside court lines. |
+
+### A.5 Temporal Discount Decay Win Probability Formulation
+The value function $V(s_t, a_t)$ of executing stroke $a_t$ from state $s_t$ at rally step $t \in \{1, \dots, T\}$ is modeled via backward temporal discount decay:
+$$R_T = \begin{cases} +1.0 & \text{if current player wins the rally at stroke } T \\ -1.0 & \text{if opponent wins the rally at stroke } T \end{cases}$$
+$$V(s_t, a_t) = \mathbb{E} \left[ \gamma^{(T - t)} \cdot R_T \right]$$
+with discount parameter $\gamma \in [0.85, 0.90]$.
+
+The expected value $V \in [-1.0, +1.0]$ is mapped to an intuitive percentage $P_{win} \in [0.0, 1.0]$:
+$$P_{win}(s_t, a_t) = \frac{V(s_t, a_t) + 1.0}{2.0} \times 100\%$$
+
+---
+
+## Appendix B: BWF 18-Stroke Taxonomy, Class Encodings & Multilingual Mapping
+
+The 18 canonical stroke categories derived from ShuttleSet and ShuttleSet22 are formally mapped across five languages and tactical intention clusters:
+
+| Code | Chinese Source | BWF English Standard | Indonesian (ID) | Malay (MS) | Thai (TH) | Tactical Cluster |
+|:---:|:---|:---|:---|:---|:---|:---|
+| **0** | 發短球 | Short Serve | Servis Pendek | Servis Pendek | เสิร์ฟสั้น | Service |
+| **1** | 發長球 | Long Serve | Servis Panjang | Servis Tinggi | เสิร์ฟยาว | Service |
+| **2** | 放小球 | Net Shot | Netting Tipis | Pukulan Jaring | หยอดหน้าเน็ต | Net Play |
+| **3** | 擋小球 | Net Block / Defensive Drop | Blok Bertahan | Hadangan Jaring | บล็อกหน้าเน็ต | Defensive Net |
+| **4** | 勾球 | Cross-court Net Shot | Netting Silang | Pukulan Silang | หยอดข้ามคอร์ต | Net Deception |
+| **5** | 推球 | Push Shot | Pukulan Dorong | Pukulan Tolak | ดันลูก | Transition |
+| **6** | 撲球 | Net Kill / Rush | Sambaran Net | Serobotan Jaring | ตบรูดเน็ต | Decisive Attack |
+| **7** | 挑球 | Lift / Lob | Pukulan Lob Angkat | Pukulan Lambung | โยนหลัง | Defensive Reset |
+| **8** | 防守回挑 | Defensive Lift Return | Lob Defensif | Lambungan Bertahan | รับโยนหลัง | High Defense |
+| **9** | 平球 | Flat Drive | Pukulan Drive Datar | Pukulan Laju | ดาดเร็ว | Counter Attack |
+| **10**| 小平球 | Driven Clear / Quick Drive | Drive Cepat | Pukulan Laju Pantas | ดาดพุ่ง | Pace Variation |
+| **11**| 後場抽平球 | Backcourt Drive | Drive Garis Belakang | Laju Gelanggang Belakang | ดาดท้ายคอร์ต | Deep Counter |
+| **12**| 防守回抽 | Defensive Drive Return | Drive Defensif | Laju Bertahan | รับดาดสวน | Defensive Counter |
+| **13**| 長球 | High Clear | Pukulan Lob Tinggi | Pukulan Tinggi Jauh | เซฟสูง | Deep Reset |
+| **14**| 切球 | Drop Shot / Slice | Pukulan Drop Shot | Pukulan Junam | หยอดตัด | Placement Attack |
+| **15**| 過度切球 | Transition Drop / Half Slice | Drop Shot Transisi | Junam Transisi | ดรอปประคอง | Tactical Build-up |
+| **16**| 殺球 | Full Smash | Pukulan Smash Keras | Pukulan Smesy Kuat | ตบเต็มแรง | Power Attack |
+| **17**| 點扣 | Wrist Smash / Tap Smash | Smash Pergelangan | Smesy Pergelangan | ตบสะบัดข้อมือ | Speed Attack |
+
+---
+
+## Appendix C: Formal Interface Contracts
+
+### C.1 TypeScript AST Client Interface (`src/types/tactical.ts`)
+
+```typescript
+export type StrokeCode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17;
+export type CourtGridId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+export type PlayStyle = 'INA' | 'MAS' | 'THA' | 'BALANCED';
+
+export interface CourtCoordinate {
+  x: number; // meters in [0.0, 5.18]
+  y: number; // meters in [0.0, 13.40]
+}
+
+export interface RallyState {
+  playerPosition: CourtCoordinate;
+  opponentPosition: CourtCoordinate;
+  incomingStroke: StrokeCode;
+  selectedStyle: PlayStyle;
+  ballRound: number;
+  scoreDifferential: number;
+}
+
+export interface StrokeRecommendation {
+  strokeCode: StrokeCode;
+  strokeName: string;
+  confidence: number;
+  winProbability: number;
+  targetGrid: CourtGridId;
+  targetCoordinate: CourtCoordinate;
+}
+
+export interface TacticalInferenceResult {
+  topRecommendations: [StrokeRecommendation, StrokeRecommendation, StrokeRecommendation];
+  coachingGuidance: {
+    tacticalCue: string;
+    footworkCue: string;
+    riskAssessment: 'LOW' | 'MEDIUM' | 'HIGH';
+  };
+  inferenceLatencyMs: number;
+}
+
+export interface ITacticalPredictor {
+  initializeSession(modelBlob: ArrayBuffer): Promise<boolean>;
+  predictOptimalStroke(state: RallyState): Promise<StrokeRecommendation[]>;
+  predictLandingZone(state: RallyState, stroke: StrokeCode): Promise<{ gridId: CourtGridId; coordinate: CourtCoordinate }>;
+  evaluateWinProbability(state: RallyState, stroke: StrokeCode): Promise<number>;
+}
+
+export interface IRallyStateStore {
+  getState(): RallyState;
+  setPlayerPosition(pos: CourtCoordinate): void;
+  setOpponentPosition(pos: CourtCoordinate): void;
+  setIncomingStroke(stroke: StrokeCode): void;
+  setPlayStyle(style: PlayStyle): void;
+  resetDrill(): void;
+  subscribe(listener: (state: RallyState) => void): () => void;
+}
+
+export interface ICourtRenderer {
+  renderCourt(): void;
+  updatePuck(type: 'player' | 'opponent', pos: CourtCoordinate): void;
+  drawTrajectoryArrow(from: CourtCoordinate, to: CourtCoordinate, confidence: number): void;
+  highlightTargetZone(gridId: CourtGridId, intensity: number): void;
+  clearOverlay(): void;
+}
+
+export interface WorkerInboundMessage {
+  type: 'INFER' | 'INIT';
+  payload: RallyState | { modelBuffer: ArrayBuffer };
+}
+
+export interface WorkerOutboundMessage {
+  type: 'SUCCESS' | 'ERROR';
+  result?: TacticalInferenceResult;
+  error?: string;
+}
+```
+
+### C.2 Python Pydantic v2 Backend Schemas (`backend/app/schemas/tactical.py`)
+
+```python
+from pydantic import BaseModel, Field
+from typing import List, Literal, Optional
+
+class CourtCoordinateSchema(BaseModel):
+    x: float = Field(..., ge=0.0, le=5.18, description="Metric court width coordinate in meters")
+    y: float = Field(..., ge=0.0, le=13.40, description="Metric court length coordinate in meters")
+
+class RallyStateSchema(BaseModel):
+    player_pos: CourtCoordinateSchema
+    opponent_pos: CourtCoordinateSchema
+    incoming_stroke: int = Field(..., ge=0, le=17, description="Incoming BWF stroke code")
+    style: Literal['INA', 'MAS', 'THA', 'BALANCED'] = 'BALANCED'
+    ball_round: int = Field(default=1, ge=1, le=120)
+    score_diff: int = Field(default=0, ge=-30, le=30)
+
+class TelemetryEventSchema(BaseModel):
+    rally_state: RallyStateSchema
+    chosen_stroke: int = Field(..., ge=0, le=17)
+    predicted_win_prob: float = Field(..., ge=0.0, le=1.0)
+    client_timestamp: int
+    client_app_version: str
+
+class TelemetryBatchSchema(BaseModel):
+    events: List[TelemetryEventSchema] = Field(..., max_length=50)
+
+class ModelMetadataResponse(BaseModel):
+    version: str = Field(..., example="v1.2.0")
+    model_format: Literal["onnx_int8"] = "onnx_int8"
+    file_size_bytes: int = Field(..., le=10485760)
+    sha256_hash: str = Field(..., pattern="^[a-fA-F0-9]{64}$")
+    download_url: str
+    changelog: str
+
+class VideoUploadSessionRequest(BaseModel):
+    video_filename: str
+    file_size_bytes: int = Field(..., le=52428800)
+    mime_type: Literal["video/mp4"] = "video/mp4"
+
+class VideoUploadSessionResponse(BaseModel):
+    session_id: str
+    upload_url: str
+    expires_at_epoch: int
+```
+
+---
+
+## Appendix D: Rural Persona Profiles, Field Constraints & Pedagogical Scenarios
+
+### D.1 Persona A: "Student Budi" (Tasikmalaya, West Java, Indonesia)
+- **Age**: 14 years old (Junior High School Athlete).
+- **Context**: Budi trains at a local village hall (*balai desa*) badminton court with cement flooring and open tin roofing. The facility has no Wi-Fi, and cellular data reception fluctuates between 2G and complete dead zones.
+- **Device Profile**: Shared family smartphone — Xiaomi Redmi 9A running Android 10 with 3GB RAM and a cracked 720p LCD screen.
+- **Field Constraints**:
+  - Direct ambient sunlight glare through open pavilion sides requires high-contrast UI markings.
+  - Zero cellular balance during on-court practice; all app interactions must run in Airplane Mode.
+  - Literacy level requires concise Bahasa Indonesia cues (*"Lob Tinggi ke Sudut Belakang"* instead of dense jargon).
+- **Pedagogical Walkthrough**:
+  1. Budi taps the home screen ShuttleCoach SEA icon in Airplane Mode; the app opens in $<1\text{ second}$.
+  2. Budi places "My Position" in the forecourt net area and "Opponent Position" in midcourt.
+  3. Budi selects "Netting Tipis" (Stroke 2) as the opponent's incoming shot.
+  4. The tactical board displays a green trajectory arrow pointing deep to the backcourt with advice: *"Sambaran Net atau Dorong Cepat ke Belakang"* (Win Prob: 76%).
+  5. Budi replicates the drill physically with his practice partner.
+
+### D.2 Persona B: "Coach Somchai" (Isan, Northeastern Thailand)
+- **Age**: 48 years old (Rural Secondary School Physical Education Teacher).
+- **Context**: Coach Somchai manages 35 students during a 50-minute physical education period. The school has a single open-air badminton court and one shared school tablet.
+- **Device Profile**: 10-inch budget Android tablet (Vivo Pad / Samsung Galaxy Tab A7 Lite, 3GB RAM).
+- **Field Constraints**:
+  - Time pressure: Coach Somchai has only 5 minutes to demonstrate tactical positioning before dividing students into round-robin practice pairs.
+  - Rapid cycling: Needs to demonstrate multiple playstyles (e.g., contrast Thai rally patient style vs Indonesian deceptive net attack) without restarting the app.
+  - Rapid reset: The drill state must reset instantly ($<10\text{ms}$) between consecutive student turns.
+- **Pedagogical Walkthrough**:
+  1. Coach Somchai gathers the 35 students around the tablet mounted on a bench.
+  2. He drags the player marker to midcourt, toggles playstyle to `THA` (Placement), and demonstrates why a patient driven clear pushes the opponent off balance.
+  3. He toggles the playstyle switch to `INA` (Deception) to show how an elite player like Anthony Ginting would instead execute a cross-court net tumble.
+  4. With one tap of the "Reset Drill" button, the board resets to base in $<10\text{ms}$, ready for the next student to test a scenario.
