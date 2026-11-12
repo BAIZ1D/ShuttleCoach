@@ -60,7 +60,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 02-02: Implement metric court homography projection transformation and coordinate normalization.
+- [x] 02-02: Implement metric court homography projection transformation and coordinate normalization.
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -199,7 +199,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Software Engineering Specification & Architecture Diagrams | 3/3 | Complete   | 2026-11-12 |
-| 2. Regional Data Extraction & Preprocessing Pipeline | 1/3 | In Progress|  |
+| 2. Regional Data Extraction & Preprocessing Pipeline | 2/3 | In Progress|  |
 | 3. Tactical ML Model Development & Evaluation | 0/3 | Not started | - |
 | 4. Model Optimization & ONNX Export | 0/2 | Not started | - |
 | 5. Interactive Tactical Court Board & PWA UI | 0/3 | Not started | - |
