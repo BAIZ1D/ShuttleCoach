@@ -2,8 +2,21 @@
 
 import ast
 from pathlib import Path
+import numpy as np
+import pandas as pd
 import pytest
 
+from src.data.homography import (
+    COURT_LENGTH_M,
+    COURT_WIDTH_M,
+    NET_Y_M,
+    SingularMatrixError,
+    coachai_to_canonical_metric,
+    discretize_landing_zone,
+    project_pixel_to_coachai,
+    project_stroke_coordinates,
+    verify_homography_matrix,
+)
 from src.data.loader import (
     MatchMetadata,
     load_match_catalog,
@@ -178,3 +191,126 @@ def test_extraction_filter_full_corpus():
         assert m.winner_iso in {"INA", "MAS", "THA"} or m.loser_iso in {"INA", "MAS", "THA"}
         assert m.regional_stratum in {"INA", "MAS", "THA"}
         assert m.homography_matrix.shape == (3, 3)
+
+
+# ==============================================================================
+# Homography Transformation Tests (DATA-02)
+# ==============================================================================
+
+
+def test_homography_matrix_validation():
+    """Verifies homography matrix determinant and singularity checks (T-02-04)."""
+    valid_H = np.eye(3, dtype=np.float64)
+    assert verify_homography_matrix(valid_H) is True
+
+    singular_H = np.zeros((3, 3), dtype=np.float64)
+    with pytest.raises(SingularMatrixError):
+        verify_homography_matrix(singular_H)
+
+    rank_deficient_H = np.array([[1.0, 2.0, 3.0], [2.0, 4.0, 6.0], [0.0, 0.0, 1.0]])
+    with pytest.raises(SingularMatrixError):
+        verify_homography_matrix(rank_deficient_H)
+
+
+def test_homography_court_reprojection_accuracy():
+    """Verifies projection of court corners reproduces 5.18m x 13.40m within < 0.15m error."""
+    # Test on CoachAI reference constants:
+    # Near court baseline: Y=810, Left singles line: X=47.62 -> (0.0m, 0.0m)
+    pt_near_left = coachai_to_canonical_metric(47.62, 810.0, is_far_court=False)
+    assert abs(pt_near_left.x_m - 0.0) < 0.01
+    assert abs(pt_near_left.y_m - 0.0) < 0.01
+
+    # Near court net: Y=480, Right singles line: X=302.38 -> (5.18m, 6.70m)
+    pt_near_right_net = coachai_to_canonical_metric(302.38, 480.0, is_far_court=False)
+    assert abs(pt_near_right_net.x_m - 5.18) < 0.01
+    assert abs(pt_near_right_net.y_m - 6.70) < 0.01
+
+    # Opponent baseline: Y=150 -> (5.18m, 13.40m)
+    pt_opp_baseline = coachai_to_canonical_metric(302.38, 150.0, is_far_court=False)
+    assert abs(pt_opp_baseline.x_m - 5.18) < 0.01
+    assert abs(pt_opp_baseline.y_m - 13.40) < 0.01
+
+
+def test_homography_canonical_rotation():
+    """Verifies active player is always in near court [0, 6.70m] hitting forward (D-05)."""
+    # 1. Player in near court (Y=600 >= 480): hitting towards net
+    pt_near = coachai_to_canonical_metric(175.0, 600.0, is_far_court=False)
+    assert 0.0 <= pt_near.y_m <= 6.70
+
+    # 2. Player in far court (Y=300 < 480): rotated 180 deg
+    pt_far = coachai_to_canonical_metric(175.0, 300.0, is_far_court=True)
+    assert 0.0 <= pt_far.y_m <= 6.70, f"Expected far-court player rotated to near court, got {pt_far.y_m}"
+
+
+def test_homography_handedness_mirroring():
+    """Verifies left-handed players are mirrored into canonical forehand space (D-13)."""
+    # Right-handed point: X = 1.0m (left side of court)
+    pt_rh = coachai_to_canonical_metric(96.79, 700.0, is_far_court=False, is_left_handed=False)
+    # Left-handed point at same spot: should be mirrored horizontally
+    pt_lh = coachai_to_canonical_metric(96.79, 700.0, is_far_court=False, is_left_handed=True)
+
+    assert abs((pt_rh.x_m + pt_lh.x_m) - COURT_WIDTH_M) < 0.01
+
+    # Test Landing Grid Column Transposition:
+    # Opponent half Forecourt: y = 7.5m
+    # Left column (x = 1.0m): Zone 1 for RH -> Zone 3 for LH
+    assert discretize_landing_zone(1.0, 7.5, is_left_handed=False) == 1
+    assert discretize_landing_zone(1.0, 7.5, is_left_handed=True) == 3
+
+    # Center column (x = 2.5m): Zone 2 for RH -> Zone 2 for LH (unchanged)
+    assert discretize_landing_zone(2.5, 7.5, is_left_handed=False) == 2
+    assert discretize_landing_zone(2.5, 7.5, is_left_handed=True) == 2
+
+    # Right column (x = 4.5m): Zone 3 for RH -> Zone 1 for LH
+    assert discretize_landing_zone(4.5, 7.5, is_left_handed=False) == 3
+    assert discretize_landing_zone(4.5, 7.5, is_left_handed=True) == 1
+
+    # Midcourt: Zone 4 <-> Zone 6
+    assert discretize_landing_zone(1.0, 10.0, is_left_handed=False) == 4
+    assert discretize_landing_zone(1.0, 10.0, is_left_handed=True) == 6
+    assert discretize_landing_zone(2.5, 10.0, is_left_handed=False) == 5
+    assert discretize_landing_zone(2.5, 10.0, is_left_handed=True) == 5
+
+    # Rearcourt: Zone 7 <-> Zone 9
+    assert discretize_landing_zone(1.0, 12.0, is_left_handed=False) == 7
+    assert discretize_landing_zone(1.0, 12.0, is_left_handed=True) == 9
+    assert discretize_landing_zone(2.5, 12.0, is_left_handed=False) == 8
+    assert discretize_landing_zone(2.5, 12.0, is_left_handed=True) == 8
+
+
+def test_homography_perimeter_clamping_and_out():
+    """Verifies 1.0m perimeter buffer clamping and Class 10 out-of-bounds classification."""
+    # Out-of-bounds landing: x = -0.5m, y = 8.0m -> Zone 10
+    assert discretize_landing_zone(-0.5, 8.0) == 10
+    # Landing in player's own court (y < 6.7m) -> Zone 10
+    assert discretize_landing_zone(2.5, 4.0) == 10
+    # Landing deep past opponent baseline (y = 14.0m) -> Zone 10
+    assert discretize_landing_zone(2.5, 14.0) == 10
+
+    # Extreme coordinate clamping check:
+    pt_extreme = coachai_to_canonical_metric(-1000.0, 2000.0, is_far_court=False)
+    assert pt_extreme.x_m == -1.0
+    assert pt_extreme.y_m == -1.0
+
+    pt_extreme_high = coachai_to_canonical_metric(1000.0, -2000.0, is_far_court=False)
+    assert pt_extreme_high.x_m == COURT_WIDTH_M + 1.0
+    assert pt_extreme_high.y_m == COURT_LENGTH_M + 1.0
+
+
+def test_project_stroke_coordinates():
+    """Verifies full end-to-end stroke coordinate projection dict."""
+    H = np.eye(3, dtype=np.float64)
+    # Mock row where player is at (175, 600), opp at (175, 300), landing at (100, 350)
+    row = pd.Series({
+        "player_location_x": 175.0,
+        "player_location_y": 600.0,
+        "opponent_location_x": 175.0,
+        "opponent_location_y": 300.0,
+        "landing_x": 100.0,
+        "landing_y": 350.0,
+    })
+    res = project_stroke_coordinates(row, H, is_left_handed=False)
+    assert 0.0 <= res["player_y_m"] <= 6.70
+    assert 6.70 <= res["opponent_y_m"] <= 13.40
+    assert res["landing_zone"] in range(1, 11)
+    assert res["is_mirrored_handedness"] == 0
