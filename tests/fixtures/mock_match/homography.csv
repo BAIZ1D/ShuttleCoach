@@ -1,0 +1,3 @@
+id,video,homography_matrix,upleft_x,upright_x,downleft_x,downright_x,upleft_y,upright_y,downleft_y,downright_y
+1,mock_sea_match,"[[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]",400.0,860.0,300.0,970.0,300.0,300.0,670.0,670.0
+2,mock_non_sea_match,"[[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]",400.0,860.0,300.0,970.0,300.0,300.0,670.0,670.0
