@@ -1,0 +1,13 @@
+{
+  "name": "shuttlecoach-sea",
+  "version": "1.0.0",
+  "description": "ShuttleCoach SEA: AI Badminton Tactical Coaching PWA",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compile:diagrams": "node .planning/specs/scripts/compile-diagrams.mjs"
+  },
+  "devDependencies": {
+    "@mermaid-js/mermaid-cli": "^11.17.1"
+  }
+}
