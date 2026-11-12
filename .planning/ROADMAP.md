@@ -7,7 +7,7 @@ ShuttleCoach SEA is built through 8 structured, horizontal software engineering 
 ## Phases
 
 - [ ] **Phase 1: Software Engineering Specification & Architecture Diagrams** - Formal SRS, Use Case Diagrams, System Architecture, and Sequence/Data Flow Diagrams.
-- [ ] **Phase 2: Regional Data Extraction & Preprocessing Pipeline** - Filter INA/MAS/THA from ShuttleSet, homography projection to court meters, data cleaning, and feature tensors.
+- [ ] **Phase 2: Regional Data Extraction & Preprocessing Pipeline** - Filter INA/MAS/THA from ShuttleSet & ShuttleSet22, homography projection to court meters, data cleaning, and feature tensors.
 - [ ] **Phase 3: Tactical ML Model Development & Evaluation** - Train lightweight stroke classification, landing grid regression, and win-probability models with playstyle conditioning.
 - [ ] **Phase 4: Model Optimization & ONNX Export** - Quantize models to INT8 ONNX (<10MB) and verify numerical equivalence with Python baselines.
 - [ ] **Phase 5: Interactive Tactical Court Board & PWA UI** - Responsive 2D SVG/Canvas court, touch-to-set pucks, tactical flight arrows, and youth coaching advice cards.
@@ -36,18 +36,18 @@ Plans:
 ---
 
 ### Phase 2: Regional Data Extraction & Preprocessing Pipeline
-**Goal**: Build a deterministic data ingestion and transformation pipeline extracting Southeast Asian matches from ShuttleSet, performing homography projection to real court metric meters, and generating training tensors.  
+**Goal**: Build a deterministic data ingestion and transformation pipeline extracting Southeast Asian matches from both ShuttleSet and ShuttleSet22, performing homography projection to real court metric meters, and generating training tensors.  
 **Depends on**: Phase 1  
 **Requirements**: DATA-01, DATA-02, DATA-03, DATA-04, DATA-05  
 **Success Criteria**:
-1. Data extraction module isolates all singles matches featuring Indonesian, Malaysian, and Thai players from ShuttleSet.
+1. Data extraction module isolates all singles matches featuring Indonesian, Malaysian, and Thai players from both ShuttleSet and ShuttleSet22.
 2. Homography matrix projection converts raw camera pixel landing points into standardized metric court meters ($[0, 5.18\text{m}] \times [0, 13.4\text{m}]$).
 3. Data cleaning successfully eliminates flawed rallies and unknown stroke types with zero unhandled null values.
 4. Feature engineering module produces normalized state vectors and target tensors serialized as parquet with reproducible train/val/test splits.
 **Plans**: 3 plans
 
 Plans:
-- [ ] 02-01: Implement ShuttleSet regional filtering and tournament match metadata parsing.
+- [ ] 02-01: Implement dual ShuttleSet & ShuttleSet22 regional filtering and tournament match metadata parsing.
 - [ ] 02-02: Implement metric court homography projection transformation and coordinate normalization.
 - [ ] 02-03: Implement rally cleaning, state feature engineering, and stratified train/val/test split generation.
 

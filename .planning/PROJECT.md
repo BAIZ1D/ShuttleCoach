@@ -20,7 +20,7 @@ Deliver instant, high-accuracy tactical shot and landing zone recommendations th
 
 <!-- Current scope. Building toward these. -->
 
-- [ ] **Regional Data Extraction & Preprocessing Pipeline**: Extract, filter, and clean stroke-level rally records and court-grid coordinates for Indonesian, Malaysian, and Thai players from the ShuttleSet dataset (`CoachAI-Projects`).
+- [ ] **Regional Data Extraction & Preprocessing Pipeline**: Extract, filter, and clean stroke-level rally records and court-grid coordinates for Indonesian, Malaysian, and Thai players from both the original `ShuttleSet` and expanded `ShuttleSet22` datasets (`CoachAI-Projects`).
 - [ ] **Tactical Feature Engineering**: Construct state representations capturing current player position $(x, y)$, opponent position $(x, y)$, incoming shot type, landing area grid, ball round, score, and rally outcome.
 - [ ] **Tactical Machine Learning Model**: Train lightweight predictive models (LightGBM / XGBoost / PyTorch MLP) modeling win probability conditioned on shot selection and court landing zone.
 - [ ] **Model Optimization & ONNX Export**: Quantize and export the tactical policy engine to ONNX format for efficient, sub-50ms client-side inference on mobile web browsers.
@@ -41,8 +41,8 @@ Deliver instant, high-accuracy tactical shot and landing zone recommendations th
 ## Context
 
 - **Problem Space**: Badminton is a cornerstone sport in Southeast Asia, but rural schools suffer from a severe scarcity of certified coaches, entrenching disparities against well-funded urban academies.
-- **Dataset Foundation**: ShuttleSet (KDD 2023, CoachAI by Wang et al.), comprising 104 sets, 3,685 rallies, and 36,492 human-annotated strokes across elite international singles matches.
-- **Target Champions**: Key Southeast Asian singles players in ShuttleSet, notably Anthony Sinisuka Ginting (INA), Jonatan Christie (INA), Lee Zii Jia (MAS), Liew Daren (MAS), Ratchanok Intanon (THA), and Busanan Ongbamrungphan (THA).
+- **Dataset Foundation**: Dual CoachAI corpora comprising `ShuttleSet` (KDD 2023, 2018-2021 matches, 36,492 strokes) and the expanded `ShuttleSet22` (IJCAI 2023, 2022 matches, 33,612 strokes), combining for over 70,000 human-annotated strokes with synchronized homography matrices and metric court coordinates.
+- **Target Champions**: Key Southeast Asian singles players across both datasets, notably Anthony Sinisuka Ginting (INA), Jonatan Christie (INA), Chico Aura Dwi Wardoyo (INA), Gregoria Mariska Tunjung (INA), Lee Zii Jia (MAS), Liew Daren (MAS), Kunlavut Vitidsarn (THA), Ratchanok Intanon (THA), Busanan Ongbamrungphan (THA), and Pornpawee Chochuwong (THA).
 - **Global Goals**: Directly supports UN SDG 4 (Quality Education through sports pedagogy) and SDG 10 (Reduced Inequalities by closing the urban-rural coaching divide).
 
 ## Constraints
