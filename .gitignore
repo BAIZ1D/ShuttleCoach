@@ -1,0 +1,22 @@
+# Environment & Python
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+
+# Node / JS
+node_modules/
+dist/
+build/
+.next/
+
+# External references & datasets
+external/
+data/raw/
+*.csv.gz
+
+# OS
+.DS_Store
+Thumbs.db
