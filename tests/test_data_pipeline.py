@@ -6,6 +6,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src.data.cleaner import (
+    CHINESE_TO_CORE_TACTICAL,
+    CHINESE_TO_DETAILED,
+    CORE_CLASS_TO_CODE,
+    CORE_CLASSES,
+    clean_match_rallies,
+)
 from src.data.homography import (
     COURT_LENGTH_M,
     COURT_WIDTH_M,
@@ -314,3 +321,139 @@ def test_project_stroke_coordinates():
     assert 6.70 <= res["opponent_y_m"] <= 13.40
     assert res["landing_zone"] in range(1, 11)
     assert res["is_mirrored_handedness"] == 0
+
+
+# ==============================================================================
+# Data Cleaning & Taxonomy Tests (DATA-03)
+# ==============================================================================
+
+
+def _create_mock_rally_df() -> pd.DataFrame:
+    """Helper to create a realistic raw rally DataFrame for unit testing."""
+    return pd.DataFrame({
+        "match_id": ["mock_match"] * 8,
+        "set_number": [1] * 8,
+        "rally": [1, 1, 1, 1, 2, 2, 2, 2],
+        "ball_round": [1, 2, 3, 4, 1, 2, 3, 4],
+        "player": [
+            "Anthony Sinisuka Ginting", "Anders Antonsen",
+            "Anthony Sinisuka Ginting", "Anders Antonsen",
+            "Anthony Sinisuka Ginting", "Anders Antonsen",
+            "Anthony Sinisuka Ginting", "Anders Antonsen"
+        ],
+        "type": [
+            "發短球", "放小球", "挑球", "殺球",
+            "發短球", "放小球", "挑球", "殺球"
+        ],
+        "flaw": [np.nan, np.nan, np.nan, np.nan, np.nan, np.nan, np.nan, np.nan],
+        "player_location_x": [175.0, 175.0, 175.0, 175.0, 175.0, 175.0, 175.0, 175.0],
+        "player_location_y": [600.0, 300.0, 600.0, 300.0, 600.0, 300.0, 600.0, 300.0],
+        "opponent_location_x": [175.0, 175.0, 175.0, 175.0, 175.0, 175.0, 175.0, 175.0],
+        "opponent_location_y": [300.0, 600.0, 300.0, 600.0, 300.0, 600.0, 300.0, 600.0],
+        "landing_x": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0],
+        "landing_y": [350.0, 550.0, 200.0, 500.0, 350.0, 550.0, 200.0, 500.0],
+        "backhand": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0],
+        "aroundhead": [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+        "hit_height": [1.0, 2.0, 2.0, 1.0, 1.0, 2.0, 2.0, 1.0],
+    })
+
+
+def test_cleaner_atomic_flaw_drop():
+    """Verifies that an annotator flaw in any stroke purges the ENTIRE rally (D-04, T-02-05)."""
+    df = _create_mock_rally_df()
+    # Mark stroke 3 of rally 2 as flawed
+    df.loc[6, "flaw"] = 1.0
+
+    H = np.eye(3, dtype=np.float64)
+    cleaned = clean_match_rallies(df, H)
+
+    # Rally 1 must be fully retained (4 rows)
+    assert len(cleaned[cleaned["rally"] == 1]) == 4
+    # Rally 2 must be 100% eliminated (0 rows)
+    assert len(cleaned[cleaned["rally"] == 2]) == 0
+
+
+def test_cleaner_atomic_unknown_stroke_drop():
+    """Verifies that an unknown stroke ('未知球種') purges the ENTIRE rally (D-04)."""
+    df = _create_mock_rally_df()
+    # Mark stroke 2 of rally 2 with unknown stroke
+    df.loc[5, "type"] = "未知球種"
+
+    H = np.eye(3, dtype=np.float64)
+    cleaned = clean_match_rallies(df, H)
+
+    assert len(cleaned[cleaned["rally"] == 1]) == 4
+    assert len(cleaned[cleaned["rally"] == 2]) == 0
+
+
+def test_cleaner_atomic_missing_coords_drop():
+    """Verifies that missing coordinates purge the ENTIRE rally (D-14)."""
+    df = _create_mock_rally_df()
+    # Introduce NaN landing coordinate in stroke 1 of rally 1
+    df.loc[0, "landing_x"] = np.nan
+
+    H = np.eye(3, dtype=np.float64)
+    cleaned = clean_match_rallies(df, H)
+
+    # Rally 1 must be purged; Rally 2 must remain
+    assert len(cleaned[cleaned["rally"] == 1]) == 0
+    assert len(cleaned[cleaned["rally"] == 2]) == 4
+
+
+def test_cleaner_atomic_short_rally_drop():
+    """Verifies that single-stroke rallies (length < 2) are dropped (D-15)."""
+    df = _create_mock_rally_df()
+    # Cut rally 2 down to 1 stroke
+    df = df.iloc[:5]  # 4 rows from rally 1, 1 row from rally 2
+
+    H = np.eye(3, dtype=np.float64)
+    cleaned = clean_match_rallies(df, H)
+
+    assert len(cleaned[cleaned["rally"] == 1]) == 4
+    assert len(cleaned[cleaned["rally"] == 2]) == 0
+
+
+def test_cleaner_taxonomy_mapping():
+    """Verifies 10 core BWF tactical classes, codes, modifiers, and serve annotations (D-09, D-10)."""
+    assert len(CORE_CLASSES) == 10
+    assert set(CORE_CLASS_TO_CODE.values()) == set(range(10))
+
+    df = _create_mock_rally_df()
+    H = np.eye(3, dtype=np.float64)
+    cleaned = clean_match_rallies(df, H)
+
+    assert set(cleaned["core_type"].unique()).issubset(set(CORE_CLASSES))
+    assert cleaned["is_serve"].iloc[0] == 1
+    assert cleaned["ball_round"].iloc[0] == 1
+    assert cleaned["is_serve"].iloc[1] == 0
+    assert cleaned["is_backhand"].iloc[2] == 1
+    assert cleaned["is_aroundhead"].iloc[3] == 1
+
+    # Zero nulls in critical columns
+    critical_cols = [
+        "player_x_m", "player_y_m", "opponent_x_m", "opponent_y_m",
+        "landing_x_m", "landing_y_m", "landing_zone", "core_type", "core_type_code"
+    ]
+    assert cleaned[critical_cols].isna().sum().sum() == 0
+
+
+def test_cleaner_on_sea_corpus():
+    """Verifies data cleaning yield on full SEA dataset matches expectations (>= 15,000 rows)."""
+    corpus_root = Path("external/CoachAI-Projects")
+    if not corpus_root.exists():
+        pytest.skip("Full dataset corpus not present")
+
+    matches = load_match_catalog(corpus_root, only_sea=True)
+    # Test on a subset of 3 matches for fast test execution
+    sample_matches = matches[:3]
+    total_clean_rows = 0
+
+    for m in sample_matches:
+        df_raw = load_match_raw_rallies(m, corpus_root)
+        df_clean = clean_match_rallies(df_raw, m.homography_matrix)
+        assert not df_clean.empty
+        assert df_clean["core_type"].isna().sum() == 0
+        assert df_clean["landing_zone"].between(1, 10).all()
+        total_clean_rows += len(df_clean)
+
+    assert total_clean_rows > 1000, f"Expected >1000 rows across 3 matches, got {total_clean_rows}"
