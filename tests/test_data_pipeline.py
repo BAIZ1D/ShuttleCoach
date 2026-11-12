@@ -560,3 +560,64 @@ def test_features_temporal_discount_rewards():
 
     # Winning player's win prob target increases towards 1.0
     assert r1.loc[2, "target_win_prob"] > r1.loc[0, "target_win_prob"]
+
+
+
+# ==============================================================================
+# Dataset Splitter Tests (DATA-05)
+# ==============================================================================
+
+
+from src.data.splitter import partition_dataset, split_matches_grouped_stratified
+
+
+def test_splitter_zero_leakage_and_ratios():
+    """Verifies grouped match-level splitting eliminates leakage and preserves proportions (D-16, T-02-07)."""
+    # Create 40 synthetic match metadata records across INA, MAS, THA
+    mock_catalog = []
+    for i in range(16):
+        mock_catalog.append({"match_id": f"INA_match_{i}", "regional_stratum": "INA"})
+    for i in range(8):
+        mock_catalog.append({"match_id": f"MAS_match_{i}", "regional_stratum": "MAS"})
+    for i in range(16):
+        mock_catalog.append({"match_id": f"THA_match_{i}", "regional_stratum": "THA"})
+
+    train_ids, val_ids, test_ids = split_matches_grouped_stratified(
+        mock_catalog, train_ratio=0.70, val_ratio=0.15, test_ratio=0.15, seed=42
+    )
+
+    # 1. Total matches preserved
+    total_matches = len(train_ids) + len(val_ids) + len(test_ids)
+    assert total_matches == 40
+
+    # 2. Strict zero match leakage
+    assert len(set(train_ids) & set(val_ids)) == 0
+    assert len(set(train_ids) & set(test_ids)) == 0
+    assert len(set(val_ids) & set(test_ids)) == 0
+
+    # 3. Stratified regional presence across all three splits
+    for split_name, ids in [("train", train_ids), ("val", val_ids), ("test", test_ids)]:
+        has_ina = any(mid.startswith("INA") for mid in ids)
+        has_mas = any(mid.startswith("MAS") for mid in ids)
+        has_tha = any(mid.startswith("THA") for mid in ids)
+        assert has_ina, f"Missing INA representation in {split_name}"
+        assert has_mas, f"Missing MAS representation in {split_name}"
+        assert has_tha, f"Missing THA representation in {split_name}"
+
+
+def test_splitter_partition_dataset_preservation():
+    """Verifies partition_dataset preserves 100% of input rows without loss or duplication."""
+    train_ids = ["match_1", "match_2"]
+    val_ids = ["match_3"]
+    test_ids = ["match_4"]
+
+    df = pd.DataFrame({
+        "match_id": ["match_1"] * 10 + ["match_2"] * 10 + ["match_3"] * 5 + ["match_4"] * 5,
+        "dummy_val": range(30),
+    })
+
+    train_df, val_df, test_df = partition_dataset(df, train_ids, val_ids, test_ids)
+    assert len(train_df) == 20
+    assert len(val_df) == 5
+    assert len(test_df) == 5
+    assert len(train_df) + len(val_df) + len(test_df) == len(df)
