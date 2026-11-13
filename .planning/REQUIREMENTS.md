@@ -27,8 +27,8 @@ Requirements for initial release, structured into systematic software engineerin
 - [ ] **MODEL-01**: Tactical stroke classification model predicting probability distributions across 18 BWF stroke types.
 - [x] **MODEL-02**: Landing zone prediction model predicting optimal destination court grid (1-9) and continuous landing coordinates.
 - [x] **MODEL-03**: Rally win-probability estimator computing expected point conversion for candidate shots using temporal discount decay ($\gamma = 0.85-0.90$).
-- [ ] **MODEL-04**: Regional playstyle conditioning enabling tailored recommendations reflecting INA (deception/net), MAS (power attack), or THA (placement/rally) profiles.
-- [ ] **MODEL-05**: Model evaluation suite reporting Top-1 and Top-3 accuracy, log-loss, and Mean Reciprocal Rank (MRR) on held-out test matches.
+- [x] **MODEL-04**: Regional playstyle conditioning enabling tailored recommendations reflecting INA (deception/net), MAS (power attack), or THA (placement/rally) profiles.
+- [x] **MODEL-05**: Model evaluation suite reporting Top-1 and Top-3 accuracy, log-loss, and Mean Reciprocal Rank (MRR) on held-out test matches.
 
 ### Model Optimization & ONNX Export (EXPORT)
 
@@ -101,8 +101,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MODEL-01 | Phase 3 | Pending |
 | MODEL-02 | Phase 3 | Complete |
 | MODEL-03 | Phase 3 | Complete |
-| MODEL-04 | Phase 3 | Pending |
-| MODEL-05 | Phase 3 | Pending |
+| MODEL-04 | Phase 3 | Complete |
+| MODEL-05 | Phase 3 | Complete |
 | EXPORT-01 | Phase 4 | Pending |
 | EXPORT-02 | Phase 4 | Pending |
 | EXPORT-03 | Phase 4 | Pending |
