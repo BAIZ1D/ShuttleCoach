@@ -6,15 +6,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-import torch
 
-from src.models.landing import LandingMLP
 from src.models.schema import (
     CandidateRecommendation,
     TacticalQuery,
     TacticalRecommendation,
 )
 from src.models.stroke import TacticalStrokeClassifier
+from src.models.win_prob import RallyWinProbabilityEstimator
+import torch
+from src.models.landing import LandingMLP
 
 
 @pytest.fixture
@@ -239,3 +240,62 @@ def test_landing_mlp_device_fallback():
         assert zone_logits.shape == (4, 10)
         assert torch.all(torch.isfinite(coords))
         assert torch.all(torch.isfinite(zone_logits))
+
+
+def test_win_prob_estimator_bounds(
+    sample_query_dict: dict, sample_serve_dict: dict
+):
+    """Verify RallyWinProbabilityEstimator predictions are strictly within [0.0, 1.0]."""
+    model_path = Path("models/win_predictor.txt")
+    assert model_path.exists(), "Trained win_predictor.txt artifact must exist"
+
+    estimator = RallyWinProbabilityEstimator().load(model_path)
+    df = pd.DataFrame(
+        [
+            {
+                **sample_query_dict,
+                "candidate_stroke": 0,
+                "candidate_landing_x_m": 4.5,
+                "candidate_landing_y_m": 11.5,
+                "candidate_landing_zone": 9,
+            },
+            {
+                **sample_serve_dict,
+                "incoming_core_type_code": 10,
+                "incoming_landing_x_m": sample_serve_dict["player_x_m"],
+                "incoming_landing_y_m": sample_serve_dict["player_y_m"],
+                "incoming_landing_zone": 0,
+                "acting_score": 0,
+                "opponent_score": 0,
+                "candidate_stroke": 8,
+                "candidate_landing_x_m": 2.5,
+                "candidate_landing_y_m": 8.7,
+                "candidate_landing_zone": 2,
+            },
+        ]
+    )
+
+    preds = estimator.predict(df)
+    assert preds.shape == (2,)
+    assert np.all(np.isfinite(preds))
+    assert np.all(preds >= 0.0)
+    assert np.all(preds <= 1.0)
+
+
+def test_win_prob_monotonicity_on_closing_strokes():
+    """Verify closing winning strokes yield significantly higher win_prob than losing strokes."""
+    model_path = Path("models/win_predictor.txt")
+    assert model_path.exists(), "Trained win_predictor.txt artifact must exist"
+
+    estimator = RallyWinProbabilityEstimator().load(model_path)
+    val_df = pd.read_parquet("data/processed/val.parquet")
+    closing = val_df[val_df["strokes_remaining"] <= 2].copy()
+    assert not closing.empty, "Validation set must contain closing strokes"
+
+    preds = estimator.predict(closing)
+    win_mean = float(preds[closing["is_rally_winner"] == 1].mean())
+    lose_mean = float(preds[closing["is_rally_winner"] == 0].mean())
+    assert win_mean > lose_mean + 0.15, (
+        f"Expected winning closing strokes ({win_mean:.3f}) to significantly exceed "
+        f"losing closing strokes ({lose_mean:.3f})"
+    )
