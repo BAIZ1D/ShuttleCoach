@@ -1,5 +1,6 @@
 """Automated unit and integration test suite for the tactical ML models."""
 
+import json
 import math
 from pathlib import Path
 
@@ -515,3 +516,23 @@ def test_policy_defensive_recovery_badging():
     assert all(c.is_defensive_recovery is True for c in defensive_cands)
     non_defensive_cands = [c for c in all_cands if c.stroke_code not in {2, 5, 7}]
     assert all(c.is_defensive_recovery is False for c in non_defensive_cands)
+
+
+def test_model_evaluation_acceptance_gates():
+    """Verify held-out test evaluation report passes all Phase 3 acceptance thresholds."""
+    report_path = Path("models/eval_report.json")
+    assert report_path.exists(), "models/eval_report.json must be generated"
+
+    with open(report_path, "r", encoding="utf-8") as f:
+        report = json.load(f)
+
+    assert report["all_gates_passed"] is True
+    assert report["stroke_classifier"]["top1_accuracy"] >= 0.40
+    assert report["stroke_classifier"]["top3_accuracy"] >= 0.65
+    assert report["stroke_classifier"]["macro_f1"] >= 0.35
+    assert report["stroke_classifier"]["mrr"] >= 0.60
+    assert "log_loss" in report["stroke_classifier"]
+    assert report["landing_mlp"]["top2_zone_accuracy"] >= 0.60
+    assert report["win_probability"]["pearson_r"] >= 0.40
+    assert report["win_probability"]["mse"] <= 0.08
+    assert report["win_probability"]["terminal_roc_auc"] >= 0.75

@@ -1,0 +1,31 @@
+{
+  "timestamp": "2026-11-13T00:28:48.532685+00:00",
+  "dataset_path": "data/processed/test.parquet",
+  "dataset_rows": 3253,
+  "terminal_rows": 929,
+  "artifact_sha256": {
+    "stroke_classifier": "d59ddcf3b388226b2a648a61baa91960d795f3f4a1242d10509ba71ecff64369",
+    "landing_mlp": "ee672d6d2588ee228c52340c40510834c1f26dfb8a4103fc4cb2e86a2678aa49",
+    "win_predictor": "6f0505889bd3abfe2db820a669005a4daa8897100b1a1cff568f7428498bc4c9"
+  },
+  "stroke_classifier": {
+    "top1_accuracy": 0.544728,
+    "top3_accuracy": 0.955426,
+    "macro_f1": 0.521506,
+    "log_loss": 1.066129,
+    "mrr": 0.732613,
+    "gate_passed": true
+  },
+  "landing_mlp": {
+    "mean_euclidean_error_m": 1.638636,
+    "top2_zone_accuracy": 0.705195,
+    "gate_passed": true
+  },
+  "win_probability": {
+    "pearson_r": 0.513462,
+    "mse": 0.072524,
+    "terminal_roc_auc": 0.841858,
+    "gate_passed": true
+  },
+  "all_gates_passed": true
+}
