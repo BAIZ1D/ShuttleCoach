@@ -25,8 +25,8 @@ Requirements for initial release, structured into systematic software engineerin
 ### Tactical Machine Learning Models (MODEL)
 
 - [ ] **MODEL-01**: Tactical stroke classification model predicting probability distributions across 18 BWF stroke types.
-- [ ] **MODEL-02**: Landing zone prediction model predicting optimal destination court grid (1-9) and continuous landing coordinates.
-- [ ] **MODEL-03**: Rally win-probability estimator computing expected point conversion for candidate shots using temporal discount decay ($\gamma = 0.85-0.90$).
+- [x] **MODEL-02**: Landing zone prediction model predicting optimal destination court grid (1-9) and continuous landing coordinates.
+- [x] **MODEL-03**: Rally win-probability estimator computing expected point conversion for candidate shots using temporal discount decay ($\gamma = 0.85-0.90$).
 - [ ] **MODEL-04**: Regional playstyle conditioning enabling tailored recommendations reflecting INA (deception/net), MAS (power attack), or THA (placement/rally) profiles.
 - [ ] **MODEL-05**: Model evaluation suite reporting Top-1 and Top-3 accuracy, log-loss, and Mean Reciprocal Rank (MRR) on held-out test matches.
 
@@ -99,8 +99,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DATA-04 | Phase 2 | Complete |
 | DATA-05 | Phase 2 | Complete |
 | MODEL-01 | Phase 3 | Pending |
-| MODEL-02 | Phase 3 | Pending |
-| MODEL-03 | Phase 3 | Pending |
+| MODEL-02 | Phase 3 | Complete |
+| MODEL-03 | Phase 3 | Complete |
 | MODEL-04 | Phase 3 | Pending |
 | MODEL-05 | Phase 3 | Pending |
 | EXPORT-01 | Phase 4 | Pending |

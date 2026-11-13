@@ -85,7 +85,7 @@ Plans:
 Plans:
 
 - [x] 03-01: Build baseline LightGBM / compact PyTorch tactical stroke classifier with class-balanced weighting.
-- [ ] 03-02: Implement landing zone prediction head and rally win-probability model with temporal discount decay.
+- [x] 03-02: Implement landing zone prediction head and rally win-probability model with temporal discount decay.
 - [ ] 03-03: Implement regional style conditioning (INA, MAS, THA) and run comprehensive validation evaluation suite.
 
 ---
@@ -200,7 +200,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 |-------|----------------|--------|-----------|
 | 1. Software Engineering Specification & Architecture Diagrams | 3/3 | Complete   | 2026-11-12 |
 | 2. Regional Data Extraction & Preprocessing Pipeline | 3/3 | Complete   | 2026-11-12 |
-| 3. Tactical ML Model Development & Evaluation | 1/3 | In Progress|  |
+| 3. Tactical ML Model Development & Evaluation | 2/3 | In Progress|  |
 | 4. Model Optimization & ONNX Export | 0/2 | Not started | - |
 | 5. Interactive Tactical Court Board & PWA UI | 0/3 | Not started | - |
 | 6. In-Browser ONNX Web Integration & Offline Caching | 0/2 | Not started | - |
