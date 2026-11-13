@@ -8,6 +8,10 @@ import pandas as pd
 import pytest
 
 from src.models.schema import (
+    MAX_LEGAL_X,
+    MAX_LEGAL_Y,
+    MIN_LEGAL_X,
+    MIN_LEGAL_Y,
     CandidateRecommendation,
     TacticalQuery,
     TacticalRecommendation,
@@ -16,6 +20,11 @@ from src.models.stroke import TacticalStrokeClassifier
 from src.models.win_prob import RallyWinProbabilityEstimator
 import torch
 from src.models.landing import LandingMLP
+from src.models.policy import (
+    TACTICAL_COACHING_MATRIX,
+    TacticalPolicyEngine,
+    snap_to_legal_court,
+)
 
 
 @pytest.fixture
@@ -386,3 +395,123 @@ def test_models_serialization_integrity(tmp_path: Path, sample_query_dict: dict)
     preds_a = win_a.predict(df)
     preds_b = win_b.predict(df)
     assert np.allclose(preds_a, preds_b, atol=1e-6)
+
+
+def _load_policy_engine() -> TacticalPolicyEngine:
+    """Load trained Tri-Model artifacts onto CPU for policy engine tests."""
+    stroke_clf = TacticalStrokeClassifier().load("models/stroke_classifier.txt")
+    landing_mlp = LandingMLP(emb_dim=8).load(
+        "models/landing_mlp.pt", device=torch.device("cpu")
+    )
+    win_est = RallyWinProbabilityEstimator().load("models/win_predictor.txt")
+    return TacticalPolicyEngine(stroke_clf, landing_mlp, win_est)
+
+
+def test_policy_engine_recommendation_flow(sample_query_dict: dict):
+    """Verify end-to-end query execution returns hydrated primary and 2 alternatives."""
+    engine = _load_policy_engine()
+    query = TacticalQuery(**sample_query_dict)
+    rec = engine.recommend(query)
+
+    assert isinstance(rec, TacticalRecommendation)
+    assert rec.active_persona == "INA"
+    assert rec.primary.rank == 1
+    assert len(rec.alternatives) == 2
+    assert [alt.rank for alt in rec.alternatives] == [2, 3]
+
+    all_cands = [rec.primary, *rec.alternatives]
+    assert rec.primary.win_prob >= rec.alternatives[0].win_prob >= rec.alternatives[1].win_prob
+
+    for cand in all_cands:
+        assert 0 <= cand.stroke_code <= 9
+        assert 0.0 <= cand.classifier_prob <= 1.0
+        assert 0.0 <= cand.win_prob <= 1.0
+        assert MIN_LEGAL_X <= cand.landing_x_m <= MAX_LEGAL_X
+        assert MIN_LEGAL_Y <= cand.landing_y_m <= MAX_LEGAL_Y
+        assert 1 <= cand.landing_zone <= 10
+        assert set(cand.tactical_cue.keys()) == {"en", "id", "ms", "th"}
+        assert all(bool(v.strip()) for v in cand.tactical_cue.values())
+
+    # Verify all 10 stroke classes in matrix have non-empty 4-language cues
+    assert set(TACTICAL_COACHING_MATRIX.keys()) == set(range(10))
+    for code in range(10):
+        assert set(TACTICAL_COACHING_MATRIX[code].keys()) == {"en", "id", "ms", "th"}
+        assert all(bool(v.strip()) for v in TACTICAL_COACHING_MATRIX[code].values())
+
+
+def test_policy_engine_legal_court_snapping():
+    """Verify out-of-bounds raw coordinates snap inside legal lines with margin warning."""
+    # Out-of-bounds left & short
+    sx1, sy1, warn1 = snap_to_legal_court(-0.50, 5.50)
+    assert sx1 == MIN_LEGAL_X
+    assert sy1 == MIN_LEGAL_Y
+    assert warn1 is True
+
+    # Out-of-bounds right & deep
+    sx2, sy2, warn2 = snap_to_legal_court(6.00, 14.00)
+    assert sx2 == MAX_LEGAL_X
+    assert sy2 == MAX_LEGAL_Y
+    assert warn2 is True
+
+    # Near sideline within 20cm (0.10 + 0.15 = 0.25 <= 0.30)
+    sx3, sy3, warn3 = snap_to_legal_court(0.25, 10.00)
+    assert sx3 == 0.25 and sy3 == 10.00
+    assert warn3 is True
+
+    # Safe center-court target well inside margins
+    sx4, sy4, warn4 = snap_to_legal_court(2.59, 10.00)
+    assert sx4 == 2.59 and sy4 == 10.00
+    assert warn4 is False
+
+
+def test_policy_regional_conditioning_toggle(sample_query_dict: dict):
+    """Verify toggling persona from Neutral to INA/MAS/THA shifts probs and emits badges."""
+    engine = _load_policy_engine()
+
+    base_dict = {**sample_query_dict, "persona": "Neutral"}
+    rec_neutral = engine.recommend(TacticalQuery(**base_dict))
+    assert rec_neutral.active_persona == "Neutral"
+    assert rec_neutral.differential_badge is None
+
+    for persona in ("INA", "MAS", "THA"):
+        rec_p = engine.recommend(TacticalQuery(**{**sample_query_dict, "persona": persona}))
+        assert rec_p.active_persona == persona
+        assert rec_p.differential_badge is not None
+        assert persona in rec_p.differential_badge
+
+    # Verify persona conditioning alters the Top-3 probability distribution vs Neutral
+    rec_ina = engine.recommend(TacticalQuery(**{**sample_query_dict, "persona": "INA"}))
+    rec_mas = engine.recommend(TacticalQuery(**{**sample_query_dict, "persona": "MAS"}))
+    ina_probs = {c.stroke_code: c.classifier_prob for c in [rec_ina.primary, *rec_ina.alternatives]}
+    mas_probs = {c.stroke_code: c.classifier_prob for c in [rec_mas.primary, *rec_mas.alternatives]}
+    neutral_probs = {
+        c.stroke_code: c.classifier_prob for c in [rec_neutral.primary, *rec_neutral.alternatives]
+    }
+    assert ina_probs != neutral_probs or mas_probs != neutral_probs
+
+
+def test_policy_defensive_recovery_badging():
+    """Verify defensive recovery flag triggers for clear/lob/defensive shots under smash pressure."""
+    engine = _load_policy_engine()
+    # Player deep in backcourt facing incoming smash (code 0)
+    defensive_query = TacticalQuery(
+        player_x_m=2.59,
+        player_y_m=0.80,
+        opponent_x_m=2.59,
+        opponent_y_m=9.50,
+        incoming_core_type_code=0,
+        incoming_landing_x_m=2.59,
+        incoming_landing_y_m=1.00,
+        incoming_landing_zone=8,
+        acting_score=10,
+        opponent_score=12,
+        ball_round=6,
+        persona="THA",
+    )
+    rec = engine.recommend(defensive_query)
+    all_cands = [rec.primary, *rec.alternatives]
+    defensive_cands = [c for c in all_cands if c.stroke_code in {2, 5, 7}]
+    assert len(defensive_cands) >= 1, "Expected at least one defensive recovery shot in Top-3"
+    assert all(c.is_defensive_recovery is True for c in defensive_cands)
+    non_defensive_cands = [c for c in all_cands if c.stroke_code not in {2, 5, 7}]
+    assert all(c.is_defensive_recovery is False for c in non_defensive_cands)
