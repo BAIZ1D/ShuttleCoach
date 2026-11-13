@@ -1,6 +1,10 @@
 """Automated unit and integration test suite for the tactical ML models."""
 
 import math
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
 import pytest
 
 from src.models.schema import (
@@ -8,6 +12,7 @@ from src.models.schema import (
     TacticalQuery,
     TacticalRecommendation,
 )
+from src.models.stroke import TacticalStrokeClassifier
 
 
 @pytest.fixture
@@ -118,11 +123,69 @@ def test_pydantic_initial_serve_sentinel(sample_serve_dict: dict):
     assert override.incoming_landing_zone == 0
 
 
-def test_stroke_classifier_inference_and_shapes():
+def test_stroke_classifier_inference_and_shapes(
+    sample_query_dict: dict, sample_serve_dict: dict
+):
     """Verify stroke classifier predict_proba returns (N, 10) simplex."""
-    pass
+    model_path = Path("models/stroke_classifier.txt")
+    assert model_path.exists(), "Trained stroke_classifier.txt artifact must exist"
+
+    clf = TacticalStrokeClassifier().load(model_path)
+    df = pd.DataFrame(
+        [
+            {
+                **sample_query_dict,
+                "player_iso": sample_query_dict["persona"],
+                "opponent_iso": "MAS",
+            },
+            {
+                **sample_serve_dict,
+                "incoming_core_type_code": 10,
+                "incoming_landing_x_m": sample_serve_dict["player_x_m"],
+                "incoming_landing_y_m": sample_serve_dict["player_y_m"],
+                "incoming_landing_zone": 0,
+                "acting_score": 0,
+                "opponent_score": 0,
+                "player_iso": "OTHER",
+                "opponent_iso": "THA",
+            },
+        ]
+    )
+
+    probs = clf.predict_proba(df)
+    assert probs.shape == (2, 10)
+    assert np.all(np.isfinite(probs))
+    assert np.all(probs >= 0.0)
+    assert np.allclose(probs.sum(axis=1), 1.0, atol=1e-5)
 
 
-def test_stroke_classifier_top3_ranking():
+def test_stroke_classifier_top3_ranking(sample_query_dict: dict):
     """Verify stroke classifier predict_top3 returns 3 distinct valid stroke indices."""
-    pass
+    model_path = Path("models/stroke_classifier.txt")
+    assert model_path.exists(), "Trained stroke_classifier.txt artifact must exist"
+
+    clf = TacticalStrokeClassifier().load(model_path)
+    df = pd.DataFrame(
+        [
+            {
+                **sample_query_dict,
+                "player_iso": sample_query_dict["persona"],
+                "opponent_iso": "MAS",
+            }
+        ]
+        * 3
+    )
+
+    top3 = clf.predict_top3(df)
+    assert len(top3) == 3
+    probs = clf.predict_proba(df)
+    for row_idx, candidates in enumerate(top3):
+        assert len(candidates) == 3
+        assert len(set(candidates)) == 3
+        assert all(isinstance(c, int) and 0 <= c <= 9 for c in candidates)
+        # Verify descending probability order
+        assert (
+            probs[row_idx, candidates[0]]
+            >= probs[row_idx, candidates[1]]
+            >= probs[row_idx, candidates[2]]
+        )
