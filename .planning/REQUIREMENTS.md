@@ -34,7 +34,7 @@ Requirements for initial release, structured into systematic software engineerin
 
 - [x] **EXPORT-01**: Automated export pipeline converting trained models to open ONNX computational graph format.
 - [x] **EXPORT-02**: INT8 dynamic quantization reducing the final model artifact size to $\le 10$ MB for fast mobile downloading.
-- [ ] **EXPORT-03**: Python vs ONNX parity test harness verifying numerical consistency within $\pm 1e-4$ tolerance.
+- [x] **EXPORT-03**: Python vs ONNX parity test harness verifying numerical consistency within $\pm 1e-4$ tolerance.
 
 ### Interactive Tactical Court Board (BOARD)
 
@@ -105,7 +105,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MODEL-05 | Phase 3 | Complete |
 | EXPORT-01 | Phase 4 | Complete |
 | EXPORT-02 | Phase 4 | Complete |
-| EXPORT-03 | Phase 4 | Pending |
+| EXPORT-03 | Phase 4 | Complete |
 | BOARD-01 | Phase 5 | Pending |
 | BOARD-02 | Phase 5 | Pending |
 | BOARD-03 | Phase 5 | Pending |

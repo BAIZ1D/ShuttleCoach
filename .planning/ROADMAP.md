@@ -9,7 +9,7 @@ ShuttleCoach SEA is built through 8 structured, horizontal software engineering 
 - [x] **Phase 1: Software Engineering Specification & Architecture Diagrams** - Formal SRS, Use Case Diagrams, System Architecture, and Sequence/Data Flow Diagrams. (completed 2026-11-12)
 - [x] **Phase 2: Regional Data Extraction & Preprocessing Pipeline** - Filter INA/MAS/THA from ShuttleSet & ShuttleSet22, homography projection to court meters, data cleaning, and feature tensors. (completed 2026-11-12)
 - [x] **Phase 3: Tactical ML Model Development & Evaluation** - Train lightweight stroke classification, landing grid regression, and win-probability models with playstyle conditioning. (completed 2026-11-13)
-- [ ] **Phase 4: Model Optimization & ONNX Export** - Quantize models to INT8 ONNX (<10MB) and verify numerical equivalence with Python baselines.
+- [x] **Phase 4: Model Optimization & ONNX Export** - Quantize models to INT8 ONNX (<10MB) and verify numerical equivalence with Python baselines. (completed 2026-11-13)
 - [ ] **Phase 5: Interactive Tactical Court Board & PWA UI** - Responsive 2D SVG/Canvas court, touch-to-set pucks, tactical flight arrows, and youth coaching advice cards.
 - [ ] **Phase 6: In-Browser ONNX Web Integration & Offline Caching** - WebAssembly execution (<50ms latency), Workbox Service Worker caching, and 100% offline operation.
 - [ ] **Phase 7: Dual-Tier Backend API & Video Upload Staging** - FastAPI service for model distribution, optional telemetry, and v2 video clip upload contracts.
@@ -111,7 +111,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 04-02: Build automated parity test harness validating Python vs ONNX numerical outputs.
+- [x] 04-02: Build automated parity test harness validating Python vs ONNX numerical outputs.
 
 ---
 
@@ -206,7 +206,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 1. Software Engineering Specification & Architecture Diagrams | 3/3 | Complete   | 2026-11-12 |
 | 2. Regional Data Extraction & Preprocessing Pipeline | 3/3 | Complete   | 2026-11-12 |
 | 3. Tactical ML Model Development & Evaluation | 3/3 | Complete   | 2026-11-13 |
-| 4. Model Optimization & ONNX Export | 1/2 | In Progress|  |
+| 4. Model Optimization & ONNX Export | 2/2 | Complete   | 2026-11-13 |
 | 5. Interactive Tactical Court Board & PWA UI | 0/3 | Not started | - |
 | 6. In-Browser ONNX Web Integration & Offline Caching | 0/2 | Not started | - |
 | 7. Dual-Tier Backend API & Video Upload Staging | 0/2 | Not started | - |
