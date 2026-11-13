@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from pydantic import ValidationError
 
 from src.models.schema import (
     MAX_LEGAL_X,
@@ -20,7 +21,7 @@ from src.models.schema import (
 from src.models.stroke import TacticalStrokeClassifier
 from src.models.win_prob import RallyWinProbabilityEstimator
 import torch
-from src.models.landing import LandingMLP
+from src.models.landing import LandingDataset, LandingMLP
 from src.models.policy import (
     TACTICAL_COACHING_MATRIX,
     TacticalPolicyEngine,
@@ -536,3 +537,68 @@ def test_model_evaluation_acceptance_gates():
     assert report["win_probability"]["pearson_r"] >= 0.40
     assert report["win_probability"]["mse"] <= 0.08
     assert report["win_probability"]["terminal_roc_auc"] >= 0.75
+
+
+@pytest.mark.parametrize(
+    "field_name,bad_value",
+    [
+        ("player_x_m", float("nan")),
+        ("player_y_m", float("nan")),
+        ("opponent_x_m", float("inf")),
+        ("opponent_y_m", float("-inf")),
+        ("incoming_landing_x_m", float("nan")),
+        ("incoming_landing_y_m", float("inf")),
+    ],
+)
+def test_tactical_query_rejects_non_finite_coordinates(
+    sample_query_dict: dict, field_name: str, bad_value: float
+):
+    """Verify NaN and Inf coordinates are rejected at the TacticalQuery schema boundary (WR-01)."""
+    payload = {**sample_query_dict, field_name: bad_value}
+    with pytest.raises(ValidationError):
+        TacticalQuery(**payload)
+
+
+def test_incoming_core_type_sentinel_consistency(sample_query_dict: dict):
+    """Verify incoming_core_type_code=-1 maps to sentinel 10 (not 0/smash) across schema, dataset, and policy (WR-02)."""
+    # 1. Schema normalization on mid-rally query
+    q_neg = TacticalQuery(**{**sample_query_dict, "incoming_core_type_code": -1, "ball_round": 4})
+    assert q_neg.incoming_core_type_code == 10
+
+    # 2. LandingDataset maps -1 -> 10 rather than clipping -1 -> 0
+    df = pd.DataFrame(
+        [
+            {
+                "player_x_norm": 0.5,
+                "player_y_norm": 0.25,
+                "opponent_x_norm": 0.5,
+                "opponent_y_norm": 0.75,
+                "incoming_landing_x_norm": 0.5,
+                "incoming_landing_y_norm": 0.25,
+                "acting_score": 10,
+                "opponent_score": 10,
+                "ball_round": 4,
+                "incoming_core_type_code": -1,
+                "incoming_landing_zone": 2,
+                "player_iso": "INA",
+                "target_core_type": 0,
+                "landing_x_norm": 0.5,
+                "landing_y_norm": 0.75,
+                "landing_zone": 5,
+            }
+        ]
+    )
+    ds = LandingDataset(df)
+    assert ds.inc_type[0].item() == 10
+
+    # 3. TacticalPolicyEngine produces identical output for -1 (even via model_construct) and 10
+    engine = _load_policy_engine()
+    q_10 = TacticalQuery(**{**sample_query_dict, "incoming_core_type_code": 10, "ball_round": 4})
+    q_unvalidated_neg = TacticalQuery.model_construct(
+        **{**sample_query_dict, "incoming_core_type_code": -1, "ball_round": 4}
+    )
+    rec_10 = engine.recommend(q_10)
+    rec_neg = engine.recommend(q_neg)
+    rec_unvalidated = engine.recommend(q_unvalidated_neg)
+    assert rec_neg == rec_10
+    assert rec_unvalidated == rec_10
