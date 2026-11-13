@@ -299,3 +299,90 @@ def test_win_prob_monotonicity_on_closing_strokes():
         f"Expected winning closing strokes ({win_mean:.3f}) to significantly exceed "
         f"losing closing strokes ({lose_mean:.3f})"
     )
+
+
+def test_landing_mlp_coordinate_bounds():
+    """Verify extreme player positions produce finite metric coordinates without NaNs/Infs (T-03-03)."""
+    model_path = Path("models/landing_mlp.pt")
+    assert model_path.exists(), "Trained landing_mlp.pt artifact must exist"
+
+    cpu = torch.device("cpu")
+    model = LandingMLP(emb_dim=8).load(model_path, device=cpu)
+    model.eval()
+
+    # Extreme normalized coordinates (-0.2..1.2), max scores (30/30=1.0), high round (1.0)
+    extreme_cont = torch.tensor(
+        [
+            [-0.2, -0.1, 1.2, 1.1, -0.2, -0.1, 1.0, 1.0, 0.0, 1.0],
+            [1.2, 0.5, -0.2, 0.5, 1.2, 0.5, 0.0, 1.0, -1.0, 0.05],
+            [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0],
+            [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.0, 0.5],
+        ],
+        dtype=torch.float32,
+        device=cpu,
+    )
+    inc_t = torch.tensor([0, 9, 10, 4], dtype=torch.long, device=cpu)
+    inc_z = torch.tensor([1, 10, 0, 5], dtype=torch.long, device=cpu)
+    p_iso = torch.tensor([0, 1, 2, 3], dtype=torch.long, device=cpu)
+    c_st = torch.tensor([0, 1, 8, 9], dtype=torch.long, device=cpu)
+
+    with torch.no_grad():
+        coords, zone_logits = model(extreme_cont, inc_t, inc_z, p_iso, c_st)
+
+    assert torch.all(torch.isfinite(coords))
+    assert torch.all(torch.isfinite(zone_logits))
+
+    # Unscale to metric meters and assert finite floats
+    x_m = ((coords[:, 0] + 1.0) / 2.0) * 5.18
+    y_m = ((coords[:, 1] + 1.0) / 2.0) * 13.40
+    assert torch.all(torch.isfinite(x_m))
+    assert torch.all(torch.isfinite(y_m))
+
+
+def test_models_serialization_integrity(tmp_path: Path, sample_query_dict: dict):
+    """Verify saved models reload cleanly and produce identical predictions (T-03-04)."""
+    landing_path = Path("models/landing_mlp.pt")
+    win_path = Path("models/win_predictor.txt")
+    assert landing_path.exists() and win_path.exists()
+
+    # 1. LandingMLP round-trip serialization
+    cpu = torch.device("cpu")
+    mlp_a = LandingMLP(emb_dim=8).load(landing_path, device=cpu)
+    landing_copy = tmp_path / "landing_copy.pt"
+    mlp_a.save(landing_copy)
+    mlp_b = LandingMLP(emb_dim=8).load(landing_copy, device=cpu)
+
+    cont = torch.rand((6, 10), dtype=torch.float32, device=cpu)
+    inc_t = torch.randint(0, 11, (6,), dtype=torch.long, device=cpu)
+    inc_z = torch.randint(0, 11, (6,), dtype=torch.long, device=cpu)
+    p_iso = torch.randint(0, 4, (6,), dtype=torch.long, device=cpu)
+    c_st = torch.randint(0, 10, (6,), dtype=torch.long, device=cpu)
+
+    with torch.no_grad():
+        coords_a, logits_a = mlp_a(cont, inc_t, inc_z, p_iso, c_st)
+        coords_b, logits_b = mlp_b(cont, inc_t, inc_z, p_iso, c_st)
+
+    assert torch.allclose(coords_a, coords_b, atol=1e-6)
+    assert torch.allclose(logits_a, logits_b, atol=1e-6)
+
+    # 2. RallyWinProbabilityEstimator round-trip serialization
+    win_a = RallyWinProbabilityEstimator().load(win_path)
+    win_copy = tmp_path / "win_copy.txt"
+    win_a.save(win_copy)
+    win_b = RallyWinProbabilityEstimator().load(win_copy)
+
+    df = pd.DataFrame(
+        [
+            {
+                **sample_query_dict,
+                "candidate_stroke": stroke_code,
+                "candidate_landing_x_m": 2.5 + 0.3 * stroke_code,
+                "candidate_landing_y_m": 9.0 + 0.2 * stroke_code,
+                "candidate_landing_zone": 5,
+            }
+            for stroke_code in range(5)
+        ]
+    )
+    preds_a = win_a.predict(df)
+    preds_b = win_b.predict(df)
+    assert np.allclose(preds_a, preds_b, atol=1e-6)
