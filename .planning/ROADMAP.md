@@ -107,7 +107,7 @@ Plans:
 
 **Wave 1**
 
-- [ ] 04-01: Implement ONNX graph export and INT8 dynamic quantization pipeline.
+- [x] 04-01: Implement ONNX graph export and INT8 dynamic quantization pipeline.
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -206,7 +206,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 1. Software Engineering Specification & Architecture Diagrams | 3/3 | Complete   | 2026-11-12 |
 | 2. Regional Data Extraction & Preprocessing Pipeline | 3/3 | Complete   | 2026-11-12 |
 | 3. Tactical ML Model Development & Evaluation | 3/3 | Complete   | 2026-11-13 |
-| 4. Model Optimization & ONNX Export | 0/2 | Not started | - |
+| 4. Model Optimization & ONNX Export | 1/2 | In Progress|  |
 | 5. Interactive Tactical Court Board & PWA UI | 0/3 | Not started | - |
 | 6. In-Browser ONNX Web Integration & Offline Caching | 0/2 | Not started | - |
 | 7. Dual-Tier Backend API & Video Upload Staging | 0/2 | Not started | - |
