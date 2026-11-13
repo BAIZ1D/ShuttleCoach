@@ -6,7 +6,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+import torch
 
+from src.models.landing import LandingMLP
 from src.models.schema import (
     CandidateRecommendation,
     TacticalQuery,
@@ -189,3 +191,51 @@ def test_stroke_classifier_top3_ranking(sample_query_dict: dict):
             >= probs[row_idx, candidates[1]]
             >= probs[row_idx, candidates[2]]
         )
+
+
+def test_landing_mlp_forward_and_shapes():
+    """Verify LandingMLP forward pass yields (N, 2) float coords and (N, 10) zone logits."""
+    model = LandingMLP(emb_dim=8)
+    model.eval()
+    batch_size = 5
+    cont = torch.rand((batch_size, 10), dtype=torch.float32)
+    inc_t = torch.randint(0, 11, (batch_size,), dtype=torch.long)
+    inc_z = torch.randint(0, 11, (batch_size,), dtype=torch.long)
+    p_iso = torch.randint(0, 4, (batch_size,), dtype=torch.long)
+    c_st = torch.randint(0, 10, (batch_size,), dtype=torch.long)
+
+    with torch.no_grad():
+        coords, zone_logits = model(cont, inc_t, inc_z, p_iso, c_st)
+
+    assert coords.shape == (batch_size, 2)
+    assert coords.dtype == torch.float32
+    assert torch.all(torch.isfinite(coords))
+    assert zone_logits.shape == (batch_size, 10)
+    assert zone_logits.dtype == torch.float32
+    assert torch.all(torch.isfinite(zone_logits))
+
+
+def test_landing_mlp_device_fallback():
+    """Verify LandingMLP operates correctly on CPU and MPS (when available)."""
+    devices = [torch.device("cpu")]
+    if torch.backends.mps.is_available():
+        devices.append(torch.device("mps"))
+
+    for dev in devices:
+        model = LandingMLP(emb_dim=8).to(dev)
+        model.eval()
+        cont = torch.rand((4, 10), dtype=torch.float32, device=dev)
+        inc_t = torch.randint(0, 11, (4,), dtype=torch.long, device=dev)
+        inc_z = torch.randint(0, 11, (4,), dtype=torch.long, device=dev)
+        p_iso = torch.randint(0, 4, (4,), dtype=torch.long, device=dev)
+        c_st = torch.randint(0, 10, (4,), dtype=torch.long, device=dev)
+
+        with torch.no_grad():
+            coords, zone_logits = model(cont, inc_t, inc_z, p_iso, c_st)
+
+        assert coords.device.type == dev.type
+        assert zone_logits.device.type == dev.type
+        assert coords.shape == (4, 2)
+        assert zone_logits.shape == (4, 10)
+        assert torch.all(torch.isfinite(coords))
+        assert torch.all(torch.isfinite(zone_logits))
