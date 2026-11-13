@@ -1,0 +1,137 @@
+{
+  "model_version": "1.0.0",
+  "created_at_utc": "2026-11-13T01:14:43.205306+00:00",
+  "quantized": false,
+  "opset_versions": {
+    "onnx": 17,
+    "ai.onnx.ml": 3
+  },
+  "total_onnx_bytes": 4006586,
+  "total_onnx_mb": 3.821,
+  "size_budget_mb": 10.0,
+  "models": {
+    "stroke_classifier": {
+      "filename": "stroke_classifier.onnx",
+      "size_bytes": 2774279,
+      "sha256": "0254d8969738e378284c8b236874b8f81a18401202e2e6e48e749e8e0b07d938",
+      "inputs": [
+        {
+          "name": "features",
+          "dtype": "tensor(float)",
+          "shape": [
+            null,
+            17
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "label",
+          "dtype": "tensor(int64)",
+          "shape": [
+            1
+          ]
+        },
+        {
+          "name": "probabilities",
+          "dtype": "tensor(float)",
+          "shape": [
+            null,
+            10
+          ]
+        }
+      ]
+    },
+    "landing_mlp": {
+      "filename": "landing_mlp.onnx",
+      "size_bytes": 305170,
+      "sha256": "b18fe3f859daf7c5b4af9ba151fc170cd6c778253b779b07efc3c39f73f19566",
+      "inputs": [
+        {
+          "name": "continuous",
+          "dtype": "tensor(float)",
+          "shape": [
+            "batch",
+            10
+          ]
+        },
+        {
+          "name": "inc_type",
+          "dtype": "tensor(int64)",
+          "shape": [
+            "batch"
+          ]
+        },
+        {
+          "name": "inc_zone",
+          "dtype": "tensor(int64)",
+          "shape": [
+            "batch"
+          ]
+        },
+        {
+          "name": "player_iso",
+          "dtype": "tensor(int64)",
+          "shape": [
+            "batch"
+          ]
+        },
+        {
+          "name": "cand_stroke",
+          "dtype": "tensor(int64)",
+          "shape": [
+            "batch"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "coords",
+          "dtype": "tensor(float)",
+          "shape": [
+            "batch",
+            2
+          ]
+        },
+        {
+          "name": "zone_logits",
+          "dtype": "tensor(float)",
+          "shape": [
+            "batch",
+            10
+          ]
+        }
+      ]
+    },
+    "win_predictor": {
+      "filename": "win_predictor.onnx",
+      "size_bytes": 927137,
+      "sha256": "19ce1a14fe6d26f2943436ccca70817d2e960714e847a4889bdc69f10bc989d8",
+      "inputs": [
+        {
+          "name": "features",
+          "dtype": "tensor(float)",
+          "shape": [
+            null,
+            25
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "win_prob",
+          "dtype": "tensor(float)",
+          "shape": [
+            null,
+            1
+          ]
+        }
+      ]
+    }
+  },
+  "policy_config": {
+    "filename": "policy_config.json",
+    "size_bytes": 6503,
+    "sha256": "f8a6d7cf8ff1571846f7b8635fdee913cd4dc98009d1657e4724ac331a06446b"
+  }
+}

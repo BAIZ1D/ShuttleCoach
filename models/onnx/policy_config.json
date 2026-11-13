@@ -1,0 +1,118 @@
+{
+  "core_classes": {
+    "0": "smash",
+    "1": "drop",
+    "2": "clear",
+    "3": "drive",
+    "4": "net shot",
+    "5": "lob",
+    "6": "push/rush",
+    "7": "defensive shot",
+    "8": "short service",
+    "9": "long service"
+  },
+  "iso_map": {
+    "INA": 0,
+    "MAS": 1,
+    "THA": 2,
+    "OTHER": 3
+  },
+  "regional_boosts": {
+    "INA": {
+      "4": 1.15,
+      "1": 1.1
+    },
+    "MAS": {
+      "0": 1.15,
+      "3": 1.1
+    },
+    "THA": {
+      "2": 1.12,
+      "5": 1.12
+    }
+  },
+  "tactical_coaching_matrix": {
+    "0": {
+      "en": "Opponent out of position — drive steep smash down the tramline away from opponent's reach.",
+      "id": "Lawan kehilangan posisi tengah — lancarkan smash tajam lurus menyusur garis samping.",
+      "ms": "Lawan hilang posisi tengah — lepaskan smash tajam lurus ke garisan tepi.",
+      "th": "คู่ต่อสู้อยู่ผิดตำแหน่ง — ตบลูกกดลงเส้นข้างให้เร็วและชันเพื่อทำแต้มเด็ดขาด"
+    },
+    "1": {
+      "en": "Opponent trapped in rearcourt — execute tight sliced drop to exploit open front corners.",
+      "id": "Lawan tertinggal di area belakang — lepaskan drop shot tipis ke sudut depan yang kosong.",
+      "ms": "Lawan terperangkap di gelanggang belakang — laksanakan pukulan junam ke penjuru hadapan.",
+      "th": "คู่ต่อสู้อยู่แดนหลัง — เล่นลูกหยอดคมๆ เข้ามุมหน้าเพื่อตัดกำลัง"
+    },
+    "2": {
+      "en": "Defensive recovery needed — push high, deep clear to baseline to reset your court positioning.",
+      "id": "Pemulihan posisi bertahan — dorong lob tinggi ke garis belakang untuk mengambil kembali posisi T.",
+      "ms": "Pemulihan pertahanan — tolak lob tinggi ke garisan belakang untuk kembali ke posisi T.",
+      "th": "กู้คืนจังหวะเกมรับ — โด่งลูกสูงลึกถึงเส้นหลังเพื่อรีเซ็ตตำแหน่งยืนกลางคอร์ท"
+    },
+    "3": {
+      "en": "Flat exchange — accelerate shuttle flat across tape to seize attacking initiative.",
+      "id": "Adu drive cepat — percepat laju kok mendatar di atas bibir net untuk merebut inisiatif serang.",
+      "ms": "Pertarungan mendatar — lajukan bulu tangkis laju di atas jaring untuk rebut inisiatif serangan.",
+      "th": "ตีลูกดาดเร็ว — ดันลูกเลียดข้ามเน็ตเพื่อแย่งจังหวะบุก"
+    },
+    "4": {
+      "en": "Hairpin net exchange — tumble shuttle close to tape to force opponent into lifting.",
+      "id": "Adu net tipis — putar kok dekat bibir net untuk memaksa lawan mengangkat bola.",
+      "ms": "Pertarungan jaring — putar bulu tangkis rapat jaring untuk paksa lawan angkat bola.",
+      "th": "เล่นหน้าเน็ตประชิด — หยอดลูกให้ติดเน็ตเพื่อบีบให้คู่ต่อสู้ต้องโยนสูง"
+    },
+    "5": {
+      "en": "Under pressure at the tape — lift high and deep to far baseline corner to escape frontcourt trap.",
+      "id": "Tertekan di area net — angkat kok tinggi dan jauh ke sudut belakang untuk keluar dari jebakan.",
+      "ms": "Tertekan di jaring — angkat tinggi dan jauh ke penjuru gelanggang belakang.",
+      "th": "ตกเป็นฝ่ายเสียเปรียบหน้าเน็ต — โยนลูกสูงลึกไปมุมหลังเพื่อแก้สถานการณ์"
+    },
+    "6": {
+      "en": "Fast midcourt transition — push flat shuttle into opponent's hip pocket to cramp return.",
+      "id": "Transisi cepat lapangan tengah — dorong kok mendatar ke arah pinggang lawan.",
+      "ms": "Transisi pantas gelanggang tengah — tolak bulu tangkis mendatar ke arah pinggang lawan.",
+      "th": "เปลี่ยนเกมแดนกลางรวดเร็ว — ดันลูกเลียดเข้าลำตัวคู่ต่อสู้เพื่อจำกัดวงสวิง"
+    },
+    "7": {
+      "en": "Heavy opponent smash incoming — soft block into open frontcourt to redirect attack momentum.",
+      "id": "Menghadapi smash keras — tahan kok pelan ke area depan yang kosong untuk mematikan momentum lawan.",
+      "ms": "Hadapi smash kencang — hadang lembut ke gelanggang hadapan untuk matikan momentum.",
+      "th": "รับลูกตบหนักหน่วง — วางบล็อกเบาๆ ลงหน้าเน็ตเพื่อเปลี่ยนจังหวะการบุก"
+    },
+    "8": {
+      "en": "Low service initiation — skim shuttle tightly over the tape aiming for the T-junction line.",
+      "id": "Servis pendek akurat — arahkan kok tipis di atas bibir net tepat ke perempatan garis T.",
+      "ms": "Servis pendek — lepaskan bulu tangkis rapat jaring menuju garisan persimpangan T.",
+      "th": "เสิร์ฟสั้นชิดเน็ต — เล็งลูกเฉียดขอบเน็ตลงเส้นตัวทีเพื่อชิงความได้เปรียบ"
+    },
+    "9": {
+      "en": "High flick service — drive deep to back boundary to surprise aggressive receiver stance.",
+      "id": "Servis flick tinggi — lambungkan kok jauh ke garis belakang untuk mengejutkan lawan yang maju.",
+      "ms": "Servis tinggi mengejut — tolak jauh ke garisan belakang untuk perdaya lawan yang agresif.",
+      "th": "เสิร์ฟสะบัดสูง — ส่งลูกโด่งลึกถึงเส้นหลังเพื่อทำลายจังหวะคู่ต่อสู้ที่ดักหน้า"
+    }
+  },
+  "court": {
+    "width_m": 5.18,
+    "length_m": 13.4,
+    "net_y_m": 6.7
+  },
+  "bounds": {
+    "MIN_ENVELOPE_X": -1.0,
+    "MAX_ENVELOPE_X": 6.18,
+    "MIN_ENVELOPE_Y": -1.0,
+    "MAX_ENVELOPE_Y": 14.4,
+    "MIN_LEGAL_X": 0.1,
+    "MAX_LEGAL_X": 5.08,
+    "MIN_LEGAL_Y": 6.8,
+    "MAX_LEGAL_Y": 13.3,
+    "MARGIN_THRESHOLD": 0.2
+  },
+  "t_points": {
+    "PLAYER_T_X_M": 2.59,
+    "PLAYER_T_Y_M": 3.35,
+    "OPPONENT_T_X_M": 2.59,
+    "OPPONENT_T_Y_M": 10.05
+  }
+}
