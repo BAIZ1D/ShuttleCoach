@@ -3,7 +3,7 @@
 from typing import Literal, Optional
 
 import numpy as np
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # Physical run-off envelope & legal court boundary limits (D-25, D-26)
 MIN_ENVELOPE_X: float = -1.0
@@ -19,6 +19,8 @@ NET_Y: float = 6.70
 
 class TacticalQuery(BaseModel):
     """Input query describing the interactive court state and match situation."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
 
     player_x_m: float = Field(..., description="Active player X coordinate in meters")
     player_y_m: float = Field(
@@ -57,22 +59,25 @@ class TacticalQuery(BaseModel):
             np.clip(self.opponent_y_m, round(NET_Y + 0.10, 2), MAX_ENVELOPE_Y)
         )
 
-        # Initial serve sentinel handler (D-24)
+        # Initial serve sentinel handler (D-24) and unknown stroke sentinel normalization
         if self.ball_round == 1:
             self.incoming_core_type_code = 10
             self.incoming_landing_x_m = self.player_x_m
             self.incoming_landing_y_m = self.player_y_m
             self.incoming_landing_zone = 0
-        elif self.incoming_landing_x_m is None or self.incoming_landing_y_m is None:
-            self.incoming_landing_x_m = self.player_x_m
-            self.incoming_landing_y_m = self.player_y_m
         else:
-            self.incoming_landing_x_m = float(
-                np.clip(self.incoming_landing_x_m, MIN_ENVELOPE_X, MAX_ENVELOPE_X)
-            )
-            self.incoming_landing_y_m = float(
-                np.clip(self.incoming_landing_y_m, MIN_ENVELOPE_Y, MAX_ENVELOPE_Y)
-            )
+            if self.incoming_core_type_code < 0:
+                self.incoming_core_type_code = 10
+            if self.incoming_landing_x_m is None or self.incoming_landing_y_m is None:
+                self.incoming_landing_x_m = self.player_x_m
+                self.incoming_landing_y_m = self.player_y_m
+            else:
+                self.incoming_landing_x_m = float(
+                    np.clip(self.incoming_landing_x_m, MIN_ENVELOPE_X, MAX_ENVELOPE_X)
+                )
+                self.incoming_landing_y_m = float(
+                    np.clip(self.incoming_landing_y_m, MIN_ENVELOPE_Y, MAX_ENVELOPE_Y)
+                )
 
         return self
 

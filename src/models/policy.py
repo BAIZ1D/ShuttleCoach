@@ -141,6 +141,11 @@ class TacticalPolicyEngine:
             if query.incoming_landing_y_m is not None
             else query.player_y_m
         )
+        inc_code = (
+            10
+            if query.incoming_core_type_code < 0
+            else int(np.clip(query.incoming_core_type_code, 0, 10))
+        )
         return {
             "player_x_m": query.player_x_m,
             "player_y_m": query.player_y_m,
@@ -150,7 +155,7 @@ class TacticalPolicyEngine:
             "opponent_y_m": query.opponent_y_m,
             "opponent_x_norm": query.opponent_x_m / COURT_WIDTH_M,
             "opponent_y_norm": query.opponent_y_m / COURT_LENGTH_M,
-            "incoming_core_type_code": query.incoming_core_type_code,
+            "incoming_core_type_code": inc_code,
             "incoming_landing_x_m": inc_x,
             "incoming_landing_y_m": inc_y,
             "incoming_landing_x_norm": inc_x / COURT_WIDTH_M,
@@ -213,8 +218,10 @@ class TacticalPolicyEngine:
             dtype=torch.float32,
             device=device,
         )
+        raw_inc_type = state_dict["incoming_core_type_code"]
+        safe_inc_type = 10 if raw_inc_type < 0 else int(np.clip(raw_inc_type, 0, 10))
         inc_t = torch.tensor(
-            [int(np.clip(state_dict["incoming_core_type_code"], 0, 10))],
+            [safe_inc_type],
             dtype=torch.long,
             device=device,
         )

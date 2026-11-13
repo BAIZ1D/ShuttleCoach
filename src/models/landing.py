@@ -75,8 +75,10 @@ class LandingDataset(Dataset):
         self.continuous = torch.tensor(cont_arr, dtype=torch.float32)
 
         # Categoricals (torch.long for MPS embedding compatibility)
+        inc_type_series = data["incoming_core_type_code"].fillna(10)
+        inc_type_series = inc_type_series.where(inc_type_series >= 0, 10).clip(0, 10)
         self.inc_type = torch.tensor(
-            data["incoming_core_type_code"].fillna(10).clip(0, 10).values,
+            inc_type_series.values,
             dtype=torch.long,
         )
         self.inc_zone = torch.tensor(
