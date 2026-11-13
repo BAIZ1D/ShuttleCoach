@@ -105,7 +105,12 @@ Plans:
 
 Plans:
 
+**Wave 1**
+
 - [ ] 04-01: Implement ONNX graph export and INT8 dynamic quantization pipeline.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 04-02: Build automated parity test harness validating Python vs ONNX numerical outputs.
 
 ---
