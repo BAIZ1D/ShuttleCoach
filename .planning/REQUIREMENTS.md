@@ -9,8 +9,8 @@
 ### On-Device Perception & Homography (CAM)
 
 - [x] **CAM-01**: 4-point manual court calibration UI and pure TypeScript 8×8 DLT homography solver ($H$) projecting camera pixels $(u, v)$ to official BWF singles court meters ($[0, 5.18\text{m}] \times [0, 13.40\text{m}]$) with zero OpenCV.js overhead.
-- [ ] **CAM-02**: Lazy-loaded on-device player ankle and wrist tracking via `@mediapipe/tasks-vision` `PoseLandmarker` Lite (25–30+ FPS WebGL, `numPoses: 2` Live / `1` Drill) keeping the initial `<= 200KB` PWA shell intact.
-- [ ] **CAM-03**: 3-frame temporal differencing + Kalman shuttle tracker with vertical velocity-inflection hit detection triggering `OnnxTacticalPredictor` strictly on discrete opponent hits (~1–2 Hz event-driven).
+- [x] **CAM-02**: Lazy-loaded on-device player ankle and wrist tracking via `@mediapipe/tasks-vision` `PoseLandmarker` Lite (25–30+ FPS WebGL, `numPoses: 2` Live / `1` Drill) keeping the initial `<= 200KB` PWA shell intact.
+- [x] **CAM-03**: 3-frame temporal differencing + Kalman shuttle tracker with vertical velocity-inflection hit detection triggering `OnnxTacticalPredictor` strictly on discrete opponent hits (~1–2 Hz event-driven).
 - [x] **CAM-04**: Lightweight `< 0.5 MB` kinematic incoming-shot classifier (ONNX) predicting the 10 core BWF strokes from trajectory physics + wrist height, feeding a live 2D court radar and Shadow/Multi-Shuttle Drill Mode.
 
 ### Voice-Assisted Coaching Cues (AUDIO)
@@ -41,8 +41,8 @@
 |-------------|-------|--------|
 | CAM-01 | Phase 9 | Complete |
 | CAM-04 | Phase 9 | Complete |
-| CAM-02 | Phase 10 | Pending |
-| CAM-03 | Phase 10 | Pending |
+| CAM-02 | Phase 10 | Complete |
+| CAM-03 | Phase 10 | Complete |
 | AUDIO-01 | Phase 11 | Pending |
 | AUDIO-02 | Phase 11 | Pending |
 | AUDIO-03 | Phase 11 | Pending |
