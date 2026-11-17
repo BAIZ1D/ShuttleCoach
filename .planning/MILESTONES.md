@@ -1,5 +1,21 @@
 # Milestones
 
+## v2.0 Perception, Audio & Drills (Shipped: 2026-11-17)
+
+**Phases completed:** 5 phases, 9 plans, 14 tasks
+
+**Key accomplishments:**
+
+- Trained and exported a 437 KB LightGBM kinematic incoming-shot classifier (`CAM-04`) using 8 domain-invariant trajectory features, achieving 93.97% Top-3 accuracy on `test.parquet` and `±1e-4` Python-vs-ONNX parity.
+- Pure TypeScript 8x8 DLT 4-point homography solver, CourtCalibrationModal wired into SettingsDrawer, and KINEMATIC_CLASSIFY ONNX inference inside the existing single Wasm Web Worker.
+- Implemented 3-frame temporal differencing + 2D Kalman shuttle tracking with 400ms hit-inflection cooldown (`CAM-03`), and lazy-loaded `@mediapipe/tasks-vision` `PoseTracker` with DLT court projection (`CAM-02`).
+- Built `useLivePerception` and lazy-loaded `LiveCameraModal` (`CAM-02`, `CAM-03`) wired to `SettingsDrawer` and `App.tsx` for real-time 2D court radar updates and zero-hardware Synthetic Rally Demo while keeping the main-shell gzipped JS bundle at 90,481 bytes.
+- Multilingual Web Speech API voice coaching engine (`EN`, `ID`, `MS`, `TH`) with iOS gesture unlock, `cancel()` queue flushing, 1.8s cooldown, and automatic `AudioCueBanner` + `navigator.vibrate(40)` offline fallback.
+- Disk-backed chunked video upload endpoints (`PUT .../chunks/{idx}`, `POST .../finalize`, `GET .../sessions/{id}`) and bounded-memory streaming CV worker with `try/finally` temp cleanup
+- Chunked MP4/MOV upload client, lazy-loaded `VideoAnalysisModal` with offline sample match timeline fallback, and 1-tap `useTacticalBoard` court hydration within 99,171 B gzipped main shell
+
+---
+
 ## v1.0 MVP (Shipped: 2026-11-17)
 
 **Phases completed:** 8 phases, 20 plans, 35 tasks
