@@ -379,11 +379,11 @@ export interface ITacticalPredictor {
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Vite JSON Import of `../models/onnx/policy_config.json` vs Copying into `frontend/src/config/`**
    - What we know: `models/onnx/policy_config.json` is at the repo root (`../models/onnx/policy_config.json` relative to `frontend/`). Vite allows importing JSON outside `frontend/` if `server.fs.allow` includes `..`, or `frontend/src/config/policy_config.json` can be synced/imported directly.
-   - Recommendation: Configure `resolve.alias` or `server.fs.allow: ['..']` in `vite.config.ts` to import `../../models/onnx/policy_config.json` directly (single source of truth, zero duplication).
+   - RESOLVED: Use `server.fs.allow: ['..']` in `frontend/vite.config.ts` to import `models/onnx/policy_config.json` directly (single source of truth, zero duplication).
 
 ---
 
