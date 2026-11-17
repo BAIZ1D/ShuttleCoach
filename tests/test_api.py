@@ -1,6 +1,8 @@
 """Automated tests for the ShuttleCoach SEA Tier-2 FastAPI microservice."""
 
 import json
+import math
+import uuid
 from pathlib import Path
 
 import pytest
@@ -156,3 +158,145 @@ def test_cors_allows_configured_origin_and_blocks_untrusted():
 
     assert allowed_preflight.headers.get("access-control-allow-origin") == "http://localhost:5173"
     assert "access-control-allow-origin" not in blocked_preflight.headers
+
+
+@pytest.mark.parametrize(
+    "filename,content_type,file_size_bytes,chunk_size_bytes",
+    [
+        ("rally-sample.mp4", "video/mp4", 12_582_912, 1_048_576),
+        ("MATCH_CLIP.MOV", "video/quicktime", 52_428_800, 1_048_576),
+    ],
+)
+def test_video_upload_session_accepts_valid_mp4_and_mov(
+    filename, content_type, file_size_bytes, chunk_size_bytes
+):
+    """POST /api/v1/video/upload-session stages valid MP4/MOV <= 50MB and returns 201."""
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/v1/video/upload-session",
+            json={
+                "filename": filename,
+                "content_type": content_type,
+                "file_size_bytes": file_size_bytes,
+                "chunk_size_bytes": chunk_size_bytes,
+            },
+        )
+
+    assert resp.status_code == 201
+    data = resp.json()
+    parsed_uuid = uuid.UUID(data["session_id"])
+    assert str(parsed_uuid) == data["session_id"]
+    assert data["status"] == "staged_v2_preview"
+    assert data["max_size_bytes"] == 52_428_800
+    assert data["chunk_count"] == math.ceil(file_size_bytes / chunk_size_bytes)
+    assert data["supported_codecs"] == ["H.264/MP4"]
+    assert len(data["pipeline_roadmap"]) == 4
+    assert all(
+        {"stage", "component", "description"} <= set(stage.keys())
+        for stage in data["pipeline_roadmap"]
+    )
+
+
+def test_video_upload_session_calibration_points_and_extra_fields():
+    """Accepts exactly 4 [x, y] float pairs; rejects 3/5 points, NaN/Inf, or extra keys."""
+    valid_payload = {
+        "filename": "court.mp4",
+        "content_type": "video/mp4",
+        "file_size_bytes": 2_097_152,
+        "chunk_size_bytes": 1_048_576,
+        "court_calibration_points": [
+            [120.0, 80.5],
+            [1160.0, 82.0],
+            [1220.0, 680.0],
+            [60.0, 678.5],
+        ],
+    }
+    with TestClient(app) as client:
+        ok_resp = client.post("/api/v1/video/upload-session", json=valid_payload)
+        assert ok_resp.status_code == 201
+
+        three_pts = {**valid_payload, "court_calibration_points": valid_payload["court_calibration_points"][:3]}
+        assert client.post("/api/v1/video/upload-session", json=three_pts).status_code == 422
+
+        five_pts = {
+            **valid_payload,
+            "court_calibration_points": valid_payload["court_calibration_points"] + [[500.0, 400.0]],
+        }
+        assert client.post("/api/v1/video/upload-session", json=five_pts).status_code == 422
+
+        extra_key = {**valid_payload, "user_id": "coach-1"}
+        assert client.post("/api/v1/video/upload-session", json=extra_key).status_code == 422
+
+        nan_resp = client.post(
+            "/api/v1/video/upload-session",
+            content=json.dumps(
+                {
+                    **valid_payload,
+                    "court_calibration_points": [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0], [7.0, 8.0]],
+                }
+            ).replace("8.0", "NaN"),
+            headers={"Content-Type": "application/json"},
+        )
+        assert nan_resp.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {
+            "filename": "too-big.mp4",
+            "content_type": "video/mp4",
+            "file_size_bytes": 52_428_801,
+        },
+        {
+            "filename": "empty.mp4",
+            "content_type": "video/mp4",
+            "file_size_bytes": 0,
+        },
+        {
+            "filename": "clip.webm",
+            "content_type": "video/webm",
+            "file_size_bytes": 1_048_576,
+        },
+        {
+            "filename": "../secret.mp4",
+            "content_type": "video/mp4",
+            "file_size_bytes": 1_048_576,
+        },
+        {
+            "filename": "dir/clip.mp4",
+            "content_type": "video/mp4",
+            "file_size_bytes": 1_048_576,
+        },
+        {
+            "filename": "dir\\clip.mp4",
+            "content_type": "video/mp4",
+            "file_size_bytes": 1_048_576,
+        },
+        {
+            "filename": "clip.avi",
+            "content_type": "video/mp4",
+            "file_size_bytes": 1_048_576,
+        },
+    ],
+)
+def test_video_upload_session_rejects_invalid_size_type_or_filename(payload):
+    """Rejects > 50MB, <= 0 bytes, unsupported content types, and path-traversal filenames."""
+    with TestClient(app) as client:
+        resp = client.post("/api/v1/video/upload-session", json=payload)
+
+    assert resp.status_code == 422
+
+
+def test_openapi_31_contract_documents_all_tier2_paths():
+    """FastAPI app.openapi() produces OpenAPI 3.1 schema with all 4 Tier-2 paths."""
+    schema = app.openapi()
+    assert schema["openapi"].startswith("3.1.")
+    paths = set(schema["paths"].keys())
+    expected_paths = {
+        "/api/v1/health",
+        "/api/v1/model/latest",
+        "/api/v1/telemetry/batch",
+        "/api/v1/video/upload-session",
+    }
+    assert expected_paths <= paths

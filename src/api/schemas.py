@@ -2,7 +2,9 @@
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+MAX_VIDEO_SIZE_BYTES = 52_428_800  # 50 MB
 
 
 class ModelArtifactMeta(BaseModel):
@@ -63,3 +65,50 @@ class TelemetryBatchResponse(BaseModel):
     status: Literal["accepted"]
     accepted_count: int = Field(..., ge=1, le=50)
     buffer_size: int = Field(..., ge=0)
+
+
+class VideoUploadSessionRequest(BaseModel):
+    """Staging metadata contract for v2 badminton rally video clip uploads."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    filename: str = Field(..., min_length=1, max_length=128)
+    content_type: Literal["video/mp4", "video/quicktime"]
+    file_size_bytes: int = Field(..., gt=0, le=MAX_VIDEO_SIZE_BYTES)
+    chunk_size_bytes: int = Field(default=1_048_576, ge=65_536, le=10_485_760)
+    court_calibration_points: Optional[list[tuple[float, float]]] = Field(
+        default=None, min_length=4, max_length=4
+    )
+
+    @field_validator("filename")
+    @classmethod
+    def validate_safe_video_filename(cls, value: str) -> str:
+        """Reject path traversal characters and require an MP4 or MOV extension."""
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("filename must not be blank")
+        if "/" in cleaned or "\\" in cleaned or ".." in cleaned:
+            raise ValueError("filename must not contain path separators or traversal sequences")
+        lowered = cleaned.lower()
+        if not (lowered.endswith(".mp4") or lowered.endswith(".mov")):
+            raise ValueError("filename must end with .mp4 or .mov")
+        return cleaned
+
+
+class PipelineStage(BaseModel):
+    """Single stage in the v2 CV-01 video analysis pipeline roadmap."""
+
+    stage: str
+    component: str
+    description: str
+
+
+class VideoUploadSessionResponse(BaseModel):
+    """Response payload for staged v2 video upload handshake."""
+
+    session_id: str
+    status: Literal["staged_v2_preview"]
+    max_size_bytes: int
+    chunk_count: int = Field(..., ge=1)
+    supported_codecs: list[str]
+    pipeline_roadmap: list[PipelineStage]

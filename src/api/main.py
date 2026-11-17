@@ -1,14 +1,20 @@
 """FastAPI application factory and health endpoint for ShuttleCoach SEA Tier-2 API."""
 
+import math
 import os
+from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from src.api.routes.model import load_onnx_manifest
 from src.api.routes.model import router as model_router
 from src.api.routes.telemetry import get_telemetry_buffer_count
 from src.api.routes.telemetry import router as telemetry_router
+from src.api.routes.video import router as video_router
 from src.api.schemas import HealthResponse
 
 DEFAULT_ALLOWED_ORIGINS = [
@@ -30,6 +36,19 @@ def get_allowed_origins() -> list[str]:
     return origins
 
 
+def _sanitize_validation_value(value: Any) -> Any:
+    """Convert non-finite floats in validation error payloads to strings for JSON compliance."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    if isinstance(value, list):
+        return [_sanitize_validation_value(item) for item in value]
+    if isinstance(value, tuple):
+        return [_sanitize_validation_value(item) for item in value]
+    if isinstance(value, dict):
+        return {k: _sanitize_validation_value(v) for k, v in value.items()}
+    return value
+
+
 def create_app() -> FastAPI:
     """Create and configure the ShuttleCoach SEA Tier-2 FastAPI application."""
     application = FastAPI(
@@ -45,8 +64,19 @@ def create_app() -> FastAPI:
         allow_headers=["Content-Type"],
     )
 
+    @application.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        _request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        sanitized = _sanitize_validation_value(list(exc.errors()))
+        return JSONResponse(
+            status_code=422,
+            content={"detail": jsonable_encoder(sanitized)},
+        )
+
     application.include_router(model_router, prefix="/api/v1")
     application.include_router(telemetry_router, prefix="/api/v1")
+    application.include_router(video_router, prefix="/api/v1")
 
     @application.get("/api/v1/health", response_model=HealthResponse, tags=["health"])
     def health_check() -> HealthResponse:
