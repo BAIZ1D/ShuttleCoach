@@ -29,6 +29,7 @@ export interface SettingsDrawerProps {
   onApplyUpdate?: () => void;
   onSetTelemetryOptIn?: (enabled: boolean) => void;
   onOpenCalibration?: () => void;
+  onOpenLiveCamera?: () => void;
   onClose: () => void;
   onSetActingScore: (score: number) => void;
   onSetOpponentScore: (score: number) => void;
@@ -70,6 +71,7 @@ export function SettingsDrawer({
   onApplyUpdate,
   onSetTelemetryOptIn,
   onOpenCalibration,
+  onOpenLiveCamera,
   onClose,
   onSetActingScore,
   onSetOpponentScore,
@@ -421,13 +423,22 @@ export function SettingsDrawer({
             Tap 4 clockwise singles corners to compute an offline 3×3 DLT
             homography matrix.
           </p>
-          <button
-            type="button"
-            onClick={() => onOpenCalibration?.()}
-            className="w-full min-h-[48px] rounded-lg border border-[#FACC15]/50 bg-[#FACC15]/10 px-3 text-xs font-semibold text-[#FACC15] transition hover:bg-[#FACC15]/20"
-          >
-            Calibrate Court (4-Point)
-          </button>
+          <div className="grid grid-cols-1 gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenCalibration?.()}
+              className="w-full min-h-[48px] rounded-lg border border-[#FACC15]/50 bg-[#FACC15]/10 px-3 text-xs font-semibold text-[#FACC15] transition hover:bg-[#FACC15]/20"
+            >
+              Calibrate Court (4-Point)
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenLiveCamera?.()}
+              className="w-full min-h-[48px] rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+            >
+              Launch Live Camera (v2)
+            </button>
+          </div>
         </div>
 
         {/* Video Analysis (v2 Preview) */}

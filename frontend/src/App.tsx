@@ -18,11 +18,18 @@ const CourtCalibrationModal = lazy(() =>
   }))
 );
 
+const LiveCameraModal = lazy(() =>
+  import('./components/LiveCameraModal').then((m) => ({
+    default: m.LiveCameraModal,
+  }))
+);
+
 export default function App() {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const board = useTacticalBoard();
   const offline = useOfflineStatus(board.engineStatus);
   const [isCalibrationOpen, setIsCalibrationOpen] = useState(false);
+  const [isLiveCameraOpen, setIsLiveCameraOpen] = useState(false);
   const [isCalibrated, setIsCalibrated] = useState(
     () => loadStoredHomography() !== null
   );
@@ -136,6 +143,10 @@ export default function App() {
           board.setIsSettingsOpen(false);
           setIsCalibrationOpen(true);
         }}
+        onOpenLiveCamera={() => {
+          board.setIsSettingsOpen(false);
+          setIsLiveCameraOpen(true);
+        }}
         onClose={() => board.setIsSettingsOpen(false)}
         onSetActingScore={board.setActingScore}
         onSetOpponentScore={board.setOpponentScore}
@@ -154,6 +165,32 @@ export default function App() {
             isOpen={isCalibrationOpen}
             onClose={() => setIsCalibrationOpen(false)}
             onCalibrated={(calibrated) => setIsCalibrated(calibrated)}
+          />
+        </Suspense>
+      )}
+
+      {isLiveCameraOpen && (
+        <Suspense fallback={null}>
+          <LiveCameraModal
+            isOpen={isLiveCameraOpen}
+            onClose={() => setIsLiveCameraOpen(false)}
+            onOpenCalibration={() => {
+              setIsLiveCameraOpen(false);
+              setIsCalibrationOpen(true);
+            }}
+            onRadarUpdate={(update) => {
+              board.setPlayerPosition(update.playerX, update.playerY);
+              board.setShuttlePosition(update.playerX, update.playerY);
+              if (
+                update.opponentX !== undefined &&
+                update.opponentY !== undefined
+              ) {
+                board.setOpponentPosition(update.opponentX, update.opponentY);
+              }
+              if (update.incomingStrokeCode !== undefined) {
+                board.selectStroke(update.incomingStrokeCode);
+              }
+            }}
           />
         </Suspense>
       )}
