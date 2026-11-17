@@ -173,7 +173,7 @@ Plans:
 
 Plans:
 
-- [ ] 07-01: Implement FastAPI model distribution, health check, and anonymous telemetry sync endpoints.
+- [x] 07-01: Implement FastAPI model distribution, health check, and anonymous telemetry sync endpoints.
 - [ ] 07-02: Define v2 video clip upload contract, API endpoints, and frontend staging placeholder.
 
 ---
@@ -209,5 +209,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 4. Model Optimization & ONNX Export | 2/2 | Complete   | 2026-11-13 |
 | 5. Interactive Tactical Court Board & PWA UI | 3/3 | Complete    | 2026-11-17 |
 | 6. In-Browser ONNX Web Integration & Offline Caching | 2/2 | Complete    | 2026-11-17 |
-| 7. Dual-Tier Backend API & Video Upload Staging | 0/2 | Not started | - |
+| 7. Dual-Tier Backend API & Video Upload Staging | 1/2 | In Progress|  |
 | 8. System Verification, UAT & UN SDG Impact Report | 0/2 | Not started | - |

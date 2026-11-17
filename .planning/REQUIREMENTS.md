@@ -53,8 +53,8 @@ Requirements for initial release, structured into systematic software engineerin
 
 ### Dual-Tier Backend API & Staging (TIER2)
 
-- [ ] **TIER2-01**: FastAPI service exposing model versioning, health check, and metadata distribution endpoints.
-- [ ] **TIER2-02**: Optional lightweight telemetry endpoint for recording anonymous rally scenario frequency.
+- [x] **TIER2-01**: FastAPI service exposing model versioning, health check, and metadata distribution endpoints.
+- [x] **TIER2-02**: Optional lightweight telemetry endpoint for recording anonymous rally scenario frequency.
 - [ ] **TIER2-03**: Video clip upload staging endpoint and API contract for future v2 computer vision stroke tracking.
 
 ### Quality Assurance, Testing & SDG Impact (EVAL)
@@ -115,8 +115,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | OFFLINE-02 | Phase 6 | Complete |
 | OFFLINE-03 | Phase 6 | Complete |
 | OFFLINE-04 | Phase 6 | Complete |
-| TIER2-01 | Phase 7 | Pending |
-| TIER2-02 | Phase 7 | Pending |
+| TIER2-01 | Phase 7 | Complete |
+| TIER2-02 | Phase 7 | Complete |
 | TIER2-03 | Phase 7 | Pending |
 | EVAL-01 | Phase 8 | Pending |
 | EVAL-02 | Phase 8 | Pending |
