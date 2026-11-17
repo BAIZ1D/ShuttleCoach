@@ -41,8 +41,8 @@ Requirements for initial release, structured into systematic software engineerin
 - [x] **BOARD-01**: Responsive 2D SVG/Canvas badminton court rendered to exact official BWF singles line dimensions.
 - [x] **BOARD-02**: Touch-enabled draggable or tap-to-set markers for "My Position" and "Opponent Position".
 - [x] **BOARD-03**: Interactive stroke selector allowing user to designate opponent's incoming shot type.
-- [ ] **BOARD-04**: Visual tactical overlay displaying flight path trajectory arrows and target landing zones with color-coded confidence.
-- [ ] **BOARD-05**: Tactical coaching card presenting plain-language tactical advice and actionable coaching cues for youth players.
+- [x] **BOARD-04**: Visual tactical overlay displaying flight path trajectory arrows and target landing zones with color-coded confidence.
+- [x] **BOARD-05**: Tactical coaching card presenting plain-language tactical advice and actionable coaching cues for youth players.
 
 ### Progressive Web App & Offline Execution (OFFLINE)
 
@@ -109,8 +109,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BOARD-01 | Phase 5 | Complete |
 | BOARD-02 | Phase 5 | Complete |
 | BOARD-03 | Phase 5 | Complete |
-| BOARD-04 | Phase 5 | Pending |
-| BOARD-05 | Phase 5 | Pending |
+| BOARD-04 | Phase 5 | Complete |
+| BOARD-05 | Phase 5 | Complete |
 | OFFLINE-01 | Phase 6 | Pending |
 | OFFLINE-02 | Phase 6 | Pending |
 | OFFLINE-03 | Phase 6 | Pending |
