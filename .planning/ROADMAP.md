@@ -208,6 +208,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 3. Tactical ML Model Development & Evaluation | 3/3 | Complete   | 2026-11-13 |
 | 4. Model Optimization & ONNX Export | 2/2 | Complete   | 2026-11-13 |
 | 5. Interactive Tactical Court Board & PWA UI | 3/3 | Complete    | 2026-11-17 |
-| 6. In-Browser ONNX Web Integration & Offline Caching | 2/2 | Complete   | 2026-11-17 |
+| 6. In-Browser ONNX Web Integration & Offline Caching | 2/2 | Complete    | 2026-11-17 |
 | 7. Dual-Tier Backend API & Video Upload Staging | 0/2 | Not started | - |
 | 8. System Verification, UAT & UN SDG Impact Report | 0/2 | Not started | - |
