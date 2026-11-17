@@ -23,7 +23,7 @@
 
 - [x] **CV-01**: Disk-chunked FastAPI video upload endpoints (`PUT /api/v1/video/upload-session/{id}/chunks/{idx}`, `POST .../finalize`, `GET .../sessions/{id}`) validating MP4/H.264 `<= 50MB`.
 - [x] **CV-02**: Asynchronous server-side CV worker streaming frames via `cv2.VideoCapture` (bounded memory for Apple Silicon M1 8GB RAM) to extract player/shuttle coordinates and stroke timelines.
-- [ ] **CV-03**: Frontend Video Analysis UI in `SettingsDrawer` / modal supporting clip upload progress, polling status, and loading extracted rally timelines onto the 2D tactical court board.
+- [x] **CV-03**: Frontend Video Analysis UI in `SettingsDrawer` / modal supporting clip upload progress, polling status, and loading extracted rally timelines onto the 2D tactical court board.
 
 ### Personalized Drills & v2.0 Verification (DRILL / EVAL2)
 
@@ -48,7 +48,7 @@
 | AUDIO-03 | Phase 11 | Complete |
 | CV-01 | Phase 12 | Complete |
 | CV-02 | Phase 12 | Complete |
-| CV-03 | Phase 12 | Pending |
+| CV-03 | Phase 12 | Complete |
 | DRILL-01 | Phase 13 | Pending |
 | DRILL-02 | Phase 13 | Pending |
 | EVAL2-01 | Phase 13 | Pending |
