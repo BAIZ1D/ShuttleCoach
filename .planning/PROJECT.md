@@ -36,16 +36,23 @@ Deliver instant, high-accuracy tactical shot and landing zone recommendations th
 
 <!-- Current scope. Building toward these. -->
 
-(None — ready for next milestone planning via `/gsd-new-milestone`)
+## Current Milestone: v2.0 Perception, Audio & Drills
+
+**Goal:** Extend ShuttleCoach SEA with live on-device camera perception for Singles (4-point homography, pose ankle projection, shuttle tracking, kinematic shot classification), server-side recorded clip analysis, multilingual voice coaching cues, and personalized on-court drill generation.
+
+**Target features:**
+- **Lightweight On-Device Perception Pipeline (Singles Live & Drill Mode):** 4-point manual court calibration ($3 \times 3$ homography $H$), lightweight pose ankle projection (`MediaPipe Pose Lite` / `YOLOv8n-pose`), shuttle trajectory & hit-inflection detection, `< 0.5 MB` kinematic 1D-CNN / LightGBM incoming-shot classifier with event-driven triggering, and live 2D court radar.
+- **Voice-Assisted Coaching Cues (`AUDIO-01`):** Ultra-short, non-blocking TTS audio cues (`EN`/`ID`/`MS`/`TH`) for live earbud/speaker feedback during drills and sparring.
+- **Server-Side Video Clip Analysis (`CV-01`):** Complete the Phase 7 `/api/v1/video/upload-session` pipeline for chunked MP4/H.264 clip upload and post-match stroke/coordinate extraction.
+- **Personalized Training Drill Generator (`DRILL-01`):** Multi-week on-court drill plans generated from logged/observed tactical weaknesses.
 
 ### Out of Scope
 
 <!-- Explicit boundaries. Includes reasoning to prevent re-adding. -->
 
 - **Native App Store Binaries (iOS/Android)** — PWA eliminates app store friction, download barriers, and device storage overhead for rural students with entry-level smartphones.
-- **Client-Side Heavy Video Pose/Shuttle Tracking in v1** — Frame-by-frame deep learning CV models (TrackNet, YOLOv8 pose) exceed low-end smartphone browser limits; staged for v2 backend processing.
 - **Heavy Deep RL / Large Foundation Models** — High compute and memory footprint violate MacBook M1 (8GB RAM) and mobile browser constraints.
-- **Doubles Match Analysis in v1** — ShuttleSet singles dataset provides the verified baseline; doubles involves distinct 4-player coordination dynamics deferred to future milestones.
+- **Doubles Match Tactical Modeling (`DOUBLES-01`)** — Deferred to `v2.1` so `v2.0` focuses cleanly on Singles CV perception, audio coaching, and drills.
 
 ## Context
 
@@ -88,4 +95,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-17 after v1.0 milestone*
+*Last updated: 2026-11-17 after v2.0 milestone start*
