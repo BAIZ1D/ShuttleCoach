@@ -46,6 +46,7 @@ from src.models.win_prob import (  # noqa: E402
 )
 
 SIZE_BUDGET_BYTES: int = 10 * 1024 * 1024  # 10.0 MB
+KINEMATIC_SIZE_BUDGET_BYTES: int = 512 * 1024  # 512 KB
 TARGET_OPSET: int = 15
 
 
@@ -98,6 +99,41 @@ def _export_stroke_classifier(models_dir: Path, output_dir: Path) -> Path:
     if prob_out["dtype"] != "tensor(float)" or len(prob_out["shape"]) != 2 or prob_out["shape"][1] != 10:
         raise RuntimeError(
             f"Invalid 'probabilities' tensor schema (zipmap=False required): {prob_out}"
+        )
+    return dst_path
+
+
+def _export_kinematic_classifier(models_dir: Path, output_dir: Path) -> Path:
+    """Export compact LightGBM KinematicShotClassifier to ONNX with zipmap=False."""
+    src_path = models_dir / "kinematic_classifier.txt"
+    dst_path = output_dir / "kinematic_classifier.onnx"
+
+    booster = lgb.Booster(model_file=str(src_path))
+    onnx_model = convert_lightgbm(
+        booster,
+        name="kinematic_classifier",
+        initial_types=[("features", FloatTensorType([None, 8]))],
+        target_opset=TARGET_OPSET,
+        zipmap=False,
+    )
+    onnx.save_model(onnx_model, str(dst_path))
+
+    schemas = _extract_io_schemas(dst_path)
+    prob_outputs = [o for o in schemas["outputs"] if o["name"] == "probabilities"]
+    if not prob_outputs:
+        raise RuntimeError(
+            f"Expected 'probabilities' output in kinematic_classifier.onnx, got {schemas['outputs']}"
+        )
+    prob_out = prob_outputs[0]
+    if prob_out["dtype"] != "tensor(float)" or len(prob_out["shape"]) != 2 or prob_out["shape"][1] != 10:
+        raise RuntimeError(
+            f"Invalid 'probabilities' tensor schema (zipmap=False required): {prob_out}"
+        )
+
+    size_bytes = dst_path.stat().st_size
+    if size_bytes > KINEMATIC_SIZE_BUDGET_BYTES:
+        raise RuntimeError(
+            f"kinematic_classifier.onnx size {size_bytes} bytes exceeds 512 KB limit ({KINEMATIC_SIZE_BUDGET_BYTES} bytes)"
         )
     return dst_path
 
@@ -236,11 +272,13 @@ def export_all_models(
     stroke_path = _export_stroke_classifier(resolved_models_dir, resolved_output_dir)
     landing_path = _export_landing_mlp(resolved_models_dir, resolved_output_dir)
     win_path = _export_win_predictor(resolved_models_dir, resolved_output_dir)
+    kinematic_path = _export_kinematic_classifier(resolved_models_dir, resolved_output_dir)
 
     onnx_paths = {
         "stroke_classifier": stroke_path,
         "landing_mlp": landing_path,
         "win_predictor": win_path,
+        "kinematic_classifier": kinematic_path,
     }
 
     for name, path in onnx_paths.items():

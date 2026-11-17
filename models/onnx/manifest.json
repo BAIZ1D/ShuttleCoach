@@ -1,13 +1,13 @@
 {
   "model_version": "1.0.0",
-  "created_at_utc": "2026-11-13T01:14:43.205306+00:00",
+  "created_at_utc": "2026-11-17T05:34:17.717670+00:00",
   "quantized": false,
   "opset_versions": {
     "onnx": 17,
     "ai.onnx.ml": 3
   },
-  "total_onnx_bytes": 4006586,
-  "total_onnx_mb": 3.821,
+  "total_onnx_bytes": 4443807,
+  "total_onnx_mb": 4.2379,
   "size_budget_mb": 10.0,
   "models": {
     "stroke_classifier": {
@@ -124,6 +124,38 @@
           "shape": [
             null,
             1
+          ]
+        }
+      ]
+    },
+    "kinematic_classifier": {
+      "filename": "kinematic_classifier.onnx",
+      "size_bytes": 437221,
+      "sha256": "ab9ac7b01d73e90c7de29f721a3d44de3e2d519fb14cc8543ba868da90b3ed81",
+      "inputs": [
+        {
+          "name": "features",
+          "dtype": "tensor(float)",
+          "shape": [
+            null,
+            8
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "label",
+          "dtype": "tensor(int64)",
+          "shape": [
+            1
+          ]
+        },
+        {
+          "name": "probabilities",
+          "dtype": "tensor(float)",
+          "shape": [
+            null,
+            10
           ]
         }
       ]

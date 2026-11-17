@@ -81,7 +81,10 @@ def verify_onnx_schemas(onnx_dir: Path) -> dict[str, Any]:
             )
 
     # Verify each ONNX model file: SHA-256, byte size, onnx.checker, InferenceSession schema
-    expected_models = ("stroke_classifier", "landing_mlp", "win_predictor")
+    expected_models = ["stroke_classifier", "landing_mlp", "win_predictor"]
+    for extra_key in manifest.get("models", {}):
+        if extra_key not in expected_models:
+            expected_models.append(extra_key)
     total_onnx_bytes = 0
     for model_key in expected_models:
         entry = manifest["models"][model_key]
