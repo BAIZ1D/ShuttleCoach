@@ -117,12 +117,16 @@ describe('OnnxTacticalPredictor', () => {
 
     // Only 1st request should be in-flight
     expect(worker.posted).toHaveLength(1);
-    expect(worker.posted[0].query.player_x_m).toBe(1.0);
+    const firstMsg = worker.posted[0];
+    expect(firstMsg.type).toBe('PREDICT');
+    if (firstMsg.type === 'PREDICT') {
+      expect(firstMsg.query.player_x_m).toBe(1.0);
+    }
 
     // Complete 1st request
     worker.emit({
       type: 'RESULT',
-      id: worker.posted[0].id,
+      id: firstMsg.id,
       recommendation: rec1,
       latencyMs: 12,
     });
@@ -131,7 +135,11 @@ describe('OnnxTacticalPredictor', () => {
 
     // Intermediate query (2.0) was dropped; only latest (3.0) is dispatched next
     expect(worker.posted).toHaveLength(2);
-    expect(worker.posted[1].query.player_x_m).toBe(3.0);
+    const secondMsg = worker.posted[1];
+    expect(secondMsg.type).toBe('PREDICT');
+    if (secondMsg.type === 'PREDICT') {
+      expect(secondMsg.query.player_x_m).toBe(3.0);
+    }
 
     worker.emit({
       type: 'RESULT',

@@ -28,6 +28,7 @@ interface OnnxSessions {
   stroke: ort.InferenceSession;
   landing: ort.InferenceSession;
   win: ort.InferenceSession;
+  kinematic: ort.InferenceSession;
 }
 
 let sessions: OnnxSessions | null = null;
@@ -43,13 +44,14 @@ async function initSessions(): Promise<void> {
       graphOptimizationLevel: 'all',
     };
 
-    const [stroke, landing, win] = await Promise.all([
+    const [stroke, landing, win, kinematic] = await Promise.all([
       ort.InferenceSession.create('/models/stroke_classifier.onnx', options),
       ort.InferenceSession.create('/models/landing_mlp.onnx', options),
       ort.InferenceSession.create('/models/win_predictor.onnx', options),
+      ort.InferenceSession.create('/models/kinematic_classifier.onnx', options),
     ]);
 
-    sessions = { stroke, landing, win };
+    sessions = { stroke, landing, win, kinematic };
     post({ type: 'READY' });
   } catch (err) {
     post({
@@ -142,8 +144,70 @@ async function runInference(query: TacticalQuery) {
   });
 }
 
+async function runKinematicClassify(features: Float32Array): Promise<{
+  probabilities: number[];
+  predictedClass: number;
+}> {
+  if (!sessions) {
+    throw new Error('ONNX sessions are not initialized');
+  }
+  if (!features || features.length !== 8) {
+    throw new Error('KINEMATIC_CLASSIFY requires exactly 8 float32 features');
+  }
+
+  const safeFeatures = new Float32Array(8);
+  for (let i = 0; i < 8; i++) {
+    const val = features[i];
+    safeFeatures[i] = Number.isFinite(val) ? val : 0.0;
+  }
+
+  const out = await sessions.kinematic.run({
+    features: new ort.Tensor('float32', safeFeatures, [1, 8]),
+  });
+  const probTensor = out.probabilities ?? out[Object.keys(out)[1]];
+  const rawProbs = probTensor?.data as Float32Array | undefined;
+  const probabilities = rawProbs
+    ? Array.from(rawProbs, (v) => (Number.isFinite(v) ? v : 0))
+    : Array<number>(10).fill(0.1);
+
+  let predictedClass = 0;
+  let bestProb = -Infinity;
+  for (let i = 0; i < probabilities.length; i++) {
+    if (probabilities[i] > bestProb) {
+      bestProb = probabilities[i];
+      predictedClass = i;
+    }
+  }
+
+  return { probabilities, predictedClass };
+}
+
 self.onmessage = async (event: MessageEvent<WorkerInboundMessage>) => {
   const msg = event.data;
+  if (msg.type === 'KINEMATIC_CLASSIFY') {
+    const t0 = performance.now();
+    try {
+      const { probabilities, predictedClass } = await runKinematicClassify(
+        msg.features
+      );
+      const latencyMs = Number((performance.now() - t0).toFixed(1));
+      post({
+        type: 'KINEMATIC_RESULT',
+        id: msg.id,
+        probabilities,
+        predictedClass,
+        latencyMs,
+      });
+    } catch (err) {
+      post({
+        type: 'ERROR',
+        id: msg.id,
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+    return;
+  }
+
   if (msg.type !== 'PREDICT') {
     return;
   }

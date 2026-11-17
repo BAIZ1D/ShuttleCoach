@@ -1,0 +1,392 @@
+import { useMemo, useState, type MouseEvent } from 'react';
+import { CheckCircle2, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
+import {
+  loadStoredHomography,
+  resetHomography,
+  saveHomography,
+  solveHomographyDLT,
+  validateCalibrationQuad,
+  type HomographySolveResult,
+  type Point2D,
+} from '../perception/homography';
+
+export interface CourtCalibrationModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onCalibrated?: (calibrated: boolean) => void;
+}
+
+const FRAME_WIDTH = 640;
+const FRAME_HEIGHT = 360;
+
+const CORNER_GUIDE: ReadonlyArray<{
+  index: number;
+  label: string;
+  shortLabel: string;
+  meters: string;
+  svgX: number;
+  svgY: number;
+}> = [
+  {
+    index: 0,
+    label: '1. Far-Left',
+    shortLabel: '1',
+    meters: '(0.00, 13.40) m',
+    svgX: 14,
+    svgY: 12,
+  },
+  {
+    index: 1,
+    label: '2. Far-Right',
+    shortLabel: '2',
+    meters: '(5.18, 13.40) m',
+    svgX: 66,
+    svgY: 12,
+  },
+  {
+    index: 2,
+    label: '3. Near-Right',
+    shortLabel: '3',
+    meters: '(5.18, 0.00) m',
+    svgX: 66,
+    svgY: 108,
+  },
+  {
+    index: 3,
+    label: '4. Near-Left',
+    shortLabel: '4',
+    meters: '(0.00, 0.00) m',
+    svgX: 14,
+    svgY: 108,
+  },
+];
+
+export function CourtCalibrationModal({
+  isOpen,
+  onClose,
+  onCalibrated,
+}: CourtCalibrationModalProps) {
+  const [corners, setCorners] = useState<Point2D[]>(
+    () => loadStoredHomography()?.corners ?? []
+  );
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  const evaluation = useMemo<{
+    solved: HomographySolveResult | null;
+    error: string | null;
+  }>(() => {
+    if (corners.length < 4) {
+      return { solved: null, error: null };
+    }
+    const quad = validateCalibrationQuad(corners);
+    if (!quad.valid) {
+      return { solved: null, error: quad.reason };
+    }
+    try {
+      const solved = solveHomographyDLT(corners);
+      return { solved, error: null };
+    } catch (err) {
+      return {
+        solved: null,
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Unable to solve calibration homography.',
+      };
+    }
+  }, [corners]);
+
+  if (!isOpen) {
+    return null;
+  }
+
+  const nextIndex = corners.length;
+  const nextGuide = nextIndex < 4 ? CORNER_GUIDE[nextIndex] : null;
+
+  const handleCanvasClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (corners.length >= 4) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const width = rect.width > 0 ? rect.width : FRAME_WIDTH;
+    const height = rect.height > 0 ? rect.height : FRAME_HEIGHT;
+    const x = Math.min(
+      FRAME_WIDTH,
+      Math.max(0, ((event.clientX - rect.left) / width) * FRAME_WIDTH)
+    );
+    const y = Math.min(
+      FRAME_HEIGHT,
+      Math.max(0, ((event.clientY - rect.top) / height) * FRAME_HEIGHT)
+    );
+
+    setSavedNotice(null);
+    setCorners((prev) => [...prev, { x: Math.round(x), y: Math.round(y) }]);
+  };
+
+  const handleUndo = () => {
+    setSavedNotice(null);
+    setCorners((prev) => prev.slice(0, -1));
+  };
+
+  const handleClear = () => {
+    setSavedNotice(null);
+    setCorners([]);
+  };
+
+  const handleSave = () => {
+    if (!evaluation.solved || corners.length !== 4) return;
+    saveHomography(
+      evaluation.solved.matrix,
+      corners,
+      evaluation.solved.maxReprojectionErrorM
+    );
+    setSavedNotice('Calibration saved offline.');
+    onCalibrated?.(true);
+    onClose();
+  };
+
+  const handleReset = () => {
+    resetHomography();
+    setCorners([]);
+    setSavedNotice('Calibration cleared.');
+    onCalibrated?.(false);
+  };
+
+  const polygonPoints = corners.map((p) => `${p.x},${p.y}`).join(' ');
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Court Calibration"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-2xl overflow-y-auto max-h-[92dvh] rounded-2xl border border-slate-800 bg-slate-900 p-5 text-slate-100 shadow-2xl space-y-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-white">
+              4-Point Court Calibration (v2)
+            </h2>
+            <p className="text-xs text-slate-400">
+              Tap the 4 outer singles corners in clockwise order to map camera
+              pixels to BWF meters (5.18 m × 13.40 m).
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Close Court Calibration"
+            onClick={onClose}
+            className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full text-slate-300 hover:bg-slate-800"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Live SVG Mini-Guide + Next Corner Prompt */}
+        <div className="flex items-center gap-4 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+          <svg
+            viewBox="0 0 80 120"
+            className="h-24 w-16 shrink-0 rounded-lg border border-slate-800 bg-[#14532D]"
+            aria-label="Singles court clockwise corner guide"
+          >
+            <rect
+              x="14"
+              y="12"
+              width="52"
+              height="96"
+              fill="none"
+              stroke="#E2E8F0"
+              strokeWidth="1.5"
+            />
+            <line
+              x1="14"
+              y1="60"
+              x2="66"
+              y2="60"
+              stroke="#FACC15"
+              strokeWidth="1.5"
+              strokeDasharray="3 2"
+            />
+            {CORNER_GUIDE.map((corner) => {
+              const isDone = corner.index < corners.length;
+              const isNext = corner.index === nextIndex;
+              return (
+                <g key={corner.index}>
+                  <circle
+                    cx={corner.svgX}
+                    cy={corner.svgY}
+                    r={isNext ? 7 : 5}
+                    fill={isDone ? '#22C55E' : isNext ? '#FACC15' : '#334155'}
+                    stroke="#020617"
+                    strokeWidth="1.2"
+                  />
+                  <text
+                    x={corner.svgX}
+                    y={corner.svgY + 2.5}
+                    textAnchor="middle"
+                    fontSize="7"
+                    fontWeight="bold"
+                    fill={isDone || isNext ? '#020617' : '#F8FAFC'}
+                  >
+                    {corner.shortLabel}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+
+          <div className="space-y-1 text-xs">
+            <div
+              data-testid="next-corner-prompt"
+              className="text-sm font-semibold text-[#FACC15]"
+            >
+              {nextGuide
+                ? `Tap Corner ${nextGuide.label} — ${nextGuide.meters}`
+                : 'All 4 corners selected'}
+            </div>
+            <p className="text-slate-400">
+              Order: 1. Far-Left → 2. Far-Right → 3. Near-Right → 4. Near-Left
+            </p>
+            {evaluation.solved && (
+              <div className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  Max reprojection error:{' '}
+                  {evaluation.solved.maxReprojectionErrorM.toFixed(4)} m
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Clickable Calibration Frame */}
+        <div
+          data-testid="calibration-canvas"
+          role="button"
+          tabIndex={0}
+          aria-label="Calibration court frame"
+          onClick={handleCanvasClick}
+          onKeyDown={(e) => {
+            if (e.key === 'Backspace') handleUndo();
+          }}
+          className="relative aspect-video w-full cursor-crosshair overflow-hidden rounded-xl border border-slate-700 bg-slate-950"
+        >
+          <svg
+            viewBox={`0 0 ${FRAME_WIDTH} ${FRAME_HEIGHT}`}
+            className="h-full w-full"
+          >
+            {/* Subtle perspective reference grid */}
+            <polygon
+              points="180,60 460,60 540,310 100,310"
+              fill="#14532D"
+              fillOpacity="0.25"
+              stroke="#334155"
+              strokeWidth="1.5"
+              strokeDasharray="6 4"
+            />
+            <line
+              x1="145"
+              y1="170"
+              x2="495"
+              y2="170"
+              stroke="#475569"
+              strokeWidth="1"
+              strokeDasharray="4 4"
+            />
+
+            {corners.length >= 2 && (
+              <polygon
+                points={polygonPoints}
+                fill={evaluation.error ? '#EF4444' : '#FACC15'}
+                fillOpacity="0.18"
+                stroke={evaluation.error ? '#EF4444' : '#FACC15'}
+                strokeWidth="2.5"
+              />
+            )}
+
+            {corners.map((pt, idx) => (
+              <g key={`${idx}-${pt.x}-${pt.y}`}>
+                <circle
+                  cx={pt.x}
+                  cy={pt.y}
+                  r="10"
+                  fill={evaluation.error ? '#EF4444' : '#FACC15'}
+                  stroke="#020617"
+                  strokeWidth="2"
+                />
+                <text
+                  x={pt.x}
+                  y={pt.y + 4}
+                  textAnchor="middle"
+                  fontSize="11"
+                  fontWeight="bold"
+                  fill="#020617"
+                >
+                  {idx + 1}
+                </text>
+              </g>
+            ))}
+          </svg>
+        </div>
+
+        {evaluation.error && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-500/50 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-300"
+          >
+            {evaluation.error}
+          </div>
+        )}
+
+        {savedNotice && (
+          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300">
+            {savedNotice}
+          </div>
+        )}
+
+        {/* Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={corners.length === 0}
+              className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+            >
+              <Undo2 className="h-4 w-4" aria-hidden="true" />
+              Undo Last
+            </button>
+            <button
+              type="button"
+              onClick={handleClear}
+              disabled={corners.length === 0}
+              className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              Clear Taps
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3 text-xs font-semibold text-red-300 hover:bg-red-500/20"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Reset Calibration
+            </button>
+          </div>
+
+          <button
+            type="button"
+            disabled={!evaluation.solved}
+            onClick={handleSave}
+            className="min-h-[48px] rounded-xl bg-[#FACC15] px-5 text-sm font-semibold text-slate-950 hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Save Calibration
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -3,16 +3,23 @@ import type {
   TacticalQuery,
   TacticalRecommendation,
 } from '../types/tactical';
+import type { KinematicClassificationResult } from '../perception/kinematicClassifier';
 import { mockPredictor } from './mockPredictor';
 
 export type EngineStatus = 'warming' | 'ready' | 'fallback';
 export type StatusListener = (status: EngineStatus) => void;
 
-export interface WorkerInboundMessage {
-  type: 'PREDICT';
-  id: number;
-  query: TacticalQuery;
-}
+export type WorkerInboundMessage =
+  | {
+      type: 'PREDICT';
+      id: number;
+      query: TacticalQuery;
+    }
+  | {
+      type: 'KINEMATIC_CLASSIFY';
+      id: number;
+      features: Float32Array;
+    };
 
 export type WorkerOutboundMessage =
   | { type: 'READY' }
@@ -20,6 +27,13 @@ export type WorkerOutboundMessage =
       type: 'RESULT';
       id: number;
       recommendation: TacticalRecommendation;
+      latencyMs: number;
+    }
+  | {
+      type: 'KINEMATIC_RESULT';
+      id: number;
+      probabilities: number[];
+      predictedClass: number;
       latencyMs: number;
     }
   | { type: 'ERROR'; id?: number; message: string };
@@ -55,6 +69,10 @@ export class OnnxTacticalPredictor implements ITacticalPredictor {
   private worker: Worker | null = null;
   private inFlight: InFlightRequest | null = null;
   private pending: PendingRequest | null = null;
+  private kinematicResolvers = new Map<
+    number,
+    (result: KinematicClassificationResult) => void
+  >();
   private listeners = new Set<StatusListener>();
   private readonly fallbackPredictor: ITacticalPredictor;
 
@@ -113,6 +131,31 @@ export class OnnxTacticalPredictor implements ITacticalPredictor {
     });
   }
 
+  classifyKinematic(
+    features: Float32Array
+  ): Promise<KinematicClassificationResult> {
+    if (this.status !== 'ready' || !this.worker) {
+      return Promise.resolve({
+        probabilities: Array<number>(10).fill(0.1),
+        predictedClass: 0,
+        latencyMs: 0,
+      });
+    }
+
+    const id = this.nextRequestId;
+    this.nextRequestId += 1;
+
+    return new Promise<KinematicClassificationResult>((resolve) => {
+      this.kinematicResolvers.set(id, resolve);
+      const msg: WorkerInboundMessage = {
+        type: 'KINEMATIC_CLASSIFY',
+        id,
+        features,
+      };
+      this.worker!.postMessage(msg);
+    });
+  }
+
   dispose(): void {
     if (this.worker) {
       this.worker.terminate();
@@ -121,6 +164,7 @@ export class OnnxTacticalPredictor implements ITacticalPredictor {
     this.listeners.clear();
     this.inFlight = null;
     this.pending = null;
+    this.resolvePendingKinematicFallback();
   }
 
   private dispatchToWorker(
@@ -147,7 +191,30 @@ export class OnnxTacticalPredictor implements ITacticalPredictor {
     }
 
     if (msg.type === 'ERROR') {
+      if (msg.id !== undefined && this.kinematicResolvers.has(msg.id)) {
+        const resolve = this.kinematicResolvers.get(msg.id)!;
+        this.kinematicResolvers.delete(msg.id);
+        resolve({
+          probabilities: Array<number>(10).fill(0.1),
+          predictedClass: 0,
+          latencyMs: 0,
+        });
+        return;
+      }
       this.transitionToFallback();
+      return;
+    }
+
+    if (msg.type === 'KINEMATIC_RESULT') {
+      const resolve = this.kinematicResolvers.get(msg.id);
+      if (resolve) {
+        this.kinematicResolvers.delete(msg.id);
+        resolve({
+          probabilities: msg.probabilities,
+          predictedClass: msg.predictedClass,
+          latencyMs: msg.latencyMs,
+        });
+      }
       return;
     }
 
@@ -184,6 +251,21 @@ export class OnnxTacticalPredictor implements ITacticalPredictor {
       this.pending = null;
       void this.resolveWithFallback(next.query, next.resolvers);
     }
+
+    this.resolvePendingKinematicFallback();
+  }
+
+  private resolvePendingKinematicFallback(): void {
+    if (this.kinematicResolvers.size === 0) return;
+    const fallback: KinematicClassificationResult = {
+      probabilities: Array<number>(10).fill(0.1),
+      predictedClass: 0,
+      latencyMs: 0,
+    };
+    for (const resolve of this.kinematicResolvers.values()) {
+      resolve(fallback);
+    }
+    this.kinematicResolvers.clear();
   }
 
   private async resolveWithFallback(

@@ -11,6 +11,7 @@ const MODEL_FILES = [
   'stroke_classifier.onnx',
   'landing_mlp.onnx',
   'win_predictor.onnx',
+  'kinematic_classifier.onnx',
   'manifest.json',
 ];
 

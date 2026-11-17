@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { Suspense, lazy, useRef, useState } from 'react';
 import { Crosshair, RotateCcw } from 'lucide-react';
 import { CoachingPeekBar } from './components/CoachingPeekBar';
 import { CourtCanvas } from './components/CourtCanvas';
@@ -10,11 +10,22 @@ import { STROKE_OPTIONS } from './config/policyConfig';
 import { useCourtPointers } from './hooks/useCourtPointers';
 import { useOfflineStatus } from './hooks/useOfflineStatus';
 import { useTacticalBoard } from './hooks/useTacticalBoard';
+import { loadStoredHomography } from './perception/homography';
+
+const CourtCalibrationModal = lazy(() =>
+  import('./components/CourtCalibrationModal').then((m) => ({
+    default: m.CourtCalibrationModal,
+  }))
+);
 
 export default function App() {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const board = useTacticalBoard();
   const offline = useOfflineStatus(board.engineStatus);
+  const [isCalibrationOpen, setIsCalibrationOpen] = useState(false);
+  const [isCalibrated, setIsCalibrated] = useState(
+    () => loadStoredHomography() !== null
+  );
 
   const pointerHandlers = useCourtPointers({
     svgRef,
@@ -118,8 +129,13 @@ export default function App() {
         updateAvailable={offline.updateAvailable}
         telemetryOptIn={board.telemetryOptIn}
         remoteModelVersion={board.remoteModelVersion}
+        isCalibrated={isCalibrated}
         onApplyUpdate={offline.applyUpdate}
         onSetTelemetryOptIn={board.setTelemetryOptIn}
+        onOpenCalibration={() => {
+          board.setIsSettingsOpen(false);
+          setIsCalibrationOpen(true);
+        }}
         onClose={() => board.setIsSettingsOpen(false)}
         onSetActingScore={board.setActingScore}
         onSetOpponentScore={board.setOpponentScore}
@@ -131,6 +147,16 @@ export default function App() {
         onResetRally={board.resetRally}
         onResetSettings={board.resetSettings}
       />
+
+      {isCalibrationOpen && (
+        <Suspense fallback={null}>
+          <CourtCalibrationModal
+            isOpen={isCalibrationOpen}
+            onClose={() => setIsCalibrationOpen(false)}
+            onCalibrated={(calibrated) => setIsCalibrated(calibrated)}
+          />
+        </Suspense>
+      )}
     </main>
   );
 }

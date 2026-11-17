@@ -25,8 +25,10 @@ export interface SettingsDrawerProps {
   updateAvailable?: boolean;
   telemetryOptIn?: boolean;
   remoteModelVersion?: string | null;
+  isCalibrated?: boolean;
   onApplyUpdate?: () => void;
   onSetTelemetryOptIn?: (enabled: boolean) => void;
+  onOpenCalibration?: () => void;
   onClose: () => void;
   onSetActingScore: (score: number) => void;
   onSetOpponentScore: (score: number) => void;
@@ -64,8 +66,10 @@ export function SettingsDrawer({
   updateAvailable = false,
   telemetryOptIn = false,
   remoteModelVersion = null,
+  isCalibrated = false,
   onApplyUpdate,
   onSetTelemetryOptIn,
+  onOpenCalibration,
   onClose,
   onSetActingScore,
   onSetOpponentScore,
@@ -393,6 +397,36 @@ export function SettingsDrawer({
             }`}
           >
             Telemetry Sharing: {telemetryOptIn ? 'ON (Anonymous)' : 'OFF'}
+          </button>
+        </div>
+
+        {/* Live Camera & Calibration (v2) */}
+        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-300">
+              Live Camera &amp; Calibration (v2)
+            </span>
+            <span
+              data-testid="calibration-status-badge"
+              className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                isCalibrated
+                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                  : 'border-slate-700 bg-slate-800 text-slate-400'
+              }`}
+            >
+              {isCalibrated ? 'Calibrated' : 'Not Calibrated'}
+            </span>
+          </div>
+          <p className="text-[11px] leading-relaxed text-slate-400">
+            Tap 4 clockwise singles corners to compute an offline 3×3 DLT
+            homography matrix.
+          </p>
+          <button
+            type="button"
+            onClick={() => onOpenCalibration?.()}
+            className="w-full min-h-[48px] rounded-lg border border-[#FACC15]/50 bg-[#FACC15]/10 px-3 text-xs font-semibold text-[#FACC15] transition hover:bg-[#FACC15]/20"
+          >
+            Calibrate Court (4-Point)
           </button>
         </div>
 
