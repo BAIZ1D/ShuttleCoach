@@ -27,9 +27,9 @@
 
 ### Personalized Drills & v2.0 Verification (DRILL / EVAL2)
 
-- [ ] **DRILL-01**: Local-first (`localStorage`/`IndexedDB`) rally weakness profiler aggregating 10-stroke × 9-zone tactical gaps without cloud dependency.
-- [ ] **DRILL-02**: Offline multi-week on-court drill generator creating progressive 2–4 week training plans integrated with Shadow/Multi-Shuttle Drill Mode and `AUDIO-01` cues.
-- [ ] **EVAL2-01**: Automated test suite (`pytest` + `vitest` + `tsc` + `<= 200KB` main-shell gzipped gate) covering homography math, kinematic ONNX parity, audio fallback, chunked CV API, and drill generation.
+- [x] **DRILL-01**: Local-first (`localStorage`/`IndexedDB`) rally weakness profiler aggregating 10-stroke × 9-zone tactical gaps without cloud dependency.
+- [x] **DRILL-02**: Offline multi-week on-court drill generator creating progressive 2–4 week training plans integrated with Shadow/Multi-Shuttle Drill Mode and `AUDIO-01` cues.
+- [x] **EVAL2-01**: Automated test suite (`pytest` + `vitest` + `tsc` + `<= 200KB` main-shell gzipped gate) covering homography math, kinematic ONNX parity, audio fallback, chunked CV API, and drill generation.
 
 ## Future / v2.1+ Deferred
 
@@ -49,9 +49,9 @@
 | CV-01 | Phase 12 | Complete |
 | CV-02 | Phase 12 | Complete |
 | CV-03 | Phase 12 | Complete |
-| DRILL-01 | Phase 13 | Pending |
-| DRILL-02 | Phase 13 | Pending |
-| EVAL2-01 | Phase 13 | Pending |
+| DRILL-01 | Phase 13 | Complete |
+| DRILL-02 | Phase 13 | Complete |
+| EVAL2-01 | Phase 13 | Complete |
 
 **Coverage:**
 - v2.0 requirements: 13 total

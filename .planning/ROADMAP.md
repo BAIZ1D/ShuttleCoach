@@ -29,7 +29,7 @@
 - [x] **Phase 10: On-Device Live Perception Engine & 2D Radar** - Lazy-loaded MediaPipe PoseLandmarker Lite tracking, 3-frame + Kalman hit-inflection detection, and live 2D court radar (`CAM-02`, `CAM-03`) (completed 2026-11-17)
 - [x] **Phase 11: Voice-Assisted Coaching Cues (TTS)** - Multilingual (`EN`/`ID`/`MS`/`TH`) Web Speech API callouts with iOS gesture unlock, 1.5s–2.0s cooldown, and visual/haptic fallback (`AUDIO-01`, `AUDIO-02`, `AUDIO-03`) (completed 2026-11-17)
 - [x] **Phase 12: Server-Side Video Clip Analysis** - Disk-chunked FastAPI MP4 upload endpoints, bounded-memory CV worker, and frontend clip upload & rally timeline viewer (`CV-01`, `CV-02`, `CV-03`) (completed 2026-11-17)
-- [ ] **Phase 13: Personalized Drill Generator & v2.0 Verification** - Local-first 10-stroke x 9-zone weakness profiler, multi-week drill planner integrated with Drill Mode, and full v2.0 test/bundle gate (`DRILL-01`, `DRILL-02`, `EVAL2-01`)
+- [x] **Phase 13: Personalized Drill Generator & v2.0 Verification** - Local-first 10-stroke x 9-zone weakness profiler, multi-week drill planner integrated with Drill Mode, and full v2.0 test/bundle gate (`DRILL-01`, `DRILL-02`, `EVAL2-01`) (completed 2026-11-17)
 
 ## Phase Details
 
@@ -104,4 +104,4 @@
 | 10. On-Device Live Perception Engine & 2D Radar | v2.0 | 2/2 | Complete    | 2026-11-17 |
 | 11. Voice-Assisted Coaching Cues (TTS) | v2.0 | 1/1 | Complete   | 2026-11-17 |
 | 12. Server-Side Video Clip Analysis | v2.0 | 1/2 | Complete    | 2026-11-17 |
-| 13. Personalized Drill Generator & v2.0 Verification | v2.0 | 0/TBD | Not started | - |
+| 13. Personalized Drill Generator & v2.0 Verification | v2.0 | 0/2 | Complete    | 2026-11-17 |
