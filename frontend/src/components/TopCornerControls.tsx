@@ -1,0 +1,57 @@
+import { SlidersHorizontal } from 'lucide-react';
+import type { Persona } from '../types/tactical';
+
+export interface TopCornerControlsProps {
+  persona: Persona;
+  onSelectPersona: (persona: Persona) => void;
+  onOpenSettings: () => void;
+}
+
+const PERSONAS: readonly Persona[] = ['Neutral', 'INA', 'MAS', 'THA'];
+
+export function TopCornerControls({
+  persona,
+  onSelectPersona,
+  onOpenSettings,
+}: TopCornerControlsProps) {
+  return (
+    <div className="pointer-events-none fixed top-3 inset-x-3 z-20 flex items-center justify-between gap-2">
+      {/* Top-left Persona selector pill */}
+      <div
+        role="group"
+        aria-label="Regional tactical persona"
+        className="pointer-events-auto inline-flex min-h-[48px] items-center gap-1 rounded-full border border-slate-700/80 bg-slate-900/95 p-1 shadow-lg backdrop-blur"
+      >
+        {PERSONAS.map((item) => {
+          const isSelected = persona === item;
+          return (
+            <button
+              key={item}
+              type="button"
+              data-testid={`persona-pill-${item}`}
+              aria-pressed={isSelected}
+              onClick={() => onSelectPersona(item)}
+              className={`min-h-[40px] rounded-full px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] ${
+                isSelected
+                  ? 'bg-[#FACC15] text-slate-950 shadow'
+                  : 'text-slate-200 hover:bg-slate-800'
+              }`}
+            >
+              {item}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Top-right Settings button */}
+      <button
+        type="button"
+        aria-label="Open Settings"
+        onClick={onOpenSettings}
+        className="pointer-events-auto flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full border border-slate-700/80 bg-slate-900/95 text-slate-100 shadow-lg backdrop-blur transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+      >
+        <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}

@@ -1,7 +1,11 @@
 import { useRef } from 'react';
 import { Crosshair, RotateCcw } from 'lucide-react';
+import { CoachingPeekBar } from './components/CoachingPeekBar';
 import { CourtCanvas } from './components/CourtCanvas';
+import { CourtOverlay } from './components/CourtOverlay';
 import { RadialStrokeWheel } from './components/RadialStrokeWheel';
+import { SettingsDrawer } from './components/SettingsDrawer';
+import { TopCornerControls } from './components/TopCornerControls';
 import { STROKE_OPTIONS } from './config/policyConfig';
 import { useCourtPointers } from './hooks/useCourtPointers';
 import { useTacticalBoard } from './hooks/useTacticalBoard';
@@ -24,11 +28,17 @@ export default function App() {
 
   return (
     <main
-      className={`h-[100dvh] w-full overflow-hidden relative select-none flex items-center justify-center ${
+      className={`h-[100dvh] w-full overflow-hidden relative select-none flex flex-col ${
         board.theme === 'dark' ? 'bg-[#020617]' : 'bg-[#14532D]'
       }`}
     >
-      <div className="w-full h-full flex items-center justify-center">
+      <TopCornerControls
+        persona={board.query.persona}
+        onSelectPersona={board.setPersona}
+        onOpenSettings={() => board.setIsSettingsOpen(true)}
+      />
+
+      <div className="flex-1 min-h-0 w-full pb-16 flex items-center justify-center">
         <CourtCanvas
           svgRef={svgRef}
           theme={board.theme}
@@ -36,15 +46,25 @@ export default function App() {
           independentShuttle={board.independentShuttle}
           pointerHandlers={pointerHandlers}
           onOpenStrokeWheel={() => board.setIsWheelOpen(true)}
-        />
+        >
+          <CourtOverlay
+            recommendation={board.recommendation}
+            activeRank={board.activeRank}
+            playerX={board.query.player_x_m}
+            playerY={board.query.player_y_m}
+            shuttleX={board.query.incoming_landing_x_m}
+            shuttleY={board.query.incoming_landing_y_m}
+            onSelectRank={board.setActiveRank}
+          />
+        </CourtCanvas>
       </div>
 
-      {/* Floating Change Shot / Reset Rally compact action cluster */}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-20 flex items-center gap-2">
+      {/* Floating Change Shot / Reset Rally compact action cluster above 64px peek bar */}
+      <div className="pointer-events-none fixed bottom-20 right-3 z-20 flex items-center gap-2">
         <button
           type="button"
           onClick={() => board.setIsWheelOpen(true)}
-          className="pointer-events-auto flex min-h-[48px] min-w-[48px] items-center gap-2 rounded-full border border-[#FACC15]/60 bg-slate-900/95 px-4 py-2 text-sm font-semibold text-[#FACC15] shadow-lg backdrop-blur transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+          className="pointer-events-auto flex min-h-[48px] min-w-[48px] items-center gap-2 rounded-full border border-[#FACC15]/60 bg-slate-900/95 px-3.5 py-2 text-xs font-semibold text-[#FACC15] shadow-lg backdrop-blur transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
         >
           <Crosshair className="h-4 w-4" aria-hidden="true" />
           <span className="capitalize">Change Shot ({activeStrokeLabel})</span>
@@ -54,18 +74,50 @@ export default function App() {
           type="button"
           onClick={board.resetRally}
           aria-label="Reset Rally"
-          className="pointer-events-auto flex min-h-[48px] min-w-[48px] items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900/95 px-4 py-2 text-sm font-semibold text-slate-100 shadow-lg backdrop-blur transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+          className="pointer-events-auto flex min-h-[48px] min-w-[48px] items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900/95 px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-lg backdrop-blur transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           <span>Reset Rally</span>
         </button>
       </div>
 
+      <CoachingPeekBar
+        recommendation={board.recommendation}
+        activeRank={board.activeRank}
+        language={board.language}
+        isExpanded={board.isDrawerExpanded}
+        onToggleExpand={() =>
+          board.setIsDrawerExpanded((prev) => !prev)
+        }
+        onSelectRank={board.setActiveRank}
+      />
+
       <RadialStrokeWheel
         isOpen={board.isWheelOpen}
         selectedCode={board.query.incoming_core_type_code}
         onSelect={board.selectStroke}
         onClose={() => board.setIsWheelOpen(false)}
+      />
+
+      <SettingsDrawer
+        isOpen={board.isSettingsOpen}
+        actingScore={board.query.acting_score}
+        opponentScore={board.query.opponent_score}
+        ballRound={board.query.ball_round}
+        incomingCode={board.query.incoming_core_type_code}
+        language={board.language}
+        theme={board.theme}
+        independentShuttle={board.independentShuttle}
+        onClose={() => board.setIsSettingsOpen(false)}
+        onSetActingScore={board.setActingScore}
+        onSetOpponentScore={board.setOpponentScore}
+        onSetBallRound={board.setBallRound}
+        onSelectStroke={board.selectStroke}
+        onSetLanguage={board.setLanguage}
+        onSetTheme={board.setTheme}
+        onSetIndependentShuttle={board.setIndependentShuttle}
+        onResetRally={board.resetRally}
+        onResetSettings={board.resetSettings}
       />
     </main>
   );

@@ -1,10 +1,12 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { T_POINTS } from '../config/policyConfig';
+import { mockPredictor } from '../engine/mockPredictor';
 import type {
   CourtTheme,
   Language,
   Persona,
   TacticalQuery,
+  TacticalRecommendation,
 } from '../types/tactical';
 import { clampToHalfCourt, discretizeZone } from '../utils/courtGeometry';
 
@@ -52,6 +54,27 @@ export function useTacticalBoard() {
   const [isWheelOpen, setIsWheelOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isDrawerExpanded, setIsDrawerExpanded] = useState(false);
+  const [recommendation, setRecommendation] =
+    useState<TacticalRecommendation | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    mockPredictor
+      .predict(query)
+      .then((rec) => {
+        if (!cancelled) {
+          setRecommendation(rec);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setRecommendation(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [query]);
 
   const setPlayerPosition = useCallback(
     (xM: number, yM: number) => {
@@ -187,6 +210,7 @@ export function useTacticalBoard() {
     isWheelOpen,
     isSettingsOpen,
     isDrawerExpanded,
+    recommendation,
     setPlayerPosition,
     setOpponentPosition,
     setShuttlePosition,
