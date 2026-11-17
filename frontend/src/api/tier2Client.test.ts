@@ -4,10 +4,14 @@ import {
   MAX_VIDEO_SIZE_BYTES,
   checkLatestModel,
   clearTelemetryQueue,
+  finalizeVideoUpload,
   flushTelemetryBeacon,
   getQueuedTelemetryCount,
+  pollVideoSession,
   queueTelemetryEvent,
   requestVideoUploadSession,
+  SAMPLE_MATCH_TIMELINE,
+  uploadVideoChunk,
   type AnonymousTelemetryEvent,
 } from './tier2Client';
 
@@ -225,5 +229,150 @@ describe('tier2Client', () => {
         'https://api.example.com'
       )
     ).resolves.toBeNull();
+  });
+
+  it('uploadVideoChunk sends PUT octet-stream, handles offline/non-OK, and returns response on 200', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const chunkBlob = new Blob([new Uint8Array([1, 2, 3, 4])], {
+      type: 'application/octet-stream',
+    });
+
+    // Unconfigured baseUrl -> null, no fetch
+    await expect(
+      uploadVideoChunk('sess-1', 0, chunkBlob, '')
+    ).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Non-OK response -> null
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 400 });
+    await expect(
+      uploadVideoChunk('sess-1', 0, chunkBlob, 'https://api.example.com')
+    ).resolves.toBeNull();
+
+    // 200 OK -> returns VideoChunkUploadResponse
+    const chunkRes = {
+      session_id: 'sess-1',
+      chunk_idx: 0,
+      received_bytes: 4,
+      total_received_bytes: 4,
+      received_chunks: 1,
+      total_chunks: 2,
+    };
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => chunkRes,
+    });
+
+    const result = await uploadVideoChunk(
+      'sess-1',
+      0,
+      chunkBlob,
+      'https://api.example.com/'
+    );
+    expect(result).toEqual(chunkRes);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      'https://api.example.com/api/v1/video/upload-session/sess-1/chunks/0',
+      expect.objectContaining({
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: chunkBlob,
+        signal: expect.any(AbortSignal),
+      })
+    );
+  });
+
+  it('finalizeVideoUpload sends POST and pollVideoSession sends GET', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    // Offline -> both return null without fetch
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      value: false,
+    });
+    await expect(
+      finalizeVideoUpload('sess-1', 'https://api.example.com')
+    ).resolves.toBeNull();
+    await expect(
+      pollVideoSession('sess-1', 'https://api.example.com')
+    ).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      value: true,
+    });
+
+    const finalizeRes = {
+      session_id: 'sess-1',
+      status: 'processing' as const,
+      total_bytes: 1024,
+      total_chunks: 1,
+    };
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => finalizeRes,
+    });
+    await expect(
+      finalizeVideoUpload('sess-1', 'https://api.example.com')
+    ).resolves.toEqual(finalizeRes);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      'https://api.example.com/api/v1/video/upload-session/sess-1/finalize',
+      expect.objectContaining({
+        method: 'POST',
+        signal: expect.any(AbortSignal),
+      })
+    );
+
+    const pollRes = {
+      session_id: 'sess-1',
+      status: 'completed' as const,
+      progress_pct: 100,
+      received_chunks: 1,
+      total_chunks: 1,
+      events: SAMPLE_MATCH_TIMELINE,
+      error: null,
+    };
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => pollRes,
+    });
+    await expect(
+      pollVideoSession('sess-1', 'https://api.example.com')
+    ).resolves.toEqual(pollRes);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      'https://api.example.com/api/v1/video/sessions/sess-1',
+      expect.objectContaining({
+        method: 'GET',
+        signal: expect.any(AbortSignal),
+      })
+    );
+  });
+
+  it('SAMPLE_MATCH_TIMELINE provides >= 3 valid BWF singles events', () => {
+    expect(SAMPLE_MATCH_TIMELINE.length).toBeGreaterThanOrEqual(3);
+    for (const ev of SAMPLE_MATCH_TIMELINE) {
+      expect(ev.event_id).toBeGreaterThanOrEqual(1);
+      expect(ev.ball_round).toBeGreaterThanOrEqual(1);
+      expect(ev.incoming_core_type_code).toBeGreaterThanOrEqual(0);
+      expect(ev.incoming_core_type_code).toBeLessThanOrEqual(10);
+      expect(ev.player_x_m).toBeGreaterThanOrEqual(0);
+      expect(ev.player_x_m).toBeLessThanOrEqual(5.18);
+      expect(ev.player_y_m).toBeGreaterThanOrEqual(0);
+      expect(ev.player_y_m).toBeLessThanOrEqual(13.4);
+      expect(ev.opponent_x_m).toBeGreaterThanOrEqual(0);
+      expect(ev.opponent_x_m).toBeLessThanOrEqual(5.18);
+      expect(ev.opponent_y_m).toBeGreaterThanOrEqual(0);
+      expect(ev.opponent_y_m).toBeLessThanOrEqual(13.4);
+      expect(ev.incoming_landing_x_m).toBeGreaterThanOrEqual(0);
+      expect(ev.incoming_landing_x_m).toBeLessThanOrEqual(5.18);
+      expect(ev.incoming_landing_y_m).toBeGreaterThanOrEqual(0);
+      expect(ev.incoming_landing_y_m).toBeLessThanOrEqual(13.4);
+      expect(ev.incoming_landing_zone).toBeGreaterThanOrEqual(1);
+      expect(ev.incoming_landing_zone).toBeLessThanOrEqual(9);
+      expect(ev.confidence).toBeGreaterThan(0);
+      expect(ev.confidence).toBeLessThanOrEqual(1);
+    }
   });
 });

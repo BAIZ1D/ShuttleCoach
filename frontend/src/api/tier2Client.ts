@@ -44,6 +44,113 @@ export interface VideoUploadSessionResponse {
   pipeline_roadmap: PipelineStage[];
 }
 
+export interface VideoTimelineEvent {
+  event_id: number;
+  timestamp_s: number;
+  ball_round: number;
+  incoming_core_type_code: number;
+  player_x_m: number;
+  player_y_m: number;
+  opponent_x_m: number;
+  opponent_y_m: number;
+  incoming_landing_x_m: number;
+  incoming_landing_y_m: number;
+  incoming_landing_zone: number;
+  confidence: number;
+}
+
+export interface VideoChunkUploadResponse {
+  session_id: string;
+  chunk_idx: number;
+  received_bytes: number;
+  total_received_bytes: number;
+  received_chunks: number;
+  total_chunks: number;
+}
+
+export interface VideoFinalizeResponse {
+  session_id: string;
+  status: 'processing';
+  total_bytes: number;
+  total_chunks: number;
+}
+
+export type VideoSessionStatus =
+  | 'staged'
+  | 'uploading'
+  | 'processing'
+  | 'completed'
+  | 'failed';
+
+export interface VideoSessionStatusResponse {
+  session_id: string;
+  status: VideoSessionStatus;
+  progress_pct: number;
+  received_chunks: number;
+  total_chunks: number;
+  events: VideoTimelineEvent[];
+  error: string | null;
+}
+
+export const SAMPLE_MATCH_TIMELINE: VideoTimelineEvent[] = [
+  {
+    event_id: 1,
+    timestamp_s: 1.2,
+    ball_round: 1,
+    incoming_core_type_code: 10, // serve start
+    player_x_m: 2.59,
+    player_y_m: 9.8,
+    opponent_x_m: 2.59,
+    opponent_y_m: 3.6,
+    incoming_landing_x_m: 2.35,
+    incoming_landing_y_m: 8.75,
+    incoming_landing_zone: 2,
+    confidence: 0.94,
+  },
+  {
+    event_id: 2,
+    timestamp_s: 3.4,
+    ball_round: 3,
+    incoming_core_type_code: 2, // clear
+    player_x_m: 1.25,
+    player_y_m: 12.1,
+    opponent_x_m: 2.65,
+    opponent_y_m: 3.3,
+    incoming_landing_x_m: 1.15,
+    incoming_landing_y_m: 12.4,
+    incoming_landing_zone: 7,
+    confidence: 0.91,
+  },
+  {
+    event_id: 3,
+    timestamp_s: 5.1,
+    ball_round: 5,
+    incoming_core_type_code: 1, // drop
+    player_x_m: 3.85,
+    player_y_m: 7.9,
+    opponent_x_m: 2.55,
+    opponent_y_m: 3.1,
+    incoming_landing_x_m: 4.1,
+    incoming_landing_y_m: 7.65,
+    incoming_landing_zone: 3,
+    confidence: 0.89,
+  },
+  {
+    event_id: 4,
+    timestamp_s: 7.3,
+    ball_round: 7,
+    incoming_core_type_code: 0, // smash
+    player_x_m: 1.9,
+    player_y_m: 10.6,
+    opponent_x_m: 2.9,
+    opponent_y_m: 2.4,
+    incoming_landing_x_m: 1.75,
+    incoming_landing_y_m: 10.9,
+    incoming_landing_zone: 4,
+    confidence: 0.92,
+  },
+];
+
 let telemetryQueue: AnonymousTelemetryEvent[] = [];
 
 function resolveBaseUrl(baseUrl?: string): string {
@@ -162,6 +269,76 @@ export async function requestVideoUploadSession(
       return null;
     }
     return (await response.json()) as VideoUploadSessionResponse;
+  } catch {
+    return null;
+  }
+}
+
+export async function uploadVideoChunk(
+  sessionId: string,
+  chunkIdx: number,
+  chunkBlob: Blob,
+  baseUrl?: string
+): Promise<VideoChunkUploadResponse | null> {
+  if (!canAttemptNetwork(baseUrl)) {
+    return null;
+  }
+  const url = `${resolveBaseUrl(baseUrl)}/api/v1/video/upload-session/${encodeURIComponent(sessionId)}/chunks/${chunkIdx}`;
+  try {
+    const response = await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: chunkBlob,
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) {
+      return null;
+    }
+    return (await response.json()) as VideoChunkUploadResponse;
+  } catch {
+    return null;
+  }
+}
+
+export async function finalizeVideoUpload(
+  sessionId: string,
+  baseUrl?: string
+): Promise<VideoFinalizeResponse | null> {
+  if (!canAttemptNetwork(baseUrl)) {
+    return null;
+  }
+  const url = `${resolveBaseUrl(baseUrl)}/api/v1/video/upload-session/${encodeURIComponent(sessionId)}/finalize`;
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) {
+      return null;
+    }
+    return (await response.json()) as VideoFinalizeResponse;
+  } catch {
+    return null;
+  }
+}
+
+export async function pollVideoSession(
+  sessionId: string,
+  baseUrl?: string
+): Promise<VideoSessionStatusResponse | null> {
+  if (!canAttemptNetwork(baseUrl)) {
+    return null;
+  }
+  const url = `${resolveBaseUrl(baseUrl)}/api/v1/video/sessions/${encodeURIComponent(sessionId)}`;
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok) {
+      return null;
+    }
+    return (await response.json()) as VideoSessionStatusResponse;
   } catch {
     return null;
   }
