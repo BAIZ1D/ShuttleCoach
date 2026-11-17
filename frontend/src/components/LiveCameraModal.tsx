@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Camera, Play, Square, VideoOff, X } from 'lucide-react';
+import { Camera, Play, Square, VideoOff, Volume2, X } from 'lucide-react';
+import type { VoiceStatus } from '../audio/voiceCoach';
 import { STROKE_OPTIONS } from '../config/policyConfig';
 import {
   useLivePerception,
@@ -13,6 +14,10 @@ export interface LiveCameraModalProps {
   onClose: () => void;
   onRadarUpdate: (update: LiveRadarUpdate) => void;
   onOpenCalibration?: () => void;
+  voiceEnabled?: boolean;
+  voiceStatus?: VoiceStatus;
+  onToggleVoice?: (enabled: boolean) => void;
+  onTestVoice?: () => void;
 }
 
 const STATUS_BADGE: Record<
@@ -50,6 +55,10 @@ export function LiveCameraModal({
   onClose,
   onRadarUpdate,
   onOpenCalibration,
+  voiceEnabled = false,
+  voiceStatus = 'fallback-visual',
+  onToggleVoice,
+  onTestVoice,
 }: LiveCameraModalProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const storedHomography = useMemo(
@@ -277,6 +286,35 @@ export function LiveCameraModal({
             </div>
           </div>
         )}
+
+        {/* Compact Voice Coaching Row (iOS audio gesture unlock) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2">
+          <button
+            type="button"
+            aria-pressed={voiceEnabled}
+            onClick={() => onToggleVoice?.(!voiceEnabled)}
+            className={`flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
+              voiceEnabled
+                ? 'border-[#FACC15] bg-[#FACC15]/15 text-[#FACC15]'
+                : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+            }`}
+          >
+            <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Voice Cues: {voiceEnabled ? 'ON' : 'OFF'}</span>
+          </button>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-slate-400">
+              {voiceStatus === 'ready' ? 'TTS Ready' : 'Visual Fallback'}
+            </span>
+            <button
+              type="button"
+              onClick={() => onTestVoice?.()}
+              className="min-h-[40px] rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+            >
+              Test Voice
+            </button>
+          </div>
+        </div>
 
         {/* Action Buttons */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

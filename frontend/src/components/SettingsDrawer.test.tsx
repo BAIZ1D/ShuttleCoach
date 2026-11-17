@@ -214,4 +214,50 @@ describe('SettingsDrawer', () => {
     expect(stagingSpy).toHaveBeenCalledTimes(2);
     stagingSpy.mockRestore();
   });
+
+  it('displays voice coaching toggle (default OFF), Test Voice button, and Voice Unavailable status pill', () => {
+    const onToggleVoice = vi.fn();
+    const onTestVoice = vi.fn();
+
+    const { rerender } = render(
+      <SettingsDrawer
+        {...makeProps({
+          voiceEnabled: false,
+          voiceStatus: 'fallback-visual',
+          onToggleVoice,
+          onTestVoice,
+        })}
+      />
+    );
+
+    expect(screen.getByTestId('voice-status-pill')).toHaveTextContent(
+      'Voice Unavailable — Visual Cues Active'
+    );
+
+    const toggleBtn = screen.getByRole('button', { name: /voice cues: off/i });
+    expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(toggleBtn);
+    expect(onToggleVoice).toHaveBeenCalledWith(true);
+
+    fireEvent.click(screen.getByRole('button', { name: /test voice/i }));
+    expect(onTestVoice).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <SettingsDrawer
+        {...makeProps({
+          voiceEnabled: true,
+          voiceStatus: 'ready',
+          onToggleVoice,
+          onTestVoice,
+        })}
+      />
+    );
+
+    expect(screen.getByTestId('voice-status-pill')).toHaveTextContent(
+      'Voice Ready'
+    );
+    expect(
+      screen.getByRole('button', { name: /voice cues: on/i })
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
 });

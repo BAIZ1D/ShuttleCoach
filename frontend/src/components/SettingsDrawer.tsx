@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Minus, Plus, RefreshCw, RotateCcw, X } from 'lucide-react';
+import { Minus, Plus, RefreshCw, RotateCcw, Volume2, X } from 'lucide-react';
 import {
   requestVideoUploadSession,
   type VideoUploadSessionResponse,
 } from '../api/tier2Client';
+import type { VoiceStatus } from '../audio/voiceCoach';
 import { STROKE_OPTIONS } from '../config/policyConfig';
 import {
   OFFLINE_STATUS_META,
@@ -26,8 +27,12 @@ export interface SettingsDrawerProps {
   telemetryOptIn?: boolean;
   remoteModelVersion?: string | null;
   isCalibrated?: boolean;
+  voiceEnabled?: boolean;
+  voiceStatus?: VoiceStatus;
   onApplyUpdate?: () => void;
   onSetTelemetryOptIn?: (enabled: boolean) => void;
+  onToggleVoice?: (enabled: boolean) => void;
+  onTestVoice?: () => void;
   onOpenCalibration?: () => void;
   onOpenLiveCamera?: () => void;
   onClose: () => void;
@@ -68,8 +73,12 @@ export function SettingsDrawer({
   telemetryOptIn = false,
   remoteModelVersion = null,
   isCalibrated = false,
+  voiceEnabled = false,
+  voiceStatus = 'fallback-visual',
   onApplyUpdate,
   onSetTelemetryOptIn,
+  onToggleVoice,
+  onTestVoice,
   onOpenCalibration,
   onOpenLiveCamera,
   onClose,
@@ -371,6 +380,49 @@ export function SettingsDrawer({
         >
           Incoming Shuttle Drag: {independentShuttle ? 'Independent' : 'Synced'}
         </button>
+
+        {/* Voice Coaching (TTS) */}
+        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-300">
+              Voice Coaching (TTS)
+            </span>
+            <span
+              data-testid="voice-status-pill"
+              className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                voiceStatus === 'ready'
+                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                  : 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+              }`}
+            >
+              {voiceStatus === 'ready'
+                ? 'Voice Ready'
+                : 'Voice Unavailable — Visual Cues Active'}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              aria-pressed={voiceEnabled}
+              onClick={() => onToggleVoice?.(!voiceEnabled)}
+              className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
+                voiceEnabled
+                  ? 'border-[#FACC15] bg-[#FACC15]/15 text-[#FACC15]'
+                  : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+              }`}
+            >
+              <Volume2 className="h-4 w-4" aria-hidden="true" />
+              <span>Voice Cues: {voiceEnabled ? 'ON' : 'OFF'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onTestVoice?.()}
+              className="min-h-[48px] rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+            >
+              Test Voice
+            </button>
+          </div>
+        </div>
 
         {/* Tier-2 Anonymous Telemetry (Opt-In) */}
         <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2">

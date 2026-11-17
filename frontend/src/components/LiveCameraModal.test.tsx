@@ -107,4 +107,30 @@ describe('LiveCameraModal', () => {
       /hits:\s*[1-9]/i
     );
   });
+
+  it('renders compact Voice Cues toggle and Test Voice button inside the modal', () => {
+    const onToggleVoice = vi.fn();
+    const onTestVoice = vi.fn();
+
+    render(
+      <LiveCameraModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onRadarUpdate={vi.fn()}
+        voiceEnabled={false}
+        voiceStatus="ready"
+        onToggleVoice={onToggleVoice}
+        onTestVoice={onTestVoice}
+      />
+    );
+
+    const toggleBtn = screen.getByRole('button', { name: /voice cues: off/i });
+    expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(toggleBtn);
+    expect(onToggleVoice).toHaveBeenCalledWith(true);
+
+    fireEvent.click(screen.getByRole('button', { name: /test voice/i }));
+    expect(onTestVoice).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('TTS Ready')).toBeInTheDocument();
+  });
 });

@@ -5,6 +5,8 @@ import {
   flushTelemetryBeacon,
   queueTelemetryEvent,
 } from '../api/tier2Client';
+import { voiceCoach, type VoiceStatus } from '../audio/voiceCoach';
+import type { AudioCueState } from '../components/AudioCueBanner';
 import { T_POINTS } from '../config/policyConfig';
 import {
   onnxPredictor,
@@ -95,6 +97,13 @@ export function useTacticalBoard(
     readInitialTelemetryOptIn
   );
   const [remoteModelVersion, setRemoteModelVersion] = useState<string | null>(
+    null
+  );
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(false);
+  const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>(() =>
+    voiceCoach.getStatus('en')
+  );
+  const [activeAudioCue, setActiveAudioCue] = useState<AudioCueState | null>(
     null
   );
 
@@ -304,6 +313,7 @@ export function useTacticalBoard(
     setLanguage('en');
     setTheme('green');
     setIndependentShuttleState(false);
+    setVoiceEnabled(false);
     setQuery((prev) => ({
       ...prev,
       persona: 'Neutral',
@@ -312,6 +322,75 @@ export function useTacticalBoard(
       incoming_landing_zone: discretizeZone(prev.player_x_m, prev.player_y_m),
     }));
   }, []);
+
+  useEffect(() => {
+    setVoiceStatus(voiceCoach.getStatus(language));
+    return voiceCoach.subscribeStatus(language, (nextStatus) => {
+      setVoiceStatus(nextStatus);
+    });
+  }, [language]);
+
+  useEffect(() => {
+    if (!activeAudioCue) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      setActiveAudioCue(null);
+    }, 2200);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [activeAudioCue]);
+
+  useEffect(() => {
+    if (!voiceEnabled || !recommendation?.primary) {
+      return;
+    }
+    const result = voiceCoach.speakRecommendation(
+      recommendation.primary,
+      language
+    );
+    setVoiceStatus(result.status);
+    if (result.usedFallback) {
+      setActiveAudioCue({
+        id: Date.now(),
+        text: result.text,
+        usedFallback: true,
+      });
+    }
+  }, [recommendation, voiceEnabled, language]);
+
+  const toggleVoice = useCallback(
+    (nextEnabled?: boolean) => {
+      const target =
+        typeof nextEnabled === 'boolean' ? nextEnabled : !voiceEnabled;
+      setVoiceEnabled(target);
+      if (target) {
+        const result = voiceCoach.unlockVoice(language);
+        setVoiceStatus(result.status);
+        if (result.usedFallback) {
+          setActiveAudioCue({
+            id: Date.now(),
+            text: result.text,
+            usedFallback: true,
+          });
+        }
+      }
+    },
+    [voiceEnabled, language]
+  );
+
+  const testVoice = useCallback(() => {
+    const result = voiceCoach.testVoice(language);
+    setVoiceStatus(result.status);
+    if (result.usedFallback) {
+      setActiveAudioCue({
+        id: Date.now(),
+        text: result.text,
+        usedFallback: true,
+      });
+    }
+  }, [language]);
 
   return {
     query,
@@ -327,6 +406,9 @@ export function useTacticalBoard(
     latencyMs,
     telemetryOptIn,
     remoteModelVersion,
+    voiceEnabled,
+    voiceStatus,
+    activeAudioCue,
     setPlayerPosition,
     setOpponentPosition,
     setShuttlePosition,
@@ -343,6 +425,8 @@ export function useTacticalBoard(
     setIsSettingsOpen,
     setIsDrawerExpanded,
     setTelemetryOptIn,
+    toggleVoice,
+    testVoice,
     resetRally,
     resetSettings,
   };

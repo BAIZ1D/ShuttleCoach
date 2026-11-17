@@ -1,5 +1,6 @@
 import { Suspense, lazy, useRef, useState } from 'react';
 import { Crosshair, RotateCcw } from 'lucide-react';
+import { AudioCueBanner } from './components/AudioCueBanner';
 import { CoachingPeekBar } from './components/CoachingPeekBar';
 import { CourtCanvas } from './components/CourtCanvas';
 import { CourtOverlay } from './components/CourtOverlay';
@@ -58,6 +59,8 @@ export default function App() {
         onSelectPersona={board.setPersona}
         onOpenSettings={() => board.setIsSettingsOpen(true)}
       />
+
+      <AudioCueBanner cue={board.activeAudioCue} />
 
       <div className="flex-1 min-h-0 w-full pb-16 flex items-center justify-center">
         <CourtCanvas
@@ -137,6 +140,10 @@ export default function App() {
         telemetryOptIn={board.telemetryOptIn}
         remoteModelVersion={board.remoteModelVersion}
         isCalibrated={isCalibrated}
+        voiceEnabled={board.voiceEnabled}
+        voiceStatus={board.voiceStatus}
+        onToggleVoice={board.toggleVoice}
+        onTestVoice={board.testVoice}
         onApplyUpdate={offline.applyUpdate}
         onSetTelemetryOptIn={board.setTelemetryOptIn}
         onOpenCalibration={() => {
@@ -174,6 +181,10 @@ export default function App() {
           <LiveCameraModal
             isOpen={isLiveCameraOpen}
             onClose={() => setIsLiveCameraOpen(false)}
+            voiceEnabled={board.voiceEnabled}
+            voiceStatus={board.voiceStatus}
+            onToggleVoice={board.toggleVoice}
+            onTestVoice={board.testVoice}
             onOpenCalibration={() => {
               setIsLiveCameraOpen(false);
               setIsCalibrationOpen(true);
