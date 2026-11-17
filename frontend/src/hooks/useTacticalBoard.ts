@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { T_POINTS } from '../config/policyConfig';
-import { mockPredictor } from '../engine/mockPredictor';
+import {
+  onnxPredictor,
+  type EngineStatus,
+  type StatusListener,
+} from '../engine/onnxPredictor';
 import type {
   CourtTheme,
+  ITacticalPredictor,
   Language,
   Persona,
   TacticalQuery,
@@ -11,6 +16,12 @@ import type {
 import { clampToHalfCourt, discretizeZone } from '../utils/courtGeometry';
 
 export type ActiveRank = 1 | 2 | 3;
+
+interface PredictorWithStatus extends ITacticalPredictor {
+  getStatus?: () => EngineStatus;
+  getLastLatencyMs?: () => number | null;
+  subscribeStatus?: (listener: StatusListener) => () => void;
+}
 
 const DEFAULT_INCOMING_STROKE = 2; // Clear
 const DEFAULT_BALL_ROUND = 3; // Open rally
@@ -45,7 +56,9 @@ function clampRound(value: number): number {
   return Math.max(1, Math.round(value));
 }
 
-export function useTacticalBoard() {
+export function useTacticalBoard(
+  predictor: PredictorWithStatus = onnxPredictor
+) {
   const [query, setQuery] = useState<TacticalQuery>(createInitialQuery);
   const [language, setLanguage] = useState<Language>('en');
   const [theme, setTheme] = useState<CourtTheme>('green');
@@ -56,14 +69,37 @@ export function useTacticalBoard() {
   const [isDrawerExpanded, setIsDrawerExpanded] = useState(false);
   const [recommendation, setRecommendation] =
     useState<TacticalRecommendation | null>(null);
+  const [engineStatus, setEngineStatus] = useState<EngineStatus>(() =>
+    predictor.getStatus ? predictor.getStatus() : 'fallback'
+  );
+  const [latencyMs, setLatencyMs] = useState<number | null>(() =>
+    predictor.getLastLatencyMs ? predictor.getLastLatencyMs() : null
+  );
+  const [statusRevision, setStatusRevision] = useState(0);
+
+  useEffect(() => {
+    if (!predictor.subscribeStatus) {
+      return undefined;
+    }
+    const unsubscribe = predictor.subscribeStatus((nextStatus) => {
+      setEngineStatus(nextStatus);
+      if (nextStatus === 'ready') {
+        setStatusRevision((rev) => rev + 1);
+      }
+    });
+    return unsubscribe;
+  }, [predictor]);
 
   useEffect(() => {
     let cancelled = false;
-    mockPredictor
+    predictor
       .predict(query)
       .then((rec) => {
         if (!cancelled) {
           setRecommendation(rec);
+          if (predictor.getLastLatencyMs) {
+            setLatencyMs(predictor.getLastLatencyMs());
+          }
         }
       })
       .catch(() => {
@@ -74,7 +110,7 @@ export function useTacticalBoard() {
     return () => {
       cancelled = true;
     };
-  }, [query]);
+  }, [predictor, query, statusRevision]);
 
   const setPlayerPosition = useCallback(
     (xM: number, yM: number) => {
@@ -211,6 +247,8 @@ export function useTacticalBoard() {
     isSettingsOpen,
     isDrawerExpanded,
     recommendation,
+    engineStatus,
+    latencyMs,
     setPlayerPosition,
     setOpponentPosition,
     setShuttlePosition,
