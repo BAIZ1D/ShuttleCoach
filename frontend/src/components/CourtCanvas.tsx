@@ -1,9 +1,15 @@
 import type { PointerEventHandler, ReactNode, Ref } from 'react';
-import type { CourtTheme } from '../types/tactical';
+import { T_POINTS } from '../config/policyConfig';
+import type { CourtPointerHandlers } from '../hooks/useCourtPointers';
+import type { CourtTheme, TacticalQuery } from '../types/tactical';
 import { COURT, VIEWBOX, metersToSvg } from '../utils/courtGeometry';
 
 export interface CourtCanvasProps {
   theme?: CourtTheme;
+  query?: TacticalQuery;
+  independentShuttle?: boolean;
+  pointerHandlers?: CourtPointerHandlers;
+  onOpenStrokeWheel?: () => void;
   children?: ReactNode;
   svgRef?: Ref<SVGSVGElement>;
   className?: string;
@@ -43,6 +49,10 @@ const FAR_ZONE_LABELS = [
 
 export function CourtCanvas({
   theme = 'green',
+  query,
+  independentShuttle = false,
+  pointerHandlers,
+  onOpenStrokeWheel,
   children,
   svgRef,
   className = '',
@@ -52,6 +62,19 @@ export function CourtCanvas({
   onPointerCancel,
 }: CourtCanvasProps) {
   const palette = THEME_PALETTE[theme];
+
+  const playerSvg = metersToSvg(
+    query?.player_x_m ?? T_POINTS.PLAYER_T_X_M,
+    query?.player_y_m ?? T_POINTS.PLAYER_T_Y_M
+  );
+  const opponentSvg = metersToSvg(
+    query?.opponent_x_m ?? T_POINTS.OPPONENT_T_X_M,
+    query?.opponent_y_m ?? T_POINTS.OPPONENT_T_Y_M
+  );
+  const shuttleSvg = metersToSvg(
+    query?.incoming_landing_x_m ?? query?.player_x_m ?? T_POINTS.PLAYER_T_X_M,
+    query?.incoming_landing_y_m ?? query?.player_y_m ?? T_POINTS.PLAYER_T_Y_M
+  );
 
   const topLeft = metersToSvg(0, COURT.lengthM);
   const bottomRight = metersToSvg(COURT.widthM, 0);
@@ -92,10 +115,10 @@ export function CourtCanvas({
       data-theme={theme}
       style={{ touchAction: 'none' }}
       className={`w-full h-full select-none touch-none ${className}`}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
+      onPointerDown={pointerHandlers?.onPointerDown ?? onPointerDown}
+      onPointerMove={pointerHandlers?.onPointerMove ?? onPointerMove}
+      onPointerUp={pointerHandlers?.onPointerUp ?? onPointerUp}
+      onPointerCancel={pointerHandlers?.onPointerCancel ?? onPointerCancel}
     >
       {/* 1.0m Run-off Perimeter */}
       <rect
@@ -226,8 +249,134 @@ export function CourtCanvas({
         <circle cx={doublesRightX + 14} cy={netY} r="7" fill={palette.net} />
       </g>
 
-      {/* Interactive markers and tactical overlays */}
+      {/* Tactical overlays passed as children */}
       {children}
+
+      {/* Optional Incoming Shuttle Marker (independent near-court drag) */}
+      {independentShuttle && (
+        <g
+          data-puck="shuttle"
+          data-testid="puck-shuttle"
+          transform={`translate(${shuttleSvg.x}, ${shuttleSvg.y})`}
+          className="cursor-grab active:cursor-grabbing"
+        >
+          <circle r="48" fill="transparent" pointerEvents="all" />
+          <polygon
+            points="0,-18 16,0 0,18 -16,0"
+            fill="#FACC15"
+            stroke="#0F172A"
+            strokeWidth="4"
+          />
+          <circle r="4" fill="#0F172A" />
+        </g>
+      )}
+
+      {/* Opponent Position Puck (Far Court y >= 6.80m) */}
+      <g
+        data-puck="opponent"
+        data-testid="puck-opponent"
+        transform={`translate(${opponentSvg.x}, ${opponentSvg.y})`}
+        className="cursor-grab active:cursor-grabbing"
+      >
+        <circle r="48" fill="transparent" pointerEvents="all" />
+        <circle
+          r="26"
+          fill="#0F172A"
+          stroke="#38BDF8"
+          strokeWidth="5"
+        />
+        <text
+          y="1"
+          fill="#FFFFFF"
+          fontSize="18"
+          fontWeight="600"
+          textAnchor="middle"
+          dominantBaseline="central"
+          pointerEvents="none"
+        >
+          Opp
+        </text>
+      </g>
+
+      {/* My Position Puck (Near Court y <= 6.60m) */}
+      <g
+        data-puck="player"
+        data-testid="puck-player"
+        transform={`translate(${playerSvg.x}, ${playerSvg.y})`}
+        className="cursor-grab active:cursor-grabbing"
+      >
+        <circle r="48" fill="transparent" pointerEvents="all" />
+        <circle
+          r="30"
+          fill="none"
+          stroke="#FACC15"
+          strokeOpacity="0.35"
+          strokeWidth="4"
+        />
+        <circle
+          r="24"
+          fill="#0F172A"
+          stroke="#FACC15"
+          strokeWidth="5"
+        />
+        <text
+          y="1"
+          fill="#FACC15"
+          fontSize="18"
+          fontWeight="600"
+          textAnchor="middle"
+          dominantBaseline="central"
+          pointerEvents="none"
+        >
+          Me
+        </text>
+      </g>
+
+      {/* Near-court stroke wheel trigger pill */}
+      {onOpenStrokeWheel && (
+        <g
+          data-testid="court-stroke-trigger"
+          transform={`translate(${metersToSvg(0.9, -0.55).x}, ${metersToSvg(0.9, -0.55).y})`}
+          className="cursor-pointer"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenStrokeWheel();
+          }}
+        >
+          <rect
+            x="-96"
+            y="-48"
+            width="192"
+            height="96"
+            rx="48"
+            fill="transparent"
+            pointerEvents="all"
+          />
+          <rect
+            x="-84"
+            y="-28"
+            width="168"
+            height="56"
+            rx="28"
+            fill="#0F172A"
+            fillOpacity="0.92"
+            stroke="#FACC15"
+            strokeWidth="3"
+          />
+          <text
+            y="1"
+            fill="#FACC15"
+            fontSize="20"
+            fontWeight="600"
+            textAnchor="middle"
+            dominantBaseline="central"
+            pointerEvents="none"
+          >
+            Change Shot
+          </text>
+        </g>
+      )}
     </svg>
   );
 }
