@@ -112,3 +112,54 @@ class VideoUploadSessionResponse(BaseModel):
     chunk_count: int = Field(..., ge=1)
     supported_codecs: list[str]
     pipeline_roadmap: list[PipelineStage]
+
+
+class VideoTimelineEvent(BaseModel):
+    """Single rally shot event extracted from video clip analysis (TacticalQuery-compatible)."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    event_id: int = Field(..., ge=1)
+    timestamp_s: float = Field(..., ge=0.0)
+    ball_round: int = Field(..., ge=1, le=200)
+    incoming_core_type_code: int = Field(..., ge=0, le=10)
+    player_x_m: float = Field(..., ge=0.0, le=5.18)
+    player_y_m: float = Field(..., ge=6.7, le=13.4)
+    opponent_x_m: float = Field(..., ge=0.0, le=5.18)
+    opponent_y_m: float = Field(..., ge=0.0, le=6.7)
+    incoming_landing_x_m: float = Field(..., ge=0.0, le=5.18)
+    incoming_landing_y_m: float = Field(..., ge=6.7, le=13.4)
+    incoming_landing_zone: int = Field(..., ge=1, le=9)
+    confidence: float = Field(..., ge=0.0, le=1.0)
+
+
+class VideoChunkUploadResponse(BaseModel):
+    """Acknowledgement for a single streamed video chunk written to staging disk."""
+
+    session_id: str
+    chunk_idx: int = Field(..., ge=0)
+    received_bytes: int = Field(..., ge=1)
+    total_received_bytes: int = Field(..., ge=1, le=MAX_VIDEO_SIZE_BYTES)
+    received_chunks: int = Field(..., ge=1)
+    total_chunks: int = Field(..., ge=1)
+
+
+class VideoFinalizeResponse(BaseModel):
+    """Acknowledgement that chunks were assembled on disk and CV job was queued."""
+
+    session_id: str
+    status: Literal["processing"]
+    total_bytes: int = Field(..., ge=1, le=MAX_VIDEO_SIZE_BYTES)
+    total_chunks: int = Field(..., ge=1)
+
+
+class VideoSessionStatusResponse(BaseModel):
+    """Polling response for video upload and server-side CV extraction status."""
+
+    session_id: str
+    status: Literal["staged", "uploading", "processing", "completed", "failed"]
+    progress_pct: int = Field(..., ge=0, le=100)
+    received_chunks: int = Field(..., ge=0)
+    total_chunks: int = Field(..., ge=1)
+    events: list[VideoTimelineEvent] = Field(default_factory=list)
+    error: Optional[str] = None

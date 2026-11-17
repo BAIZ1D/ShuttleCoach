@@ -300,3 +300,167 @@ def test_openapi_31_contract_documents_all_tier2_paths():
         "/api/v1/video/upload-session",
     }
     assert expected_paths <= paths
+
+
+def test_video_cv_schemas_validate_court_bounds():
+    """VideoTimelineEvent and VideoSessionStatusResponse enforce court coordinate bounds."""
+    from pydantic import ValidationError
+
+    from src.api.schemas import VideoSessionStatusResponse, VideoTimelineEvent
+
+    valid = VideoTimelineEvent(
+        event_id=1,
+        timestamp_s=0.5,
+        ball_round=1,
+        incoming_core_type_code=10,
+        player_x_m=2.59,
+        player_y_m=10.0,
+        opponent_x_m=2.59,
+        opponent_y_m=3.2,
+        incoming_landing_x_m=2.59,
+        incoming_landing_y_m=9.5,
+        incoming_landing_zone=5,
+        confidence=0.88,
+    )
+    status_resp = VideoSessionStatusResponse(
+        session_id=str(uuid.uuid4()),
+        status="completed",
+        progress_pct=100,
+        received_chunks=2,
+        total_chunks=2,
+        events=[valid],
+    )
+    assert status_resp.events[0].incoming_core_type_code == 10
+
+    with pytest.raises(ValidationError):
+        VideoTimelineEvent(
+            event_id=1,
+            timestamp_s=0.5,
+            ball_round=1,
+            incoming_core_type_code=10,
+            player_x_m=6.0,  # out of [0.0, 5.18]
+            player_y_m=10.0,
+            opponent_x_m=2.59,
+            opponent_y_m=3.2,
+            incoming_landing_x_m=2.59,
+            incoming_landing_y_m=9.5,
+            incoming_landing_zone=5,
+            confidence=0.88,
+        )
+
+    with pytest.raises(ValidationError):
+        VideoTimelineEvent(
+            event_id=1,
+            timestamp_s=0.5,
+            ball_round=1,
+            incoming_core_type_code=10,
+            player_x_m=2.59,
+            player_y_m=5.0,  # out of [6.7, 13.4]
+            opponent_x_m=2.59,
+            opponent_y_m=3.2,
+            incoming_landing_x_m=2.59,
+            incoming_landing_y_m=9.5,
+            incoming_landing_zone=5,
+            confidence=0.88,
+        )
+
+
+def test_cv_worker_extract_and_cleanup(tmp_path):
+    """extract_timeline_from_file returns valid events and process_video_session cleans up disk."""
+    import threading
+
+    from src.api.cv_worker import extract_timeline_from_file, process_video_session
+
+    staging_dir = tmp_path / "staging_1"
+    staging_dir.mkdir()
+    clip_path = staging_dir / "assembled.mp4"
+    clip_path.write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"\xab\xcd\xef\x01" * 32_768)
+
+    events = extract_timeline_from_file(
+        str(clip_path),
+        calibration_points=[(100.0, 80.0), (1180.0, 80.0), (1220.0, 680.0), (60.0, 680.0)],
+    )
+    assert 3 <= len(events) <= 6
+    assert events[0].incoming_core_type_code == 10
+    assert events[0].ball_round == 1
+
+    session_id = str(uuid.uuid4())
+    store = {
+        session_id: {
+            "status": "processing",
+            "progress_pct": 60,
+            "received_chunks": 1,
+            "total_chunks": 1,
+            "events": [],
+            "error": None,
+        }
+    }
+    lock = threading.Lock()
+    process_video_session(session_id, str(clip_path), str(staging_dir), store, lock)
+
+    assert store[session_id]["status"] == "completed"
+    assert store[session_id]["progress_pct"] == 100
+    assert len(store[session_id]["events"]) >= 3
+    assert not clip_path.exists()
+    assert not staging_dir.exists()
+
+
+def test_cv_worker_cv2_branch_with_mock(monkeypatch, tmp_path):
+    """extract_timeline_from_file uses cv2.VideoCapture when cv2 is importable and releases it."""
+    import sys
+    import types
+
+    from src.api.cv_worker import extract_timeline_from_file
+
+    clip_path = tmp_path / "mock.mp4"
+    clip_path.write_bytes(b"fake-mp4-header")
+
+    state = {"released": False, "reads": 0}
+
+    class FakeFrame:
+        def __init__(self, val: int):
+            self.val = val
+
+        def __sub__(self, other):
+            return FakeDiff(abs(self.val - other.val))
+
+    class FakeDiff:
+        def __init__(self, diff_val: int):
+            self.diff_val = diff_val
+
+        def mean(self):
+            return float(self.diff_val)
+
+    class FakeCapture:
+        def __init__(self, _path: str):
+            pass
+
+        def isOpened(self) -> bool:
+            return True
+
+        def get(self, prop_id: int) -> float:
+            if prop_id == 5:  # CAP_PROP_FPS
+                return 30.0
+            return 0.0
+
+        def read(self):
+            state["reads"] += 1
+            if state["reads"] > 90:
+                return False, None
+            # Spike at frames 15, 45, 75
+            val = 200 if state["reads"] in (15, 45, 75) else 10
+            return True, FakeFrame(val)
+
+        def release(self) -> None:
+            state["released"] = True
+
+    fake_cv2 = types.SimpleNamespace(
+        CAP_PROP_FPS=5,
+        VideoCapture=FakeCapture,
+        absdiff=lambda a, b: a - b,
+    )
+    monkeypatch.setitem(sys.modules, "cv2", fake_cv2)
+
+    events = extract_timeline_from_file(str(clip_path))
+    assert state["released"] is True
+    assert len(events) >= 3
