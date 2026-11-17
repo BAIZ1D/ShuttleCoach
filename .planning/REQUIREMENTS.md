@@ -46,8 +46,8 @@ Requirements for initial release, structured into systematic software engineerin
 
 ### Progressive Web App & Offline Execution (OFFLINE)
 
-- [ ] **OFFLINE-01**: Client-side in-browser inference using ONNX Runtime Web (`onnxruntime-web`) via WebAssembly.
-- [ ] **OFFLINE-02**: Sub-50ms inference latency for seamless, real-time recommendation updates on mobile devices.
+- [x] **OFFLINE-01**: Client-side in-browser inference using ONNX Runtime Web (`onnxruntime-web`) via WebAssembly.
+- [x] **OFFLINE-02**: Sub-50ms inference latency for seamless, real-time recommendation updates on mobile devices.
 - [ ] **OFFLINE-03**: PWA manifest and Workbox Service Worker caching all static assets and ONNX weights for 100% offline usage.
 - [ ] **OFFLINE-04**: Visual connectivity and "Offline Ready" status indicator badge in the UI.
 
@@ -111,8 +111,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BOARD-03 | Phase 5 | Complete |
 | BOARD-04 | Phase 5 | Complete |
 | BOARD-05 | Phase 5 | Complete |
-| OFFLINE-01 | Phase 6 | Pending |
-| OFFLINE-02 | Phase 6 | Pending |
+| OFFLINE-01 | Phase 6 | Complete |
+| OFFLINE-02 | Phase 6 | Complete |
 | OFFLINE-03 | Phase 6 | Pending |
 | OFFLINE-04 | Phase 6 | Pending |
 | TIER2-01 | Phase 7 | Pending |
