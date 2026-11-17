@@ -25,12 +25,19 @@ const LiveCameraModal = lazy(() =>
   }))
 );
 
+const VideoAnalysisModal = lazy(() =>
+  import('./components/VideoAnalysisModal').then((m) => ({
+    default: m.VideoAnalysisModal,
+  }))
+);
+
 export default function App() {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const board = useTacticalBoard();
   const offline = useOfflineStatus(board.engineStatus);
   const [isCalibrationOpen, setIsCalibrationOpen] = useState(false);
   const [isLiveCameraOpen, setIsLiveCameraOpen] = useState(false);
+  const [isVideoAnalysisOpen, setIsVideoAnalysisOpen] = useState(false);
   const [isCalibrated, setIsCalibrated] = useState(
     () => loadStoredHomography() !== null
   );
@@ -154,6 +161,10 @@ export default function App() {
           board.setIsSettingsOpen(false);
           setIsLiveCameraOpen(true);
         }}
+        onOpenVideoAnalysis={() => {
+          board.setIsSettingsOpen(false);
+          setIsVideoAnalysisOpen(true);
+        }}
         onClose={() => board.setIsSettingsOpen(false)}
         onSetActingScore={board.setActingScore}
         onSetOpponentScore={board.setOpponentScore}
@@ -201,6 +212,25 @@ export default function App() {
               if (update.incomingStrokeCode !== undefined) {
                 board.selectStroke(update.incomingStrokeCode);
               }
+            }}
+          />
+        </Suspense>
+      )}
+
+      {isVideoAnalysisOpen && (
+        <Suspense fallback={null}>
+          <VideoAnalysisModal
+            isOpen={isVideoAnalysisOpen}
+            onClose={() => setIsVideoAnalysisOpen(false)}
+            onLoadTimelineEvent={(event) => {
+              board.setBallRound(event.ball_round);
+              board.selectStroke(event.incoming_core_type_code);
+              board.setPlayerPosition(event.player_x_m, event.player_y_m);
+              board.setOpponentPosition(event.opponent_x_m, event.opponent_y_m);
+              board.setShuttlePosition(
+                event.incoming_landing_x_m,
+                event.incoming_landing_y_m
+              );
             }}
           />
         </Suspense>

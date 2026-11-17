@@ -156,6 +156,7 @@ describe('SettingsDrawer', () => {
 
   it('defaults telemetry opt-in to OFF, toggles it, and handles v2 video staging handshake', async () => {
     const onSetTelemetryOptIn = vi.fn();
+    const onOpenVideoAnalysis = vi.fn();
     const stagingSpy = vi
       .spyOn(tier2Client, 'requestVideoUploadSession')
       .mockResolvedValueOnce(null)
@@ -178,6 +179,7 @@ describe('SettingsDrawer', () => {
       <SettingsDrawer
         {...makeProps({
           onSetTelemetryOptIn,
+          onOpenVideoAnalysis,
         })}
       />
     );
@@ -193,6 +195,11 @@ describe('SettingsDrawer', () => {
     expect(
       screen.getByText(/MP4 \/ MOV \(H\.264\), <= 50 MB/i)
     ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /upload & analyze clip \(v2\)/i })
+    );
+    expect(onOpenVideoAnalysis).toHaveBeenCalledTimes(1);
 
     const handshakeBtn = screen.getByRole('button', {
       name: /test v2 staging handshake/i,

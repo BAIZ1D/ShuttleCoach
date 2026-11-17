@@ -35,6 +35,7 @@ export interface SettingsDrawerProps {
   onTestVoice?: () => void;
   onOpenCalibration?: () => void;
   onOpenLiveCamera?: () => void;
+  onOpenVideoAnalysis?: () => void;
   onClose: () => void;
   onSetActingScore: (score: number) => void;
   onSetOpponentScore: (score: number) => void;
@@ -81,6 +82,7 @@ export function SettingsDrawer({
   onTestVoice,
   onOpenCalibration,
   onOpenLiveCamera,
+  onOpenVideoAnalysis,
   onClose,
   onSetActingScore,
   onSetOpponentScore,
@@ -503,6 +505,13 @@ export function SettingsDrawer({
               MP4 / MOV (H.264), &lt;= 50 MB
             </span>
           </div>
+          <button
+            type="button"
+            onClick={() => onOpenVideoAnalysis?.()}
+            className="w-full min-h-[48px] rounded-lg border border-[#FACC15]/50 bg-[#FACC15]/10 px-3 text-xs font-semibold text-[#FACC15] transition hover:bg-[#FACC15]/20"
+          >
+            Upload &amp; Analyze Clip (v2)
+          </button>
           <button
             type="button"
             disabled={videoStagingBusy}
