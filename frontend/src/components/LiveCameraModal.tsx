@@ -6,6 +6,7 @@ import {
   useLivePerception,
   type CameraStatus,
   type LiveRadarUpdate,
+  type PerceptionMode,
 } from '../hooks/useLivePerception';
 import { loadStoredHomography } from '../perception/homography';
 
@@ -18,6 +19,8 @@ export interface LiveCameraModalProps {
   voiceStatus?: VoiceStatus;
   onToggleVoice?: (enabled: boolean) => void;
   onTestVoice?: () => void;
+  initialMode?: PerceptionMode;
+  initialDrillStroke?: number;
 }
 
 const STATUS_BADGE: Record<
@@ -59,6 +62,8 @@ export function LiveCameraModal({
   voiceStatus = 'fallback-visual',
   onToggleVoice,
   onTestVoice,
+  initialMode,
+  initialDrillStroke,
 }: LiveCameraModalProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const storedHomography = useMemo(
@@ -89,8 +94,15 @@ export function LiveCameraModal({
   useEffect(() => {
     if (!isOpen) {
       stop();
+    } else {
+      if (initialMode) {
+        setMode(initialMode);
+      }
+      if (initialDrillStroke !== undefined) {
+        setDrillFeedStroke(initialDrillStroke);
+      }
     }
-  }, [isOpen, stop]);
+  }, [isOpen, initialMode, initialDrillStroke, setMode, setDrillFeedStroke, stop]);
 
   if (!isOpen) {
     return null;

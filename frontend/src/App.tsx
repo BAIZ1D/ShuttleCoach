@@ -31,6 +31,12 @@ const VideoAnalysisModal = lazy(() =>
   }))
 );
 
+const DrillPlanModal = lazy(() =>
+  import('./components/DrillPlanModal').then((m) => ({
+    default: m.DrillPlanModal,
+  }))
+);
+
 export default function App() {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const board = useTacticalBoard();
@@ -38,6 +44,13 @@ export default function App() {
   const [isCalibrationOpen, setIsCalibrationOpen] = useState(false);
   const [isLiveCameraOpen, setIsLiveCameraOpen] = useState(false);
   const [isVideoAnalysisOpen, setIsVideoAnalysisOpen] = useState(false);
+  const [isDrillPlanOpen, setIsDrillPlanOpen] = useState(false);
+  const [liveCameraInitialMode, setLiveCameraInitialMode] = useState<
+    'live' | 'drill'
+  >('live');
+  const [liveCameraInitialStroke, setLiveCameraInitialStroke] = useState<
+    number | undefined
+  >(undefined);
   const [isCalibrated, setIsCalibrated] = useState(
     () => loadStoredHomography() !== null
   );
@@ -149,6 +162,7 @@ export default function App() {
         isCalibrated={isCalibrated}
         voiceEnabled={board.voiceEnabled}
         voiceStatus={board.voiceStatus}
+        weaknessCount={board.weaknessProfile.totalLogged}
         onToggleVoice={board.toggleVoice}
         onTestVoice={board.testVoice}
         onApplyUpdate={offline.applyUpdate}
@@ -159,11 +173,17 @@ export default function App() {
         }}
         onOpenLiveCamera={() => {
           board.setIsSettingsOpen(false);
+          setLiveCameraInitialMode('live');
+          setLiveCameraInitialStroke(undefined);
           setIsLiveCameraOpen(true);
         }}
         onOpenVideoAnalysis={() => {
           board.setIsSettingsOpen(false);
           setIsVideoAnalysisOpen(true);
+        }}
+        onOpenDrillPlan={() => {
+          board.setIsSettingsOpen(false);
+          setIsDrillPlanOpen(true);
         }}
         onClose={() => board.setIsSettingsOpen(false)}
         onSetActingScore={board.setActingScore}
@@ -196,6 +216,8 @@ export default function App() {
             voiceStatus={board.voiceStatus}
             onToggleVoice={board.toggleVoice}
             onTestVoice={board.testVoice}
+            initialMode={liveCameraInitialMode}
+            initialDrillStroke={liveCameraInitialStroke}
             onOpenCalibration={() => {
               setIsLiveCameraOpen(false);
               setIsCalibrationOpen(true);
@@ -231,6 +253,27 @@ export default function App() {
                 event.incoming_landing_x_m,
                 event.incoming_landing_y_m
               );
+            }}
+          />
+        </Suspense>
+      )}
+
+      {isDrillPlanOpen && (
+        <Suspense fallback={null}>
+          <DrillPlanModal
+            isOpen={isDrillPlanOpen}
+            profile={board.weaknessProfile}
+            language={board.language}
+            onClose={() => setIsDrillPlanOpen(false)}
+            onResetProfile={board.resetWeaknessProfile}
+            onStartDrillMode={(strokeCode) => {
+              setIsDrillPlanOpen(false);
+              if (!board.voiceEnabled) {
+                board.toggleVoice(true);
+              }
+              setLiveCameraInitialMode('drill');
+              setLiveCameraInitialStroke(strokeCode);
+              setIsLiveCameraOpen(true);
             }}
           />
         </Suspense>

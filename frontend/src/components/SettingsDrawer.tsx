@@ -29,6 +29,7 @@ export interface SettingsDrawerProps {
   isCalibrated?: boolean;
   voiceEnabled?: boolean;
   voiceStatus?: VoiceStatus;
+  weaknessCount?: number;
   onApplyUpdate?: () => void;
   onSetTelemetryOptIn?: (enabled: boolean) => void;
   onToggleVoice?: (enabled: boolean) => void;
@@ -36,6 +37,7 @@ export interface SettingsDrawerProps {
   onOpenCalibration?: () => void;
   onOpenLiveCamera?: () => void;
   onOpenVideoAnalysis?: () => void;
+  onOpenDrillPlan?: () => void;
   onClose: () => void;
   onSetActingScore: (score: number) => void;
   onSetOpponentScore: (score: number) => void;
@@ -76,6 +78,7 @@ export function SettingsDrawer({
   isCalibrated = false,
   voiceEnabled = false,
   voiceStatus = 'fallback-visual',
+  weaknessCount = 0,
   onApplyUpdate,
   onSetTelemetryOptIn,
   onToggleVoice,
@@ -83,6 +86,7 @@ export function SettingsDrawer({
   onOpenCalibration,
   onOpenLiveCamera,
   onOpenVideoAnalysis,
+  onOpenDrillPlan,
   onClose,
   onSetActingScore,
   onSetOpponentScore,
@@ -493,6 +497,34 @@ export function SettingsDrawer({
               Launch Live Camera (v2)
             </button>
           </div>
+        </div>
+
+        {/* Personalized Drills (v2) */}
+        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-300">
+              Personalized Drills (v2)
+            </span>
+            {weaknessCount > 0 && (
+              <span
+                data-testid="settings-weakness-count-badge"
+                className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300"
+              >
+                {weaknessCount} logged
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] leading-relaxed text-slate-400">
+            Generate a 2–4 week progressive multi-shuttle plan from your logged
+            tactical gaps.
+          </p>
+          <button
+            type="button"
+            onClick={() => onOpenDrillPlan?.()}
+            className="w-full min-h-[48px] rounded-lg border border-amber-400/50 bg-amber-400/10 px-3 text-xs font-semibold text-amber-300 transition hover:bg-amber-400/20"
+          >
+            Personalized Drills
+          </button>
         </div>
 
         {/* Video Analysis (v2 Preview) */}

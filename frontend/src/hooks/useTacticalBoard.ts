@@ -9,6 +9,12 @@ import { voiceCoach, type VoiceStatus } from '../audio/voiceCoach';
 import type { AudioCueState } from '../components/AudioCueBanner';
 import { T_POINTS } from '../config/policyConfig';
 import {
+  loadWeaknessProfile,
+  recordWeakness,
+  resetWeaknessProfile,
+  type WeaknessProfile,
+} from '../drills/weaknessProfiler';
+import {
   onnxPredictor,
   type EngineStatus,
   type StatusListener,
@@ -106,6 +112,8 @@ export function useTacticalBoard(
   const [activeAudioCue, setActiveAudioCue] = useState<AudioCueState | null>(
     null
   );
+  const [weaknessProfile, setWeaknessProfile] =
+    useState<WeaknessProfile>(loadWeaknessProfile);
 
   const setTelemetryOptIn = useCallback((enabled: boolean) => {
     setTelemetryOptInState(enabled);
@@ -168,6 +176,20 @@ export function useTacticalBoard(
             : null;
           if (predictor.getLastLatencyMs) {
             setLatencyMs(nextLatency);
+          }
+          if (
+            rec?.primary &&
+            (rec.primary.win_prob < 0.45 || rec.primary.is_defensive_recovery)
+          ) {
+            setWeaknessProfile(
+              recordWeakness(
+                query.incoming_core_type_code,
+                query.incoming_landing_zone,
+                rec.primary.is_defensive_recovery
+                  ? 'defensive_recovery'
+                  : 'low_win_prob'
+              )
+            );
           }
           if (telemetryOptIn && rec?.primary) {
             queueTelemetryEvent(
@@ -309,6 +331,10 @@ export function useTacticalBoard(
     setActiveRank(1);
   }, []);
 
+  const resetProfile = useCallback(() => {
+    setWeaknessProfile(resetWeaknessProfile());
+  }, []);
+
   const resetSettings = useCallback(() => {
     setLanguage('en');
     setTheme('green');
@@ -409,6 +435,7 @@ export function useTacticalBoard(
     voiceEnabled,
     voiceStatus,
     activeAudioCue,
+    weaknessProfile,
     setPlayerPosition,
     setOpponentPosition,
     setShuttlePosition,
@@ -429,5 +456,6 @@ export function useTacticalBoard(
     testVoice,
     resetRally,
     resetSettings,
+    resetWeaknessProfile: resetProfile,
   };
 }
