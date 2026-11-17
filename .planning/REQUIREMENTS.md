@@ -48,8 +48,8 @@ Requirements for initial release, structured into systematic software engineerin
 
 - [x] **OFFLINE-01**: Client-side in-browser inference using ONNX Runtime Web (`onnxruntime-web`) via WebAssembly.
 - [x] **OFFLINE-02**: Sub-50ms inference latency for seamless, real-time recommendation updates on mobile devices.
-- [ ] **OFFLINE-03**: PWA manifest and Workbox Service Worker caching all static assets and ONNX weights for 100% offline usage.
-- [ ] **OFFLINE-04**: Visual connectivity and "Offline Ready" status indicator badge in the UI.
+- [x] **OFFLINE-03**: PWA manifest and Workbox Service Worker caching all static assets and ONNX weights for 100% offline usage.
+- [x] **OFFLINE-04**: Visual connectivity and "Offline Ready" status indicator badge in the UI.
 
 ### Dual-Tier Backend API & Staging (TIER2)
 
@@ -113,8 +113,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BOARD-05 | Phase 5 | Complete |
 | OFFLINE-01 | Phase 6 | Complete |
 | OFFLINE-02 | Phase 6 | Complete |
-| OFFLINE-03 | Phase 6 | Pending |
-| OFFLINE-04 | Phase 6 | Pending |
+| OFFLINE-03 | Phase 6 | Complete |
+| OFFLINE-04 | Phase 6 | Complete |
 | TIER2-01 | Phase 7 | Pending |
 | TIER2-02 | Phase 7 | Pending |
 | TIER2-03 | Phase 7 | Pending |
