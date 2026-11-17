@@ -61,7 +61,7 @@ Requirements for initial release, structured into systematic software engineerin
 
 - [x] **EVAL-01**: Automated test suite covering pipeline, model inference, and frontend components.
 - [x] **EVAL-02**: Mobile viewport responsiveness audit validating usability across 360px to 428px smartphone screens.
-- [ ] **EVAL-03**: UN SDG Impact Report documenting contributions to SDG 4 (Quality Education) and SDG 10 (Reduced Inequalities).
+- [x] **EVAL-03**: UN SDG Impact Report documenting contributions to SDG 4 (Quality Education) and SDG 10 (Reduced Inequalities).
 
 ## v2 Requirements
 
@@ -120,7 +120,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TIER2-03 | Phase 7 | Complete |
 | EVAL-01 | Phase 8 | Complete |
 | EVAL-02 | Phase 8 | Complete |
-| EVAL-03 | Phase 8 | Pending |
+| EVAL-03 | Phase 8 | Complete |
 
 **Coverage:**
 - v1 requirements: 30 total
