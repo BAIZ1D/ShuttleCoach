@@ -15,9 +15,9 @@
 
 ### Voice-Assisted Coaching Cues (AUDIO)
 
-- [ ] **AUDIO-01**: Ultra-short multilingual TTS coaching cues (`EN`, `ID`, `MS`, `TH`) via Web Speech API (`window.speechSynthesis`) with explicit iOS user-gesture unlock and queue-flushing (`cancel()`).
-- [ ] **AUDIO-02**: Rate-limited 1.5s–2.0s cue cooldown and concise 2–4 word callouts (e.g., `"Cross drop"`, `"Deep lift"`) suitable for single-earbud live drill feedback.
-- [ ] **AUDIO-03**: Automatic visual/haptic fallback when a device lacks offline `localService` TTS voices (e.g., `ms-MY` on offline rural devices).
+- [x] **AUDIO-01**: Ultra-short multilingual TTS coaching cues (`EN`, `ID`, `MS`, `TH`) via Web Speech API (`window.speechSynthesis`) with explicit iOS user-gesture unlock and queue-flushing (`cancel()`).
+- [x] **AUDIO-02**: Rate-limited 1.5s–2.0s cue cooldown and concise 2–4 word callouts (e.g., `"Cross drop"`, `"Deep lift"`) suitable for single-earbud live drill feedback.
+- [x] **AUDIO-03**: Automatic visual/haptic fallback when a device lacks offline `localService` TTS voices (e.g., `ms-MY` on offline rural devices).
 
 ### Server-Side Video Clip Analysis (CV)
 
@@ -43,9 +43,9 @@
 | CAM-04 | Phase 9 | Complete |
 | CAM-02 | Phase 10 | Complete |
 | CAM-03 | Phase 10 | Complete |
-| AUDIO-01 | Phase 11 | Pending |
-| AUDIO-02 | Phase 11 | Pending |
-| AUDIO-03 | Phase 11 | Pending |
+| AUDIO-01 | Phase 11 | Complete |
+| AUDIO-02 | Phase 11 | Complete |
+| AUDIO-03 | Phase 11 | Complete |
 | CV-01 | Phase 12 | Pending |
 | CV-02 | Phase 12 | Pending |
 | CV-03 | Phase 12 | Pending |

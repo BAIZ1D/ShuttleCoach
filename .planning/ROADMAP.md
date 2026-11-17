@@ -27,7 +27,7 @@
 
 - [x] **Phase 9: 4-Point DLT Homography & Kinematic Shot Classifier** - Pure TypeScript 8x8 DLT court calibration UI and `< 0.5 MB` ONNX kinematic incoming-shot classifier (`CAM-01`, `CAM-04`) (completed 2026-11-17)
 - [x] **Phase 10: On-Device Live Perception Engine & 2D Radar** - Lazy-loaded MediaPipe PoseLandmarker Lite tracking, 3-frame + Kalman hit-inflection detection, and live 2D court radar (`CAM-02`, `CAM-03`) (completed 2026-11-17)
-- [ ] **Phase 11: Voice-Assisted Coaching Cues (TTS)** - Multilingual (`EN`/`ID`/`MS`/`TH`) Web Speech API callouts with iOS gesture unlock, 1.5s–2.0s cooldown, and visual/haptic fallback (`AUDIO-01`, `AUDIO-02`, `AUDIO-03`)
+- [x] **Phase 11: Voice-Assisted Coaching Cues (TTS)** - Multilingual (`EN`/`ID`/`MS`/`TH`) Web Speech API callouts with iOS gesture unlock, 1.5s–2.0s cooldown, and visual/haptic fallback (`AUDIO-01`, `AUDIO-02`, `AUDIO-03`) (completed 2026-11-17)
 - [ ] **Phase 12: Server-Side Video Clip Analysis** - Disk-chunked FastAPI MP4 upload endpoints, bounded-memory CV worker, and frontend clip upload & rally timeline viewer (`CV-01`, `CV-02`, `CV-03`)
 - [ ] **Phase 13: Personalized Drill Generator & v2.0 Verification** - Local-first 10-stroke x 9-zone weakness profiler, multi-week drill planner integrated with Drill Mode, and full v2.0 test/bundle gate (`DRILL-01`, `DRILL-02`, `EVAL2-01`)
 
@@ -102,6 +102,6 @@
 | 8. System Verification, UAT & UN SDG Impact Report | v1.0 | 2/2 | Complete | 2026-11-17 |
 | 9. 4-Point DLT Homography & Kinematic Shot Classifier | v2.0 | 2/2 | Complete    | 2026-11-17 |
 | 10. On-Device Live Perception Engine & 2D Radar | v2.0 | 2/2 | Complete    | 2026-11-17 |
-| 11. Voice-Assisted Coaching Cues (TTS) | v2.0 | 0/TBD | Not started | - |
+| 11. Voice-Assisted Coaching Cues (TTS) | v2.0 | 0/1 | Complete    | 2026-11-17 |
 | 12. Server-Side Video Clip Analysis | v2.0 | 0/TBD | Not started | - |
 | 13. Personalized Drill Generator & v2.0 Verification | v2.0 | 0/TBD | Not started | - |
