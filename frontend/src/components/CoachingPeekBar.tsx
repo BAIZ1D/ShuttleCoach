@@ -7,6 +7,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { ActiveRank } from '../hooks/useTacticalBoard';
+import {
+  OFFLINE_STATUS_META,
+  type OfflineStatusState,
+} from '../hooks/useOfflineStatus';
 import type { Language, TacticalRecommendation } from '../types/tactical';
 import { getConfidenceColor } from '../utils/bezierPath';
 
@@ -15,6 +19,8 @@ export interface CoachingPeekBarProps {
   activeRank: ActiveRank;
   language: Language;
   isExpanded: boolean;
+  offlineState?: OfflineStatusState;
+  latencyMs?: number | null;
   onToggleExpand: () => void;
   onSelectRank: (rank: ActiveRank) => void;
 }
@@ -24,6 +30,8 @@ export function CoachingPeekBar({
   activeRank,
   language,
   isExpanded,
+  offlineState = 'preview',
+  latencyMs = null,
   onToggleExpand,
   onSelectRank,
 }: CoachingPeekBarProps) {
@@ -54,6 +62,8 @@ export function CoachingPeekBar({
   const activeWinPct = Math.round(activeCandidate.win_prob * 100);
   const activeCue =
     activeCandidate.tactical_cue[language] ?? activeCandidate.tactical_cue.en;
+  const statusMeta = OFFLINE_STATUS_META[offlineState];
+  const hasLatency = latencyMs !== null && Number.isFinite(latencyMs);
 
   return (
     <section
@@ -116,31 +126,38 @@ export function CoachingPeekBar({
           data-testid="coaching-drawer-content"
           className="max-h-[60vh] overflow-y-auto border-t border-slate-800 px-4 py-3 space-y-3"
         >
-          {/* Tactical Status Badges */}
-          {(recommendation.differential_badge ||
-            activeCandidate.has_margin_warning ||
-            activeCandidate.is_defensive_recovery) && (
-            <div className="flex flex-wrap items-center gap-2">
-              {recommendation.differential_badge && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#FACC15]/15 px-2.5 py-1 text-xs font-semibold text-[#FACC15] border border-[#FACC15]/40">
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  {recommendation.differential_badge}
-                </span>
-              )}
-              {activeCandidate.has_margin_warning && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B]/15 px-2.5 py-1 text-xs font-semibold text-[#F59E0B] border border-[#F59E0B]/40">
-                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                  Tight Line Margin
-                </span>
-              )}
-              {activeCandidate.is_defensive_recovery && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#F97316]/15 px-2.5 py-1 text-xs font-semibold text-[#F97316] border border-[#F97316]/40">
-                  <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
-                  Recover to T-Point
-                </span>
-              )}
-            </div>
-          )}
+          {/* Tactical & Engine Status Badges */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              data-testid="inference-latency-pill"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums ${statusMeta.pillClass}`}
+            >
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 rounded-full ${statusMeta.dotClass}`}
+              />
+              <span>{statusMeta.label}</span>
+              {hasLatency && <span>· {Math.round(latencyMs)} ms</span>}
+            </span>
+            {recommendation.differential_badge && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#FACC15]/15 px-2.5 py-1 text-xs font-semibold text-[#FACC15] border border-[#FACC15]/40">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                {recommendation.differential_badge}
+              </span>
+            )}
+            {activeCandidate.has_margin_warning && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B]/15 px-2.5 py-1 text-xs font-semibold text-[#F59E0B] border border-[#F59E0B]/40">
+                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                Tight Line Margin
+              </span>
+            )}
+            {activeCandidate.is_defensive_recovery && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F97316]/15 px-2.5 py-1 text-xs font-semibold text-[#F97316] border border-[#F97316]/40">
+                <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                Recover to T-Point
+              </span>
+            )}
+          </div>
 
           {/* Top-3 Ranked Candidate Cards */}
           <div className="space-y-2">

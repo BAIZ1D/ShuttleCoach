@@ -8,11 +8,13 @@ import { SettingsDrawer } from './components/SettingsDrawer';
 import { TopCornerControls } from './components/TopCornerControls';
 import { STROKE_OPTIONS } from './config/policyConfig';
 import { useCourtPointers } from './hooks/useCourtPointers';
+import { useOfflineStatus } from './hooks/useOfflineStatus';
 import { useTacticalBoard } from './hooks/useTacticalBoard';
 
 export default function App() {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const board = useTacticalBoard();
+  const offline = useOfflineStatus(board.engineStatus);
 
   const pointerHandlers = useCourtPointers({
     svgRef,
@@ -34,6 +36,7 @@ export default function App() {
     >
       <TopCornerControls
         persona={board.query.persona}
+        offlineState={offline.statusState}
         onSelectPersona={board.setPersona}
         onOpenSettings={() => board.setIsSettingsOpen(true)}
       />
@@ -86,6 +89,8 @@ export default function App() {
         activeRank={board.activeRank}
         language={board.language}
         isExpanded={board.isDrawerExpanded}
+        offlineState={offline.statusState}
+        latencyMs={board.latencyMs}
         onToggleExpand={() =>
           board.setIsDrawerExpanded((prev) => !prev)
         }
@@ -108,6 +113,10 @@ export default function App() {
         language={board.language}
         theme={board.theme}
         independentShuttle={board.independentShuttle}
+        offlineState={offline.statusState}
+        latencyMs={board.latencyMs}
+        updateAvailable={offline.updateAvailable}
+        onApplyUpdate={offline.applyUpdate}
         onClose={() => board.setIsSettingsOpen(false)}
         onSetActingScore={board.setActingScore}
         onSetOpponentScore={board.setOpponentScore}

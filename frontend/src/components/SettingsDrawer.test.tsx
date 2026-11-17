@@ -59,6 +59,12 @@ describe('SettingsDrawer', () => {
     fireEvent.click(screen.getByRole('button', { name: /refresh/i }));
     expect(onApplyUpdate).toHaveBeenCalledTimes(1);
 
+    fireEvent.click(screen.getByLabelText('Increase Acting Score'));
+    expect(onSetActingScore).toHaveBeenCalledWith(30);
+
+    fireEvent.click(screen.getByLabelText('Decrease Opponent Score'));
+    expect(onSetOpponentScore).toHaveBeenCalledWith(0);
+
     rerender(
       <SettingsDrawer
         {...makeProps({
@@ -97,12 +103,6 @@ describe('SettingsDrawer', () => {
     expect(screen.getByTestId('engine-status-pill')).toHaveTextContent(
       'Offline Mode'
     );
-
-    fireEvent.click(screen.getByLabelText('Increase Acting Score'));
-    expect(onSetActingScore).toHaveBeenCalledWith(30);
-
-    fireEvent.click(screen.getByLabelText('Decrease Opponent Score'));
-    expect(onSetOpponentScore).toHaveBeenCalledWith(0);
   });
 
   it('toggles Serve Start (Round 1), language, theme, and independent shuttle', () => {

@@ -1,6 +1,10 @@
 import { useState } from 'react';
-import { Minus, Plus, RotateCcw, X } from 'lucide-react';
+import { Minus, Plus, RefreshCw, RotateCcw, X } from 'lucide-react';
 import { STROKE_OPTIONS } from '../config/policyConfig';
+import {
+  OFFLINE_STATUS_META,
+  type OfflineStatusState,
+} from '../hooks/useOfflineStatus';
 import type { CourtTheme, Language } from '../types/tactical';
 
 export interface SettingsDrawerProps {
@@ -12,6 +16,10 @@ export interface SettingsDrawerProps {
   language: Language;
   theme: CourtTheme;
   independentShuttle: boolean;
+  offlineState?: OfflineStatusState;
+  latencyMs?: number | null;
+  updateAvailable?: boolean;
+  onApplyUpdate?: () => void;
   onClose: () => void;
   onSetActingScore: (score: number) => void;
   onSetOpponentScore: (score: number) => void;
@@ -44,6 +52,10 @@ export function SettingsDrawer({
   language,
   theme,
   independentShuttle,
+  offlineState = 'preview',
+  latencyMs = null,
+  updateAvailable = false,
+  onApplyUpdate,
   onClose,
   onSetActingScore,
   onSetOpponentScore,
@@ -61,6 +73,9 @@ export function SettingsDrawer({
     return null;
   }
 
+  const statusMeta = OFFLINE_STATUS_META[offlineState];
+  const hasLatency = latencyMs !== null && Number.isFinite(latencyMs);
+
   return (
     <div
       role="dialog"
@@ -73,16 +88,24 @@ export function SettingsDrawer({
         className="h-full w-full max-w-sm overflow-y-auto border-l border-slate-800 bg-slate-900 p-5 text-slate-100 shadow-2xl space-y-5"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header + Demo Engine Status Pill */}
+        {/* Header + 4-State Engine Status & Latency Pills */}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-semibold text-white">Settings</h2>
             <span
               data-testid="engine-status-pill"
-              className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300"
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusMeta.pillClass}`}
             >
-              Demo Engine
+              {statusMeta.label}
             </span>
+            {hasLatency && (
+              <span
+                data-testid="settings-latency-pill"
+                className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-200"
+              >
+                {Math.round(latencyMs)} ms
+              </span>
+            )}
           </div>
           <button
             type="button"
@@ -93,6 +116,23 @@ export function SettingsDrawer({
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
+
+        {updateAvailable && (
+          <div
+            data-testid="sw-update-banner"
+            className="flex items-center justify-between gap-3 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs text-sky-200"
+          >
+            <span>New app update cached</span>
+            <button
+              type="button"
+              onClick={onApplyUpdate}
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-sky-500 px-2.5 font-semibold text-slate-950 hover:bg-sky-400"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Refresh
+            </button>
+          </div>
+        )}
 
         {/* Score Steppers (0-30) */}
         <div className="grid grid-cols-2 gap-3">

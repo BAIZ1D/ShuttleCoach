@@ -1,8 +1,13 @@
 import { SlidersHorizontal } from 'lucide-react';
+import {
+  OFFLINE_STATUS_META,
+  type OfflineStatusState,
+} from '../hooks/useOfflineStatus';
 import type { Persona } from '../types/tactical';
 
 export interface TopCornerControlsProps {
   persona: Persona;
+  offlineState?: OfflineStatusState;
   onSelectPersona: (persona: Persona) => void;
   onOpenSettings: () => void;
 }
@@ -11,9 +16,12 @@ const PERSONAS: readonly Persona[] = ['Neutral', 'INA', 'MAS', 'THA'];
 
 export function TopCornerControls({
   persona,
+  offlineState = 'preview',
   onSelectPersona,
   onOpenSettings,
 }: TopCornerControlsProps) {
+  const statusMeta = OFFLINE_STATUS_META[offlineState];
+
   return (
     <div className="pointer-events-none fixed top-3 inset-x-3 z-20 flex items-center justify-between gap-2">
       {/* Top-left Persona selector pill */}
@@ -48,9 +56,16 @@ export function TopCornerControls({
         type="button"
         aria-label="Open Settings"
         onClick={onOpenSettings}
-        className="pointer-events-auto flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full border border-slate-700/80 bg-slate-900/95 text-slate-100 shadow-lg backdrop-blur transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+        className="pointer-events-auto relative flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full border border-slate-700/80 bg-slate-900/95 text-slate-100 shadow-lg backdrop-blur transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
       >
         <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
+        <span
+          data-testid="status-dot"
+          data-status={offlineState}
+          title={statusMeta.label}
+          aria-hidden="true"
+          className={`absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-slate-900 ${statusMeta.dotClass}`}
+        />
       </button>
     </div>
   );
