@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "sync-models": "node scripts/sync-assets.mjs",
+    "prebuild": "npm run sync-models",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
