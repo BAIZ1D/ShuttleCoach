@@ -131,7 +131,7 @@ Plans:
 
 Plans:
 
-- [ ] 05-01: Initialize Vite React TypeScript PWA project with Tailwind CSS and court geometry layout.
+- [x] 05-01: Initialize Vite React TypeScript PWA project with Tailwind CSS and court geometry layout.
 - [ ] 05-02: Build interactive 2D court canvas with touch-to-set player markers and incoming stroke selector.
 - [ ] 05-03: Implement visual tactical overlay (trajectory arrows, landing target highlights) and coaching advice card.
 
@@ -207,7 +207,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 2. Regional Data Extraction & Preprocessing Pipeline | 3/3 | Complete   | 2026-11-12 |
 | 3. Tactical ML Model Development & Evaluation | 3/3 | Complete   | 2026-11-13 |
 | 4. Model Optimization & ONNX Export | 2/2 | Complete   | 2026-11-13 |
-| 5. Interactive Tactical Court Board & PWA UI | 0/3 | Not started | - |
+| 5. Interactive Tactical Court Board & PWA UI | 1/3 | In Progress|  |
 | 6. In-Browser ONNX Web Integration & Offline Caching | 0/2 | Not started | - |
 | 7. Dual-Tier Backend API & Video Upload Staging | 0/2 | Not started | - |
 | 8. System Verification, UAT & UN SDG Impact Report | 0/2 | Not started | - |

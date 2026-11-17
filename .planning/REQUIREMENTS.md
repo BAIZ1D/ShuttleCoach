@@ -38,7 +38,7 @@ Requirements for initial release, structured into systematic software engineerin
 
 ### Interactive Tactical Court Board (BOARD)
 
-- [ ] **BOARD-01**: Responsive 2D SVG/Canvas badminton court rendered to exact official BWF singles line dimensions.
+- [x] **BOARD-01**: Responsive 2D SVG/Canvas badminton court rendered to exact official BWF singles line dimensions.
 - [ ] **BOARD-02**: Touch-enabled draggable or tap-to-set markers for "My Position" and "Opponent Position".
 - [ ] **BOARD-03**: Interactive stroke selector allowing user to designate opponent's incoming shot type.
 - [ ] **BOARD-04**: Visual tactical overlay displaying flight path trajectory arrows and target landing zones with color-coded confidence.
@@ -106,7 +106,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | EXPORT-01 | Phase 4 | Complete |
 | EXPORT-02 | Phase 4 | Complete |
 | EXPORT-03 | Phase 4 | Complete |
-| BOARD-01 | Phase 5 | Pending |
+| BOARD-01 | Phase 5 | Complete |
 | BOARD-02 | Phase 5 | Pending |
 | BOARD-03 | Phase 5 | Pending |
 | BOARD-04 | Phase 5 | Pending |
