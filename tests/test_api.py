@@ -298,8 +298,139 @@ def test_openapi_31_contract_documents_all_tier2_paths():
         "/api/v1/model/latest",
         "/api/v1/telemetry/batch",
         "/api/v1/video/upload-session",
+        "/api/v1/video/upload-session/{session_id}/chunks/{chunk_idx}",
+        "/api/v1/video/upload-session/{session_id}/finalize",
+        "/api/v1/video/sessions/{session_id}",
     }
     assert expected_paths <= paths
+
+
+def test_video_chunked_upload_finalize_and_poll():
+    """Full chunked upload -> 202 finalize -> poll completed timeline & verify temp cleanup."""
+    from src.api.routes.video import VIDEO_SESSIONS
+
+    chunk0 = b"\x00\x00\x00\x18ftypmp42" + b"A" * 65_520
+    chunk1 = b"B" * 65_536
+    total_size = len(chunk0) + len(chunk1)
+
+    with TestClient(app) as client:
+        stage_resp = client.post(
+            "/api/v1/video/upload-session",
+            json={
+                "filename": "rally.mp4",
+                "content_type": "video/mp4",
+                "file_size_bytes": total_size,
+                "chunk_size_bytes": 65_536,
+            },
+        )
+        assert stage_resp.status_code == 201
+        session_id = stage_resp.json()["session_id"]
+        staging_dir = Path(VIDEO_SESSIONS[session_id]["staging_dir"])
+        assert staging_dir.exists()
+
+        put0 = client.put(
+            f"/api/v1/video/upload-session/{session_id}/chunks/0",
+            content=chunk0,
+            headers={"Content-Type": "application/octet-stream"},
+        )
+        assert put0.status_code == 200
+        assert put0.json()["received_chunks"] == 1
+        assert put0.json()["total_received_bytes"] == len(chunk0)
+
+        put1 = client.put(
+            f"/api/v1/video/upload-session/{session_id}/chunks/1",
+            content=chunk1,
+            headers={"Content-Type": "application/octet-stream"},
+        )
+        assert put1.status_code == 200
+        assert put1.json()["received_chunks"] == 2
+        assert put1.json()["total_received_bytes"] == total_size
+
+        fin_resp = client.post(f"/api/v1/video/upload-session/{session_id}/finalize")
+        assert fin_resp.status_code == 202
+        assert fin_resp.json()["status"] == "processing"
+        assert fin_resp.json()["total_bytes"] == total_size
+
+        status_resp = client.get(f"/api/v1/video/sessions/{session_id}")
+        assert status_resp.status_code == 200
+        status_data = status_resp.json()
+        assert status_data["status"] == "completed"
+        assert status_data["progress_pct"] == 100
+        assert 3 <= len(status_data["events"]) <= 6
+        assert "staging_dir" not in status_data
+        assert not staging_dir.exists()
+
+
+@pytest.mark.parametrize("bad_id", ["not-a-uuid", "..%5Cetc", "12345"])
+def test_video_routes_reject_invalid_uuid_with_422(bad_id):
+    """PUT chunks, POST finalize, and GET status reject invalid/traversal session_ids with 422."""
+    with TestClient(app) as client:
+        assert (
+            client.put(
+                f"/api/v1/video/upload-session/{bad_id}/chunks/0",
+                content=b"abc",
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(f"/api/v1/video/upload-session/{bad_id}/finalize").status_code
+            == 422
+        )
+        assert client.get(f"/api/v1/video/sessions/{bad_id}").status_code == 422
+
+
+def test_video_routes_return_404_for_unknown_uuid():
+    """Valid but unknown UUID returns 404 on chunk, finalize, and status endpoints."""
+    unknown = str(uuid.uuid4())
+    with TestClient(app) as client:
+        assert (
+            client.put(
+                f"/api/v1/video/upload-session/{unknown}/chunks/0",
+                content=b"abc",
+            ).status_code
+            == 404
+        )
+        assert (
+            client.post(f"/api/v1/video/upload-session/{unknown}/finalize").status_code
+            == 404
+        )
+        assert client.get(f"/api/v1/video/sessions/{unknown}").status_code == 404
+
+
+def test_video_chunk_upload_rejects_oversized_with_413():
+    """Chunk exceeding declared file_size_bytes or MAX_VIDEO_SIZE_BYTES returns 413."""
+    with TestClient(app) as client:
+        stage_resp = client.post(
+            "/api/v1/video/upload-session",
+            json={
+                "filename": "small.mp4",
+                "content_type": "video/mp4",
+                "file_size_bytes": 100,
+                "chunk_size_bytes": 65_536,
+            },
+        )
+        assert stage_resp.status_code == 201
+        session_id = stage_resp.json()["session_id"]
+
+        oversized_resp = client.put(
+            f"/api/v1/video/upload-session/{session_id}/chunks/0",
+            content=b"X" * 101,
+        )
+        assert oversized_resp.status_code == 413
+
+
+def test_cors_allows_put_for_chunked_upload():
+    """CORS preflight allows PUT for chunked video uploads from localhost:5173."""
+    with TestClient(app) as client:
+        preflight = client.options(
+            f"/api/v1/video/upload-session/{uuid.uuid4()}/chunks/0",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "PUT",
+            },
+        )
+    assert preflight.status_code == 200
+    assert "PUT" in preflight.headers.get("access-control-allow-methods", "")
 
 
 def test_video_cv_schemas_validate_court_bounds():
