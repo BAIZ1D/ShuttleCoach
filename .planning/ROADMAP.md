@@ -101,7 +101,7 @@
 | 7. Dual-Tier Backend API & Video Upload Staging | v1.0 | 2/2 | Complete | 2026-11-17 |
 | 8. System Verification, UAT & UN SDG Impact Report | v1.0 | 2/2 | Complete | 2026-11-17 |
 | 9. 4-Point DLT Homography & Kinematic Shot Classifier | v2.0 | 2/2 | Complete    | 2026-11-17 |
-| 10. On-Device Live Perception Engine & 2D Radar | v2.0 | 2/2 | Complete   | 2026-11-17 |
+| 10. On-Device Live Perception Engine & 2D Radar | v2.0 | 2/2 | Complete    | 2026-11-17 |
 | 11. Voice-Assisted Coaching Cues (TTS) | v2.0 | 0/TBD | Not started | - |
 | 12. Server-Side Video Clip Analysis | v2.0 | 0/TBD | Not started | - |
 | 13. Personalized Drill Generator & v2.0 Verification | v2.0 | 0/TBD | Not started | - |
