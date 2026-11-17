@@ -155,4 +155,41 @@ describe('CoachingPeekBar', () => {
     );
     expect(screen.getByText('เล่นหน้าเน็ตประชิด')).toBeInTheDocument();
   });
+
+  it('displays compact latency pill and offline status in expanded drawer only', () => {
+    const rec = makeRecommendation();
+    const { rerender } = render(
+      <CoachingPeekBar
+        recommendation={rec}
+        activeRank={1}
+        language="en"
+        isExpanded={false}
+        offlineState="ready"
+        latencyMs={18.2}
+        onToggleExpand={vi.fn()}
+        onSelectRank={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByTestId('inference-latency-pill')
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <CoachingPeekBar
+        recommendation={rec}
+        activeRank={1}
+        language="en"
+        isExpanded={true}
+        offlineState="ready"
+        latencyMs={18.2}
+        onToggleExpand={vi.fn()}
+        onSelectRank={vi.fn()}
+      />
+    );
+
+    const pill = screen.getByTestId('inference-latency-pill');
+    expect(pill).toHaveTextContent('Offline Ready');
+    expect(pill).toHaveTextContent('18 ms');
+  });
 });

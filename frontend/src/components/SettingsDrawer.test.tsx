@@ -27,15 +27,20 @@ function makeProps(overrides = {}) {
 }
 
 describe('SettingsDrawer', () => {
-  it('renders Demo Engine pill and clamps score steppers to 0..30', () => {
+  it('renders 4-state engine-status-pill, latency pill, update notice, and clamps score steppers to 0..30', () => {
     const onSetActingScore = vi.fn();
     const onSetOpponentScore = vi.fn();
+    const onApplyUpdate = vi.fn();
 
-    render(
+    const { rerender } = render(
       <SettingsDrawer
         {...makeProps({
           actingScore: 30,
           opponentScore: 0,
+          offlineState: 'preview',
+          latencyMs: 24.6,
+          updateAvailable: true,
+          onApplyUpdate,
           onSetActingScore,
           onSetOpponentScore,
         })}
@@ -43,7 +48,54 @@ describe('SettingsDrawer', () => {
     );
 
     expect(screen.getByTestId('engine-status-pill')).toHaveTextContent(
-      'Demo Engine'
+      'Preview Engine'
+    );
+    expect(screen.getByTestId('settings-latency-pill')).toHaveTextContent(
+      '25 ms'
+    );
+
+    const updateBanner = screen.getByTestId('sw-update-banner');
+    expect(updateBanner).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /refresh/i }));
+    expect(onApplyUpdate).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <SettingsDrawer
+        {...makeProps({
+          offlineState: 'warming',
+          latencyMs: null,
+        })}
+      />
+    );
+    expect(screen.getByTestId('engine-status-pill')).toHaveTextContent(
+      'Warming AI…'
+    );
+    expect(
+      screen.queryByTestId('settings-latency-pill')
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <SettingsDrawer
+        {...makeProps({
+          offlineState: 'ready',
+          latencyMs: 12.1,
+        })}
+      />
+    );
+    expect(screen.getByTestId('engine-status-pill')).toHaveTextContent(
+      'Offline Ready'
+    );
+
+    rerender(
+      <SettingsDrawer
+        {...makeProps({
+          offlineState: 'offline',
+          latencyMs: 14.4,
+        })}
+      />
+    );
+    expect(screen.getByTestId('engine-status-pill')).toHaveTextContent(
+      'Offline Mode'
     );
 
     fireEvent.click(screen.getByLabelText('Increase Acting Score'));
