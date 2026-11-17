@@ -3,6 +3,7 @@
 ## v2.0 Perception, Audio & Drills (Shipped: 2026-11-17)
 
 **Phases completed:** 5 phases, 9 plans, 14 tasks
+**Stats:** 19,187 LOC (Python/TypeScript), 44 commits (since v1.0), 2026-11-17
 
 **Key accomplishments:**
 

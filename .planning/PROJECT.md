@@ -6,12 +6,13 @@ ShuttleCoach SEA is an accessible, mobile-first Progressive Web App (PWA) and li
 
 ## Current State
 
-**Current State: v1.0 shipped (2026-11-17)**
+**Current State: v2.0 shipped (2026-11-17)**
 
-- **Codebase:** 6,595 LOC across Python (`src/`, `tests/`) and TypeScript/React (`frontend/`), 8 phases / 20 plans / 35 tasks completed.
-- **ML & ONNX Engine:** 3-model tactical pipeline (`stroke_classifier.onnx`, `landing_mlp.onnx`, `win_predictor.onnx`) totaling 3.821 MB with `±1e-4` Python-vs-ONNX numerical parity, 95.54% Top-3 stroke accuracy, 70.52% Top-2 zone accuracy, and 0.8419 terminal ROC-AUC.
-- **PWA Frontend & Offline:** Vite 6 + React 19 + TypeScript + Tailwind CSS 3.4 PWA (94,971 B gzipped main shell) with Workbox offline precaching and `onnxruntime-web` Web Worker inference.
-- **Backend & Verification:** FastAPI Tier-2 service with model manifest registry, zero-PII telemetry ring buffer, and v2 video upload staging; 78 Python `pytest` and 55 Frontend `vitest` tests passing.
+- **Codebase:** 19,187 LOC across Python (`src/`, `tests/`) and TypeScript/React (`frontend/src/`), 13 phases completed across `v1.0` (8 phases, 20 plans) and `v2.0` (5 phases, 9 plans).
+- **ML & ONNX Engine:** 4-model offline ONNX bundle (`stroke_classifier.onnx`, `landing_mlp.onnx`, `win_predictor.onnx`, plus `437 KB` `kinematic_classifier.onnx` at 93.97% Top-3 accuracy) with `±1e-4` Python-vs-ONNX numerical parity.
+- **On-Device Perception & Audio:** Pure TypeScript 8x8 DLT 4-point court calibration, lazy-loaded `@mediapipe/tasks-vision` `PoseLandmarker` Lite + 3-frame/Kalman shuttle hit detection feeding a live 2D court radar, and multilingual Web Speech API TTS (`EN`/`ID`/`MS`/`TH`) with iOS gesture unlock, 1.8s cooldown, and automatic visual/haptic fallback.
+- **PWA Frontend & Offline:** Vite 6 + React 19 + TypeScript + Tailwind CSS 3.4 PWA (`99,171 B` gzipped main shell) with Workbox offline precaching, `onnxruntime-web` Web Worker inference, and offline 10-stroke x 9-zone personalized drill planner.
+- **Backend & Video Analysis:** FastAPI Tier-2 service with model manifest registry, zero-PII telemetry ring buffer, disk-chunked MP4/H.264 upload endpoints (`PUT .../chunks/{idx}`, `POST .../finalize`, `GET .../sessions/{id}`), and bounded-memory streaming CV worker.
 
 ## Core Value
 
@@ -31,20 +32,17 @@ Deliver instant, high-accuracy tactical shot and landing zone recommendations th
 - ✓ **Interactive Tactical Court Board PWA**: Mobile-responsive Progressive Web App with BWF singles court SVG, multi-touch player pucks, Top-3 Bezier trajectory overlays, 4-language coaching cards (`EN`/`ID`/`MS`/`TH`), and Workbox offline caching via `onnxruntime-web` — v1.0 (Phases 5-6)
 - ✓ **Dual-Tier System Architecture**: Local-first client-side inference engine paired with a modular FastAPI backend service for model distribution and zero-PII telemetry sync — v1.0 (Phase 7)
 - ✓ **Smartphone Video Upload Roadmap Staging**: Clean software interface abstraction and `POST /api/v1/video/upload-session` API contract for future v2 video clip stroke tracking — v1.0 (Phase 7)
+- ✓ **4-Point DLT Homography & Kinematic Shot Classifier**: Pure TypeScript 8x8 DLT court calibration (`0 KB` OpenCV.js) and `437 KB` ONNX kinematic incoming-shot classifier (`CAM-01`, `CAM-04`) — v2.0 (Phase 9)
+- ✓ **On-Device Live Perception Engine & 2D Radar**: Lazy-loaded `@mediapipe/tasks-vision` `PoseLandmarker` Lite ankle/wrist projection and 3-frame + Kalman shuttle hit-inflection detection driving a live 2D court radar (`CAM-02`, `CAM-03`) — v2.0 (Phase 10)
+- ✓ **Voice-Assisted Coaching Cues (TTS)**: Multilingual (`EN`/`ID`/`MS`/`TH`) Web Speech API callouts with iOS gesture unlock, 1.8s cooldown, and automatic visual/haptic offline fallback (`AUDIO-01`, `AUDIO-02`, `AUDIO-03`) — v2.0 (Phase 11)
+- ✓ **Server-Side Video Clip Analysis**: Disk-chunked FastAPI MP4/H.264 upload endpoints, bounded-memory streaming CV worker, and lazy-loaded `VideoAnalysisModal` with offline sample timeline fallback (`CV-01`, `CV-02`, `CV-03`) — v2.0 (Phase 12)
+- ✓ **Personalized Drill Generator & v2.0 Verification**: Local-first 10-stroke x 9-zone weakness profiler, multi-week drill planner integrated with Drill Mode and audio cues, and automated v2.0 verification (`DRILL-01`, `DRILL-02`, `EVAL2-01`) — v2.0 (Phase 13)
 
 ### Active
 
 <!-- Current scope. Building toward these. -->
 
-## Current Milestone: v2.0 Perception, Audio & Drills
-
-**Goal:** Extend ShuttleCoach SEA with live on-device camera perception for Singles (4-point homography, pose ankle projection, shuttle tracking, kinematic shot classification), server-side recorded clip analysis, multilingual voice coaching cues, and personalized on-court drill generation.
-
-**Target features:**
-- **Lightweight On-Device Perception Pipeline (Singles Live & Drill Mode):** 4-point manual court calibration ($3 \times 3$ homography $H$), lightweight pose ankle projection (`MediaPipe Pose Lite` / `YOLOv8n-pose`), shuttle trajectory & hit-inflection detection, `< 0.5 MB` kinematic 1D-CNN / LightGBM incoming-shot classifier with event-driven triggering, and live 2D court radar.
-- **Voice-Assisted Coaching Cues (`AUDIO-01`):** Ultra-short, non-blocking TTS audio cues (`EN`/`ID`/`MS`/`TH`) for live earbud/speaker feedback during drills and sparring.
-- **Server-Side Video Clip Analysis (`CV-01`):** Complete the Phase 7 `/api/v1/video/upload-session` pipeline for chunked MP4/H.264 clip upload and post-match stroke/coordinate extraction.
-- **Personalized Training Drill Generator (`DRILL-01`):** Multi-week on-court drill plans generated from logged/observed tactical weaknesses.
+(No active milestone — awaiting next milestone via `/gsd-new-milestone`. Future candidate: `DOUBLES-01` doubles tactical modeling.)
 
 ### Out of Scope
 
@@ -76,6 +74,10 @@ Deliver instant, high-accuracy tactical shot and landing zone recommendations th
 | Interactive Court Board for v1 | Immediate, intuitive, zero-latency input for players and school coaches that works on any budget smartphone without CV overhead. | ✓ Good |
 | Dual-Tier Local-First Architecture | Local in-browser ONNX inference provides offline reliability in rural schools; optional FastAPI backend enables sync and advanced roadmap features. | ✓ Good |
 | Progressive Web App (PWA) | Instant access via URL/QR code, zero installation barrier, works across iOS and Android with offline caching. | ✓ Good |
+| Pure TypeScript 8x8 DLT Homography | Eliminates OpenCV.js WASM overhead while projecting camera pixels to BWF singles meters (`[0, 5.18m] x [0, 13.40m]`). | ✓ Good |
+| Compact LightGBM Kinematic Classifier | `max_depth=5, n_estimators=40, num_leaves=15` keeps `kinematic_classifier.onnx` at `437 KB` (`<= 512 KB`) with 93.97% Top-3 accuracy. | ✓ Good |
+| Lazy-Loaded Perception & Modal Code Splitting | Keeps initial PWA main-shell gzipped bundle at `99,171 B` (`<= 200 KB`) while loading MediaPipe PoseLandmarker and modals on demand. | ✓ Good |
+| Disk-Backed Chunked Video CV Worker | Streams 1 MB chunks to `tempfile.mkdtemp` and reads frames via `cv2.VideoCapture` from disk path with `try/finally` cleanup to stay within M1 8GB RAM. | ✓ Good |
 
 ## Evolution
 
@@ -95,4 +97,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-17 after v2.0 milestone start*
+*Last updated: 2026-11-17 after v2.0 milestone*
