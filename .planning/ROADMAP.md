@@ -25,7 +25,7 @@
 
 **Goal:** Extend ShuttleCoach SEA with live on-device camera perception for Singles (4-point DLT homography, MediaPipe PoseLandmarker Lite ankle/wrist projection, Kalman shuttle hit detection, and `< 0.5 MB` kinematic shot classification), multilingual voice coaching cues (`EN`/`ID`/`MS`/`TH`), server-side chunked video clip analysis, and offline personalized on-court drill generation.
 
-- [ ] **Phase 9: 4-Point DLT Homography & Kinematic Shot Classifier** - Pure TypeScript 8x8 DLT court calibration UI and `< 0.5 MB` ONNX kinematic incoming-shot classifier (`CAM-01`, `CAM-04`)
+- [x] **Phase 9: 4-Point DLT Homography & Kinematic Shot Classifier** - Pure TypeScript 8x8 DLT court calibration UI and `< 0.5 MB` ONNX kinematic incoming-shot classifier (`CAM-01`, `CAM-04`) (completed 2026-11-17)
 - [ ] **Phase 10: On-Device Live Perception Engine & 2D Radar** - Lazy-loaded MediaPipe PoseLandmarker Lite tracking, 3-frame + Kalman hit-inflection detection, and live 2D court radar (`CAM-02`, `CAM-03`)
 - [ ] **Phase 11: Voice-Assisted Coaching Cues (TTS)** - Multilingual (`EN`/`ID`/`MS`/`TH`) Web Speech API callouts with iOS gesture unlock, 1.5s–2.0s cooldown, and visual/haptic fallback (`AUDIO-01`, `AUDIO-02`, `AUDIO-03`)
 - [ ] **Phase 12: Server-Side Video Clip Analysis** - Disk-chunked FastAPI MP4 upload endpoints, bounded-memory CV worker, and frontend clip upload & rally timeline viewer (`CV-01`, `CV-02`, `CV-03`)
@@ -100,7 +100,7 @@
 | 6. In-Browser ONNX Web Integration & Offline Caching | v1.0 | 2/2 | Complete | 2026-11-17 |
 | 7. Dual-Tier Backend API & Video Upload Staging | v1.0 | 2/2 | Complete | 2026-11-17 |
 | 8. System Verification, UAT & UN SDG Impact Report | v1.0 | 2/2 | Complete | 2026-11-17 |
-| 9. 4-Point DLT Homography & Kinematic Shot Classifier | v2.0 | 1/2 | In Progress|  |
+| 9. 4-Point DLT Homography & Kinematic Shot Classifier | v2.0 | 2/2 | Complete    | 2026-11-17 |
 | 10. On-Device Live Perception Engine & 2D Radar | v2.0 | 0/TBD | Not started | - |
 | 11. Voice-Assisted Coaching Cues (TTS) | v2.0 | 0/TBD | Not started | - |
 | 12. Server-Side Video Clip Analysis | v2.0 | 0/TBD | Not started | - |
