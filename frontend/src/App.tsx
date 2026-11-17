@@ -116,7 +116,10 @@ export default function App() {
         offlineState={offline.statusState}
         latencyMs={board.latencyMs}
         updateAvailable={offline.updateAvailable}
+        telemetryOptIn={board.telemetryOptIn}
+        remoteModelVersion={board.remoteModelVersion}
         onApplyUpdate={offline.applyUpdate}
+        onSetTelemetryOptIn={board.setTelemetryOptIn}
         onClose={() => board.setIsSettingsOpen(false)}
         onSetActingScore={board.setActingScore}
         onSetOpponentScore={board.setOpponentScore}

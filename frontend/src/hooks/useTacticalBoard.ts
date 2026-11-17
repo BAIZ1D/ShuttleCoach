@@ -1,4 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import {
+  checkLatestModel,
+  clearTelemetryQueue,
+  flushTelemetryBeacon,
+  queueTelemetryEvent,
+} from '../api/tier2Client';
 import { T_POINTS } from '../config/policyConfig';
 import {
   onnxPredictor,
@@ -25,6 +31,15 @@ interface PredictorWithStatus extends ITacticalPredictor {
 
 const DEFAULT_INCOMING_STROKE = 2; // Clear
 const DEFAULT_BALL_ROUND = 3; // Open rally
+const TELEMETRY_OPT_IN_KEY = 'shuttlecoach_telemetry_opt_in';
+
+function readInitialTelemetryOptIn(): boolean {
+  try {
+    return window.localStorage.getItem(TELEMETRY_OPT_IN_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 function createInitialQuery(): TacticalQuery {
   return {
@@ -76,6 +91,48 @@ export function useTacticalBoard(
     predictor.getLastLatencyMs ? predictor.getLastLatencyMs() : null
   );
   const [statusRevision, setStatusRevision] = useState(0);
+  const [telemetryOptIn, setTelemetryOptInState] = useState<boolean>(
+    readInitialTelemetryOptIn
+  );
+  const [remoteModelVersion, setRemoteModelVersion] = useState<string | null>(
+    null
+  );
+
+  const setTelemetryOptIn = useCallback((enabled: boolean) => {
+    setTelemetryOptInState(enabled);
+    try {
+      window.localStorage.setItem(TELEMETRY_OPT_IN_KEY, String(enabled));
+    } catch {
+      // Ignore storage quota / private mode errors
+    }
+    if (!enabled) {
+      clearTelemetryQueue();
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    checkLatestModel().then((meta) => {
+      if (active && meta?.model_version) {
+        setRemoteModelVersion(meta.model_version);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const handlePageHide = () => {
+      if (telemetryOptIn) {
+        flushTelemetryBeacon();
+      }
+    };
+    window.addEventListener('pagehide', handlePageHide);
+    return () => {
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, [telemetryOptIn]);
 
   useEffect(() => {
     if (!predictor.subscribeStatus) {
@@ -97,8 +154,27 @@ export function useTacticalBoard(
       .then((rec) => {
         if (!cancelled) {
           setRecommendation(rec);
+          const nextLatency = predictor.getLastLatencyMs
+            ? predictor.getLastLatencyMs()
+            : null;
           if (predictor.getLastLatencyMs) {
-            setLatencyMs(predictor.getLastLatencyMs());
+            setLatencyMs(nextLatency);
+          }
+          if (telemetryOptIn && rec?.primary) {
+            queueTelemetryEvent(
+              {
+                persona: query.persona,
+                incoming_stroke_code: query.incoming_core_type_code,
+                recommended_stroke_code: rec.primary.stroke_code,
+                ball_round: query.ball_round,
+                inference_ms: nextLatency,
+                offline_mode:
+                  typeof navigator !== 'undefined'
+                    ? navigator.onLine === false
+                    : false,
+              },
+              true
+            );
           }
         }
       })
@@ -110,7 +186,7 @@ export function useTacticalBoard(
     return () => {
       cancelled = true;
     };
-  }, [predictor, query, statusRevision]);
+  }, [predictor, query, statusRevision, telemetryOptIn]);
 
   const setPlayerPosition = useCallback(
     (xM: number, yM: number) => {
@@ -249,6 +325,8 @@ export function useTacticalBoard(
     recommendation,
     engineStatus,
     latencyMs,
+    telemetryOptIn,
+    remoteModelVersion,
     setPlayerPosition,
     setOpponentPosition,
     setShuttlePosition,
@@ -264,6 +342,7 @@ export function useTacticalBoard(
     setIsWheelOpen,
     setIsSettingsOpen,
     setIsDrawerExpanded,
+    setTelemetryOptIn,
     resetRally,
     resetSettings,
   };

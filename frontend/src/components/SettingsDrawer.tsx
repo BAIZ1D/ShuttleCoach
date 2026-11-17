@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import { Minus, Plus, RefreshCw, RotateCcw, X } from 'lucide-react';
+import {
+  requestVideoUploadSession,
+  type VideoUploadSessionResponse,
+} from '../api/tier2Client';
 import { STROKE_OPTIONS } from '../config/policyConfig';
 import {
   OFFLINE_STATUS_META,
@@ -19,7 +23,10 @@ export interface SettingsDrawerProps {
   offlineState?: OfflineStatusState;
   latencyMs?: number | null;
   updateAvailable?: boolean;
+  telemetryOptIn?: boolean;
+  remoteModelVersion?: string | null;
   onApplyUpdate?: () => void;
+  onSetTelemetryOptIn?: (enabled: boolean) => void;
   onClose: () => void;
   onSetActingScore: (score: number) => void;
   onSetOpponentScore: (score: number) => void;
@@ -55,7 +62,10 @@ export function SettingsDrawer({
   offlineState = 'preview',
   latencyMs = null,
   updateAvailable = false,
+  telemetryOptIn = false,
+  remoteModelVersion = null,
   onApplyUpdate,
+  onSetTelemetryOptIn,
   onClose,
   onSetActingScore,
   onSetOpponentScore,
@@ -68,10 +78,34 @@ export function SettingsDrawer({
   onResetSettings,
 }: SettingsDrawerProps) {
   const [confirmResetSettings, setConfirmResetSettings] = useState(false);
+  const [videoStagingBusy, setVideoStagingBusy] = useState(false);
+  const [videoSession, setVideoSession] =
+    useState<VideoUploadSessionResponse | null>(null);
+  const [videoNotice, setVideoNotice] = useState<string | null>(null);
 
   if (!isOpen) {
     return null;
   }
+
+  const handleTestVideoStaging = async () => {
+    setVideoStagingBusy(true);
+    setVideoNotice(null);
+    const result = await requestVideoUploadSession({
+      filename: 'rally-sample.mp4',
+      content_type: 'video/mp4',
+      file_size_bytes: 12_582_912,
+      chunk_size_bytes: 1_048_576,
+    });
+    setVideoStagingBusy(false);
+    if (result) {
+      setVideoSession(result);
+    } else {
+      setVideoSession(null);
+      setVideoNotice(
+        'Offline or Tier-2 API unconfigured — core coaching remains 100% available.'
+      );
+    }
+  };
 
   const statusMeta = OFFLINE_STATUS_META[offlineState];
   const hasLatency = latencyMs !== null && Number.isFinite(latencyMs);
@@ -331,6 +365,88 @@ export function SettingsDrawer({
         >
           Incoming Shuttle Drag: {independentShuttle ? 'Independent' : 'Synced'}
         </button>
+
+        {/* Tier-2 Anonymous Telemetry (Opt-In) */}
+        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-300">
+              Anonymous Telemetry (Opt-In)
+            </span>
+            {remoteModelVersion && (
+              <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                Tier-2 v{remoteModelVersion}
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] leading-relaxed text-slate-400">
+            Zero PII or device IDs. Batches (&lt;= 50 rally events) flush
+            silently on page hide only when enabled.
+          </p>
+          <button
+            type="button"
+            aria-pressed={telemetryOptIn}
+            onClick={() => onSetTelemetryOptIn?.(!telemetryOptIn)}
+            className={`w-full min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition ${
+              telemetryOptIn
+                ? 'border-emerald-400 bg-emerald-500/15 text-emerald-300'
+                : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+            }`}
+          >
+            Telemetry Sharing: {telemetryOptIn ? 'ON (Anonymous)' : 'OFF'}
+          </button>
+        </div>
+
+        {/* Video Analysis (v2 Preview) */}
+        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-300">
+              Video Analysis (v2 Preview)
+            </span>
+            <span className="text-[11px] text-slate-400">
+              MP4 / MOV (H.264), &lt;= 50 MB
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={videoStagingBusy}
+            onClick={handleTestVideoStaging}
+            className="w-full min-h-[48px] rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-60"
+          >
+            {videoStagingBusy
+              ? 'Staging Handshake…'
+              : 'Test v2 Staging Handshake'}
+          </button>
+          {videoSession && (
+            <div
+              data-testid="video-staging-result"
+              className="rounded-lg border border-slate-800 bg-slate-900 p-2.5 text-[11px] text-slate-300 space-y-1.5"
+            >
+              <div className="font-semibold text-sky-300">
+                Staged Session: {videoSession.session_id}
+              </div>
+              <div className="text-slate-400">
+                Chunks: {videoSession.chunk_count} | Codecs:{' '}
+                {videoSession.supported_codecs.join(', ')}
+              </div>
+              <ul className="list-disc pl-4 space-y-0.5 text-slate-400">
+                {videoSession.pipeline_roadmap.map((stage) => (
+                  <li key={stage.stage}>
+                    <span className="text-slate-200">{stage.component}:</span>{' '}
+                    {stage.description}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {videoNotice && (
+            <p
+              data-testid="video-staging-notice"
+              className="text-[11px] text-slate-400"
+            >
+              {videoNotice}
+            </p>
+          )}
+        </div>
 
         {/* Actions: Reset Rally + Inline Two-Tap Reset Settings */}
         <div className="space-y-2 border-t border-slate-800 pt-4">

@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import * as tier2Client from '../api/tier2Client';
 import { SettingsDrawer } from './SettingsDrawer';
 
 function makeProps(overrides = {}) {
@@ -151,5 +152,66 @@ describe('SettingsDrawer', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /confirm reset/i }));
     expect(onResetSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('defaults telemetry opt-in to OFF, toggles it, and handles v2 video staging handshake', async () => {
+    const onSetTelemetryOptIn = vi.fn();
+    const stagingSpy = vi
+      .spyOn(tier2Client, 'requestVideoUploadSession')
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        session_id: '11111111-1111-4111-8111-111111111111',
+        status: 'staged_v2_preview',
+        max_size_bytes: 52_428_800,
+        chunk_count: 12,
+        supported_codecs: ['H.264/MP4'],
+        pipeline_roadmap: [
+          {
+            stage: '1_shuttle_tracking',
+            component: 'TrackNet',
+            description: 'Shuttle tracking',
+          },
+        ],
+      });
+
+    render(
+      <SettingsDrawer
+        {...makeProps({
+          onSetTelemetryOptIn,
+        })}
+      />
+    );
+
+    const telemetryBtn = screen.getByRole('button', {
+      name: /telemetry sharing: off/i,
+    });
+    expect(telemetryBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(telemetryBtn);
+    expect(onSetTelemetryOptIn).toHaveBeenCalledWith(true);
+
+    expect(screen.getByText('Video Analysis (v2 Preview)')).toBeInTheDocument();
+    expect(
+      screen.getByText(/MP4 \/ MOV \(H\.264\), <= 50 MB/i)
+    ).toBeInTheDocument();
+
+    const handshakeBtn = screen.getByRole('button', {
+      name: /test v2 staging handshake/i,
+    });
+    fireEvent.click(handshakeBtn);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('video-staging-notice')).toHaveTextContent(
+        /offline or tier-2 api unconfigured/i
+      );
+    });
+
+    fireEvent.click(handshakeBtn);
+    await waitFor(() => {
+      expect(screen.getByTestId('video-staging-result')).toHaveTextContent(
+        '11111111-1111-4111-8111-111111111111'
+      );
+    });
+    expect(stagingSpy).toHaveBeenCalledTimes(2);
+    stagingSpy.mockRestore();
   });
 });
