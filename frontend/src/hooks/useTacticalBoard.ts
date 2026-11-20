@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   checkLatestModel,
   clearTelemetryQueue,
@@ -31,6 +31,17 @@ import { clampToHalfCourt, discretizeZone } from '../utils/courtGeometry';
 
 export type ActiveRank = 1 | 2 | 3;
 
+export interface AtomicBoardUpdate {
+  playerX: number;
+  playerY: number;
+  shuttleX?: number;
+  shuttleY?: number;
+  opponentX?: number;
+  opponentY?: number;
+  incomingStrokeCode?: number;
+  ballRound?: number;
+}
+
 interface PredictorWithStatus extends ITacticalPredictor {
   getStatus?: () => EngineStatus;
   getLastLatencyMs?: () => number | null;
@@ -40,6 +51,7 @@ interface PredictorWithStatus extends ITacticalPredictor {
 const DEFAULT_INCOMING_STROKE = 2; // Clear
 const DEFAULT_BALL_ROUND = 3; // Open rally
 const TELEMETRY_OPT_IN_KEY = 'shuttlecoach_telemetry_opt_in';
+const WEAKNESS_DEBOUNCE_MS = 600;
 
 function readInitialTelemetryOptIn(): boolean {
   try {
@@ -114,6 +126,16 @@ export function useTacticalBoard(
   );
   const [weaknessProfile, setWeaknessProfile] =
     useState<WeaknessProfile>(loadWeaknessProfile);
+  const weaknessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearPendingWeakness = useCallback(() => {
+    if (weaknessTimerRef.current !== null) {
+      clearTimeout(weaknessTimerRef.current);
+      weaknessTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearPendingWeakness, [clearPendingWeakness]);
 
   const setTelemetryOptIn = useCallback((enabled: boolean) => {
     setTelemetryOptInState(enabled);
@@ -177,19 +199,20 @@ export function useTacticalBoard(
           if (predictor.getLastLatencyMs) {
             setLatencyMs(nextLatency);
           }
+          clearPendingWeakness();
           if (
             rec?.primary &&
             (rec.primary.win_prob < 0.45 || rec.primary.is_defensive_recovery)
           ) {
-            setWeaknessProfile(
-              recordWeakness(
-                query.incoming_core_type_code,
-                query.incoming_landing_zone,
-                rec.primary.is_defensive_recovery
-                  ? 'defensive_recovery'
-                  : 'low_win_prob'
-              )
-            );
+            const strokeCode = query.incoming_core_type_code;
+            const landingZone = query.incoming_landing_zone;
+            const reason = rec.primary.is_defensive_recovery
+              ? 'defensive_recovery'
+              : 'low_win_prob';
+            weaknessTimerRef.current = setTimeout(() => {
+              weaknessTimerRef.current = null;
+              setWeaknessProfile(recordWeakness(strokeCode, landingZone, reason));
+            }, WEAKNESS_DEBOUNCE_MS);
           }
           if (telemetryOptIn && rec?.primary) {
             queueTelemetryEvent(
@@ -211,13 +234,15 @@ export function useTacticalBoard(
       })
       .catch(() => {
         if (!cancelled) {
+          clearPendingWeakness();
           setRecommendation(null);
         }
       });
     return () => {
       cancelled = true;
+      clearPendingWeakness();
     };
-  }, [predictor, query, statusRevision, telemetryOptIn]);
+  }, [predictor, query, statusRevision, telemetryOptIn, clearPendingWeakness]);
 
   const setPlayerPosition = useCallback(
     (xM: number, yM: number) => {
@@ -256,6 +281,71 @@ export function useTacticalBoard(
       incoming_landing_zone: discretizeZone(clamped.xM, clamped.yM),
     }));
   }, []);
+
+  const applyRadarUpdate = useCallback(
+    (update: AtomicBoardUpdate) => {
+      const clampedPlayer = clampToHalfCourt(
+        update.playerX,
+        update.playerY,
+        'near'
+      );
+      const hasExplicitShuttle =
+        typeof update.shuttleX === 'number' &&
+        Number.isFinite(update.shuttleX) &&
+        typeof update.shuttleY === 'number' &&
+        Number.isFinite(update.shuttleY);
+      const clampedShuttle = hasExplicitShuttle
+        ? clampToHalfCourt(update.shuttleX!, update.shuttleY!, 'near')
+        : null;
+      const hasOpponent =
+        typeof update.opponentX === 'number' &&
+        Number.isFinite(update.opponentX) &&
+        typeof update.opponentY === 'number' &&
+        Number.isFinite(update.opponentY);
+      const clampedOpponent = hasOpponent
+        ? clampToHalfCourt(update.opponentX!, update.opponentY!, 'far')
+        : null;
+
+      setQuery((prev) => {
+        const nextShuttleX = clampedShuttle
+          ? clampedShuttle.xM
+          : independentShuttle
+            ? (prev.incoming_landing_x_m ?? clampedPlayer.xM)
+            : clampedPlayer.xM;
+        const nextShuttleY = clampedShuttle
+          ? clampedShuttle.yM
+          : independentShuttle
+            ? (prev.incoming_landing_y_m ?? clampedPlayer.yM)
+            : clampedPlayer.yM;
+
+        const nextStrokeCode =
+          typeof update.incomingStrokeCode === 'number' &&
+          Number.isFinite(update.incomingStrokeCode)
+            ? Math.min(Math.max(Math.round(update.incomingStrokeCode), 0), 10)
+            : prev.incoming_core_type_code;
+
+        const nextBallRound =
+          typeof update.ballRound === 'number' &&
+          Number.isFinite(update.ballRound)
+            ? clampRound(update.ballRound)
+            : prev.ball_round;
+
+        return {
+          ...prev,
+          player_x_m: clampedPlayer.xM,
+          player_y_m: clampedPlayer.yM,
+          incoming_landing_x_m: nextShuttleX,
+          incoming_landing_y_m: nextShuttleY,
+          incoming_landing_zone: discretizeZone(nextShuttleX, nextShuttleY),
+          opponent_x_m: clampedOpponent ? clampedOpponent.xM : prev.opponent_x_m,
+          opponent_y_m: clampedOpponent ? clampedOpponent.yM : prev.opponent_y_m,
+          incoming_core_type_code: nextStrokeCode,
+          ball_round: nextBallRound,
+        };
+      });
+    },
+    [independentShuttle]
+  );
 
   const setIndependentShuttle = useCallback((enabled: boolean) => {
     setIndependentShuttleState(enabled);
@@ -332,8 +422,9 @@ export function useTacticalBoard(
   }, []);
 
   const resetProfile = useCallback(() => {
+    clearPendingWeakness();
     setWeaknessProfile(resetWeaknessProfile());
-  }, []);
+  }, [clearPendingWeakness]);
 
   const resetSettings = useCallback(() => {
     setLanguage('en');
@@ -439,6 +530,7 @@ export function useTacticalBoard(
     setPlayerPosition,
     setOpponentPosition,
     setShuttlePosition,
+    applyRadarUpdate,
     setIndependentShuttle,
     selectStroke,
     setActingScore,
