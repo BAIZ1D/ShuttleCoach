@@ -1,6 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useLivePerception, type LiveRadarUpdate } from './useLivePerception';
+import {
+  shouldEmitDrillPose,
+  useLivePerception,
+  type LiveRadarUpdate,
+} from './useLivePerception';
 
 describe('useLivePerception', () => {
   const originalMediaDevices = navigator.mediaDevices;
@@ -101,6 +105,12 @@ describe('useLivePerception', () => {
     expect(lastCall).toBeDefined();
     expect(lastCall!.playerX).toBeGreaterThanOrEqual(0);
     expect(lastCall!.playerY).toBeGreaterThanOrEqual(0);
+    expect(lastCall!.shuttleX).toBeTypeOf('number');
+    expect(lastCall!.shuttleY).toBeTypeOf('number');
+    expect(
+      lastCall!.shuttleX !== lastCall!.playerX ||
+        lastCall!.shuttleY !== lastCall!.playerY
+    ).toBe(true);
     expect(lastCall!.incomingStrokeCode).toBe(2);
 
     unmount();
@@ -128,5 +138,27 @@ describe('useLivePerception', () => {
         incomingStrokeCode: 4,
       })
     );
+  });
+
+  it('shouldEmitDrillPose allows initial pose and throttles subsequent ticks by >= 150ms AND >= 0.12m displacement', () => {
+    const origin = { xM: 2.5, yM: 3.3 };
+
+    // Initial pose (lastPos === null) always emits immediately
+    expect(shouldEmitDrillPose(1000, 0, origin, null)).toBe(true);
+
+    // Too soon (100ms < 150ms) even with large movement (0.5m) -> throttled
+    expect(
+      shouldEmitDrillPose(1100, 1000, { xM: 3.0, yM: 3.3 }, origin)
+    ).toBe(false);
+
+    // Enough time (200ms >= 150ms) but displacement too small (0.05m < 0.12m) -> throttled
+    expect(
+      shouldEmitDrillPose(1200, 1000, { xM: 2.55, yM: 3.3 }, origin)
+    ).toBe(false);
+
+    // Both thresholds met (150ms elapsed and 0.15m moved) -> emits
+    expect(
+      shouldEmitDrillPose(1150, 1000, { xM: 2.65, yM: 3.3 }, origin)
+    ).toBe(true);
   });
 });

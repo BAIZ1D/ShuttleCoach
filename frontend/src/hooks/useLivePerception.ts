@@ -29,9 +29,12 @@ export type CameraStatus =
 export interface LiveRadarUpdate {
   playerX: number;
   playerY: number;
+  shuttleX?: number;
+  shuttleY?: number;
   opponentX?: number;
   opponentY?: number;
   incomingStrokeCode?: number;
+  ballRound?: number;
 }
 
 export interface UseLivePerceptionOptions {
@@ -43,6 +46,25 @@ export interface UseLivePerceptionOptions {
 const OFFSCREEN_WIDTH = 320;
 const OFFSCREEN_HEIGHT = 180;
 const DEMO_TICK_MS = 120;
+const DRILL_EMIT_MIN_INTERVAL_MS = 150;
+const DRILL_EMIT_MIN_DISTANCE_M = 0.12;
+
+export function shouldEmitDrillPose(
+  nowMs: number,
+  lastEmitMs: number,
+  nextPos: { xM: number; yM: number },
+  lastPos: { xM: number; yM: number } | null
+): boolean {
+  if (lastPos === null) {
+    return true;
+  }
+  const elapsed = nowMs - lastEmitMs;
+  const dist = Math.hypot(nextPos.xM - lastPos.xM, nextPos.yM - lastPos.yM);
+  return (
+    elapsed >= DRILL_EMIT_MIN_INTERVAL_MS &&
+    dist >= DRILL_EMIT_MIN_DISTANCE_M
+  );
+}
 
 interface SyntheticDemoFrame {
   u: number;
@@ -148,9 +170,13 @@ export function useLivePerception({
     xM: T_POINTS.OPPONENT_T_X_M,
     yM: T_POINTS.OPPONENT_T_Y_M,
   });
+  const lastDrillEmitMsRef = useRef<number>(0);
+  const lastDrillEmitPosRef = useRef<{ xM: number; yM: number } | null>(null);
 
   const cleanupResources = useCallback(() => {
     sessionTokenRef.current += 1;
+    lastDrillEmitMsRef.current = 0;
+    lastDrillEmitPosRef.current = null;
 
     if (rafIdRef.current !== null && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(rafIdRef.current);
@@ -191,18 +217,20 @@ export function useLivePerception({
   const emitClassifiedHit = useCallback(
     (
       token: number,
-      pX: number,
-      pY: number,
-      oX: number,
-      oY: number,
+      playerX: number,
+      playerY: number,
+      shuttleX: number,
+      shuttleY: number,
+      opponentX: number,
+      opponentY: number,
       hitHeight: 1 | 2
     ) => {
       const features = buildKinematicFeatures({
-        player_x_m: oX,
-        player_y_m: oY,
-        landing_x_m: pX,
-        landing_y_m: pY,
-        opponent_y_m: pY,
+        player_x_m: opponentX,
+        player_y_m: opponentY,
+        landing_x_m: shuttleX,
+        landing_y_m: shuttleY,
+        opponent_y_m: playerY,
         hit_height: hitHeight,
       });
 
@@ -213,13 +241,15 @@ export function useLivePerception({
           const stroke = resolveStrokeOption(res.predictedClass);
           setHitCount((c) => c + 1);
           setLastDetectedStroke(stroke);
-          setPlayerPos({ xM: pX, yM: pY });
-          setOpponentPos({ xM: oX, yM: oY });
+          setPlayerPos({ xM: playerX, yM: playerY });
+          setOpponentPos({ xM: opponentX, yM: opponentY });
           onRadarUpdateRef.current({
-            playerX: pX,
-            playerY: pY,
-            opponentX: oX,
-            opponentY: oY,
+            playerX,
+            playerY,
+            shuttleX,
+            shuttleY,
+            opponentX,
+            opponentY,
             incomingStrokeCode: stroke.code,
           });
         })
@@ -232,6 +262,8 @@ export function useLivePerception({
 
   const setMode = useCallback((nextMode: PerceptionMode) => {
     modeRef.current = nextMode;
+    lastDrillEmitMsRef.current = 0;
+    lastDrillEmitPosRef.current = null;
     setModeState(nextMode);
     if (poseTrackerRef.current?.isInitialized()) {
       void poseTrackerRef.current.setMode(nextMode).catch(() => {
@@ -305,10 +337,18 @@ export function useLivePerception({
 
       const hitEvent = hitDetectorRef.current.evaluate(state, demoTimeMs);
       if (hitEvent) {
+        const demoShuttleX = Number(
+          ((frame.u / OFFSCREEN_WIDTH) * 5.18).toFixed(3)
+        );
+        const demoShuttleY = Number(
+          ((frame.v / OFFSCREEN_HEIGHT) * 6.6).toFixed(3)
+        );
         emitClassifiedHit(
           token,
-          frame.playerX,
-          frame.playerY,
+          playerPosRef.current.xM,
+          playerPosRef.current.yM,
+          demoShuttleX,
+          demoShuttleY,
           frame.opponentX,
           frame.opponentY,
           frame.hitHeight
@@ -517,6 +557,8 @@ export function useLivePerception({
                   }
                   emitClassifiedHit(
                     token,
+                    playerPosRef.current.xM,
+                    playerPosRef.current.yM,
                     landingX,
                     landingY,
                     opponentPosRef.current.xM,
@@ -527,11 +569,25 @@ export function useLivePerception({
               }
             }
           } else if (modeRef.current === 'drill' && nearPlayer) {
-            onRadarUpdateRef.current({
-              playerX: nearPlayer.xM,
-              playerY: nearPlayer.yM,
-              incomingStrokeCode: drillFeedStrokeRef.current,
-            });
+            if (
+              shouldEmitDrillPose(
+                nowMs,
+                lastDrillEmitMsRef.current,
+                nearPlayer,
+                lastDrillEmitPosRef.current
+              )
+            ) {
+              lastDrillEmitMsRef.current = nowMs;
+              lastDrillEmitPosRef.current = {
+                xM: nearPlayer.xM,
+                yM: nearPlayer.yM,
+              };
+              onRadarUpdateRef.current({
+                playerX: nearPlayer.xM,
+                playerY: nearPlayer.yM,
+                incomingStrokeCode: drillFeedStrokeRef.current,
+              });
+            }
           }
         }
 
