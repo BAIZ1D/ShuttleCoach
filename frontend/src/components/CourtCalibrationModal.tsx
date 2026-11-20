@@ -157,16 +157,16 @@ export function CourtCalibrationModal({
       role="dialog"
       aria-modal="true"
       aria-label="Court Calibration"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-3 sm:p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl overflow-y-auto max-h-[92dvh] rounded-2xl border border-slate-800 bg-slate-900 p-5 text-slate-100 shadow-2xl space-y-4"
+        className="w-full max-w-2xl overflow-y-auto max-h-[92dvh] rounded-2xl border border-slate-800 bg-slate-900 p-3 sm:p-5 text-slate-100 shadow-2xl space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-white">
+            <h2 className="text-base font-semibold text-white">
               4-Point Court Calibration (v2)
             </h2>
             <p className="text-xs text-slate-400">
@@ -334,21 +334,24 @@ export function CourtCalibrationModal({
         {evaluation.error && (
           <div
             role="alert"
-            className="rounded-xl border border-red-500/50 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-300"
+            className="rounded-xl border border-red-500/50 bg-red-500/10 px-3 py-2 text-xs font-normal text-red-300"
           >
             {evaluation.error}
           </div>
         )}
 
         {savedNotice && (
-          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300">
+          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-normal text-emerald-300">
             {savedNotice}
           </div>
         )}
 
         {/* Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex items-center gap-2">
+          <div
+            data-testid="calibration-footer-actions"
+            className="flex flex-wrap items-center gap-2 w-full sm:w-auto"
+          >
             <button
               type="button"
               onClick={handleUndo}
@@ -381,7 +384,7 @@ export function CourtCalibrationModal({
             type="button"
             disabled={!evaluation.solved}
             onClick={handleSave}
-            className="min-h-[48px] rounded-xl bg-[#FACC15] px-5 text-sm font-semibold text-slate-950 hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-full sm:w-auto min-h-[48px] rounded-xl bg-[#FACC15] px-5 text-sm font-semibold text-slate-950 hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Save Calibration
           </button>

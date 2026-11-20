@@ -33,7 +33,18 @@ describe('CourtCalibrationModal', () => {
       />
     );
 
-    expect(screen.getByRole('dialog', { name: /Court Calibration/i })).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: /Court Calibration/i });
+    expect(dialog).toBeInTheDocument();
+    expect(dialog.className).toContain('z-50');
+    expect(dialog.className).not.toContain('z-[60]');
+
+    const footerActions = screen.getByTestId('calibration-footer-actions');
+    expect(footerActions.className).toContain('flex-wrap');
+
+    const saveBtn = screen.getByRole('button', { name: /Save Calibration/i });
+    expect(saveBtn.className).toContain('w-full');
+    expect(saveBtn.className).toContain('sm:w-auto');
+
     expect(screen.getByTestId('next-corner-prompt')).toHaveTextContent(/1\. Far-Left/i);
 
     const canvas = screen.getByTestId('calibration-canvas');

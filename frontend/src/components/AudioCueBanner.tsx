@@ -18,12 +18,12 @@ export function AudioCueBanner({ cue }: AudioCueBannerProps) {
       role="status"
       aria-live="polite"
       data-testid="audio-cue-banner"
-      className="pointer-events-none fixed top-16 left-1/2 z-40 -translate-x-1/2 flex items-center gap-2 rounded-full border-2 border-[#FACC15] bg-slate-950/95 px-4 py-2 text-sm font-bold text-[#FACC15] shadow-2xl backdrop-blur"
+      className="pointer-events-none fixed top-safe-toast left-1/2 z-[70] -translate-x-1/2 flex max-w-safe-toast items-center gap-2 rounded-2xl border-2 border-[#FACC15] bg-slate-950/95 px-4 py-2 text-sm font-normal text-[#FACC15] shadow-2xl backdrop-blur"
     >
-      <span className="rounded-full bg-[#FACC15]/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#FACC15]">
+      <span className="shrink-0 rounded-full bg-[#FACC15]/20 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-[#FACC15]">
         {cue.usedFallback ? 'Visual Cue' : 'Voice Cue'}
       </span>
-      <span className="whitespace-nowrap">{cue.text}</span>
+      <span className="min-w-0 line-clamp-2 font-semibold">{cue.text}</span>
     </div>
   );
 }
