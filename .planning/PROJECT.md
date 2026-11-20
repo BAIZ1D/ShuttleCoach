@@ -49,13 +49,12 @@ Deliver instant, high-accuracy tactical shot and landing zone recommendations th
 - ✓ **Voice-Assisted Coaching Cues (TTS)**: Multilingual (`EN`/`ID`/`MS`/`TH`) Web Speech API callouts with iOS gesture unlock, 1.8s cooldown, and automatic visual/haptic offline fallback (`AUDIO-01`, `AUDIO-02`, `AUDIO-03`) — v2.0 (Phase 11)
 - ✓ **Server-Side Video Clip Analysis**: Disk-chunked FastAPI MP4/H.264 upload endpoints, bounded-memory streaming CV worker, and lazy-loaded `VideoAnalysisModal` with offline sample timeline fallback (`CV-01`, `CV-02`, `CV-03`) — v2.0 (Phase 12)
 - ✓ **Personalized Drill Generator & v2.0 Verification**: Local-first 10-stroke x 9-zone weakness profiler, multi-week drill planner integrated with Drill Mode and audio cues, and automated v2.0 verification (`DRILL-01`, `DRILL-02`, `EVAL2-01`) — v2.0 (Phase 13)
+- ✓ **Codebase Reliability Fixes & Zero-Clipping Mobile Shell**: Aligned drill stroke callouts with `policy_config.json`, wired atomic `applyRadarUpdate` with separate shuttle coordinates and 600ms debounced weakness profiling, eliminated `AUDIO-01` / staging-handshake / duplicate-trigger UI conflicts, and established a 4-row `h-[100dvh]` safe-area mobile shell with responsive modals/sheets/toasts (`FIX-01`–`FIX-04`, `LAY-01`–`LAY-03`) — v2.1 (Phase 14)
 
 ### Active
 
 <!-- Current scope. Building toward these. -->
 
-- [ ] Full-codebase audit and conflict/bug resolution (modal teardown bugs, state conflicts, mobile layout overflows)
-- [ ] Zero-clipping mobile-first responsive layout across 360px–428px+ screens with safe-area support
 - [ ] Authentic BWF Tournament Court visual redesign with clearly divided tactical zones and non-generic coaching chrome
 - [ ] Intuitive incoming-shot + numbered/percentage return-shot arrow visualization and plain-language UI copy (replacing cryptic acronyms)
 - [ ] Collapsible split / mini-player dock for Live Camera and Video Analysis that persists state and syncs live with the court
@@ -114,4 +113,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-20 after starting v2.1 milestone*
+*Last updated: 2026-11-20 after Phase 14 completion (Codebase Reliability Fixes & Zero-Clipping Mobile Shell)*
