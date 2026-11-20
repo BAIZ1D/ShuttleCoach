@@ -167,7 +167,7 @@ export function DrillPlanModal({
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300">
                         <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        AUDIO-01: &ldquo;{session.audioCallout}&rdquo;
+                        Voice Cue: &ldquo;{session.audioCallout}&rdquo;
                       </span>
 
                       <button

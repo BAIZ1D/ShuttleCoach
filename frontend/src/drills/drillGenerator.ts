@@ -59,10 +59,10 @@ const PROGRESSIVE_RECOVERY_CUES: ReadonlyArray<string> = [
 
 const AUDIO_CALLOUTS_BY_STROKE: Record<number, Record<Language, string>> = {
   0: {
-    en: 'Tight net shot',
-    id: 'Netting tipis',
-    ms: 'Jaring rapat',
-    th: 'หยอดหน้าเน็ต',
+    en: 'Explosive smash',
+    id: 'Smash cepat',
+    ms: 'Smes padu',
+    th: 'ตบหนัก',
   },
   1: {
     en: 'Sharp drop zone',
@@ -77,16 +77,16 @@ const AUDIO_CALLOUTS_BY_STROKE: Record<number, Record<Language, string>> = {
     th: 'โยนลึกหลัง',
   },
   3: {
-    en: 'Explosive smash',
-    id: 'Smash cepat',
-    ms: 'Smes padu',
-    th: 'ตบหนัก',
-  },
-  4: {
     en: 'Flat drive rally',
     id: 'Drive cepat datar',
     ms: 'Drive laju',
     th: 'ดาดเร็ว',
+  },
+  4: {
+    en: 'Tight net shot',
+    id: 'Netting tipis',
+    ms: 'Jaring rapat',
+    th: 'หยอดหน้าเน็ต',
   },
   5: {
     en: 'High defensive lift',

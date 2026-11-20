@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { CORE_CLASSES } from '../config/policyConfig';
+import type { Language } from '../types/tactical';
 import { generateDrillPlan } from './drillGenerator';
 import type { WeaknessProfile } from './weaknessProfiler';
 
@@ -94,5 +96,121 @@ describe('drillGenerator', () => {
     });
     expect(clampedHigh.totalWeeks).toBe(4);
     expect(clampedHigh.weeks).toHaveLength(4);
+  });
+
+  it('aligns every stroke code 0..9 in CORE_CLASSES with canonical callouts across en, id, ms, and th', () => {
+    const expectedByStroke: Record<number, { label: string; callouts: Record<Language, string> }> = {
+      0: {
+        label: 'smash',
+        callouts: {
+          en: 'Explosive smash',
+          id: 'Smash cepat',
+          ms: 'Smes padu',
+          th: 'ตบหนัก',
+        },
+      },
+      1: {
+        label: 'drop',
+        callouts: {
+          en: 'Sharp drop zone',
+          id: 'Drop tajam',
+          ms: 'Drop tajam',
+          th: 'ตบหยอดคม',
+        },
+      },
+      2: {
+        label: 'clear',
+        callouts: {
+          en: 'Deep rear clear',
+          id: 'Lob dalam belakang',
+          ms: 'Clear dalam belakang',
+          th: 'โยนลึกหลัง',
+        },
+      },
+      3: {
+        label: 'drive',
+        callouts: {
+          en: 'Flat drive rally',
+          id: 'Drive cepat datar',
+          ms: 'Drive laju',
+          th: 'ดาดเร็ว',
+        },
+      },
+      4: {
+        label: 'net shot',
+        callouts: {
+          en: 'Tight net shot',
+          id: 'Netting tipis',
+          ms: 'Jaring rapat',
+          th: 'หยอดหน้าเน็ต',
+        },
+      },
+      5: {
+        label: 'lob',
+        callouts: {
+          en: 'High defensive lift',
+          id: 'Angkat bola tinggi',
+          ms: 'Angkat tinggi',
+          th: 'งัดโด่งลึก',
+        },
+      },
+      6: {
+        label: 'push/rush',
+        callouts: {
+          en: 'Fast net push',
+          id: 'Dorong net cepat',
+          ms: 'Tolak jaring laju',
+          th: 'ดันหน้าเน็ต',
+        },
+      },
+      7: {
+        label: 'defensive shot',
+        callouts: {
+          en: 'Block to net',
+          id: 'Blok ke net',
+          ms: 'Sekat ke jaring',
+          th: 'รับบล็อกเน็ต',
+        },
+      },
+      8: {
+        label: 'short service',
+        callouts: {
+          en: 'Low short serve',
+          id: 'Servis pendek rendah',
+          ms: 'Servis pendek rendah',
+          th: 'เสิร์ฟสั้นต่ำ',
+        },
+      },
+      9: {
+        label: 'long service',
+        callouts: {
+          en: 'Deep flick serve',
+          id: 'Servis flick dalam',
+          ms: 'Servis flick jauh',
+          th: 'เสิร์ฟฟลิกลึก',
+        },
+      },
+    };
+
+    const languages: Language[] = ['en', 'id', 'ms', 'th'];
+
+    for (let code = 0; code <= 9; code += 1) {
+      expect(CORE_CLASSES[String(code)]).toBe(expectedByStroke[code].label);
+
+      const singleStrokeProfile: WeaknessProfile = {
+        version: 2,
+        totalLogged: 5,
+        counts: { [`${code}:5`]: 5 },
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      };
+
+      for (const language of languages) {
+        const plan = generateDrillPlan(singleStrokeProfile, { weeks: 2, language });
+        const topSession = plan.weeks[0].sessions[0];
+        expect(topSession.targetStrokeCode).toBe(code);
+        expect(topSession.targetStrokeLabel).toBe(expectedByStroke[code].label);
+        expect(topSession.audioCallout).toBe(expectedByStroke[code].callouts[language]);
+      }
+    }
   });
 });

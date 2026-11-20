@@ -95,7 +95,10 @@ describe('DrillPlanModal', () => {
       name: /start in drill mode/i,
     });
     expect(startButtons.length).toBeGreaterThan(0);
+    expect(screen.queryByText(/AUDIO-01/i)).toBeNull();
+    expect(screen.getAllByText(/Voice Cue:/i).length).toBeGreaterThan(0);
+
     fireEvent.click(startButtons[0]);
-    expect(onStartDrillMode).toHaveBeenCalledWith(3, 'Explosive smash');
+    expect(onStartDrillMode).toHaveBeenCalledWith(3, 'Flat drive rally');
   });
 });
