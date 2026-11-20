@@ -16,8 +16,8 @@ describe('RadialStrokeWheel', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('renders all 10 core BWF strokes (0..9) plus Serve Start (10) when open', () => {
-    render(
+  it('renders a responsive 2-column bottom sheet with all 10 core strokes (0..9) plus full-width Serve Start (10)', () => {
+    const { container } = render(
       <RadialStrokeWheel
         isOpen={true}
         selectedCode={2}
@@ -30,6 +30,17 @@ describe('RadialStrokeWheel', () => {
       name: /select incoming stroke/i,
     });
     expect(dialog).toBeInTheDocument();
+    expect(dialog.className).toContain('items-end');
+
+    const sheetPanel = screen.getByTestId('stroke-sheet-panel');
+    expect(sheetPanel.className).toContain('max-h-[85dvh]');
+    expect(sheetPanel.className).toContain('overflow-y-auto');
+
+    // No hardcoded 328px radial container
+    expect(container.innerHTML).not.toContain('328px');
+
+    const grid = screen.getByTestId('stroke-grid');
+    expect(grid.className).toContain('grid-cols-2');
 
     expect(STROKE_OPTIONS).toHaveLength(11);
     for (const option of STROKE_OPTIONS) {
@@ -38,6 +49,15 @@ describe('RadialStrokeWheel', () => {
       expect(btn.className).toContain('min-w-[48px]');
       expect(btn.className).toContain('min-h-[48px]');
     }
+
+    const serveStartBtn = screen.getByTestId('stroke-option-10');
+    expect(serveStartBtn.className).toContain('w-full');
+
+    const closeBtn = screen.getByRole('button', {
+      name: /close stroke selector/i,
+    });
+    expect(closeBtn.className).toContain('min-w-[48px]');
+    expect(closeBtn.className).toContain('min-h-[48px]');
   });
 
   it('dispatches onSelect(code) and closes when a stroke button is clicked', () => {
