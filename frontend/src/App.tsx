@@ -80,16 +80,25 @@ export default function App() {
         onOpenSettings={() => board.setIsSettingsOpen(true)}
       />
 
+      {/* Row 2: Reserved empty anchor for Phase 17 PersistentMediaDockHost */}
+      <div
+        data-testid="media-dock-slot"
+        className="shrink-0 z-10 w-full empty:hidden"
+      />
+
       <AudioCueBanner cue={board.activeAudioCue} />
 
-      <div className="flex-1 min-h-0 w-full pb-16 flex items-center justify-center">
+      {/* Row 3: Auto-sizing Court Stage (Primary Focal Point) */}
+      <div
+        data-testid="court-stage"
+        className="relative z-10 flex-1 min-h-0 w-full px-2 flex items-center justify-center"
+      >
         <CourtCanvas
           svgRef={svgRef}
           theme={board.theme}
           query={board.query}
           independentShuttle={board.independentShuttle}
           pointerHandlers={pointerHandlers}
-          onOpenStrokeWheel={() => board.setIsWheelOpen(true)}
         >
           <CourtOverlay
             recommendation={board.recommendation}
@@ -103,25 +112,30 @@ export default function App() {
         </CourtCanvas>
       </div>
 
-      {/* Floating Change Shot / Reset Rally compact action cluster above 64px peek bar */}
-      <div className="pointer-events-none fixed bottom-20 right-3 z-20 flex items-center gap-2">
+      {/* Row 4 Action Strip: Single surviving Change Shot & Reset Rally controls */}
+      <div
+        data-testid="court-action-strip"
+        className="shrink-0 z-20 flex w-full items-center justify-between gap-2 px-3 pb-2"
+      >
         <button
           type="button"
           onClick={() => board.setIsWheelOpen(true)}
-          className="pointer-events-auto flex min-h-[48px] min-w-[48px] items-center gap-2 rounded-full border border-[#FACC15]/60 bg-slate-900/95 px-3.5 py-2 text-xs font-semibold text-[#FACC15] shadow-lg backdrop-blur transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+          className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2 rounded-full border border-[#FACC15]/60 bg-slate-900/95 px-3.5 py-2 text-xs font-semibold text-[#FACC15] shadow-lg backdrop-blur transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
         >
-          <Crosshair className="h-4 w-4" aria-hidden="true" />
-          <span className="capitalize">Change Shot ({activeStrokeLabel})</span>
+          <Crosshair className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate capitalize">
+            Change Shot · {activeStrokeLabel}
+          </span>
         </button>
 
         <button
           type="button"
           onClick={board.resetRally}
           aria-label="Reset Rally"
-          className="pointer-events-auto flex min-h-[48px] min-w-[48px] items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900/95 px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-lg backdrop-blur transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+          className="flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-700 bg-slate-900/95 px-3 py-2 text-xs font-semibold text-slate-100 shadow-lg backdrop-blur transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
         >
-          <RotateCcw className="h-4 w-4" aria-hidden="true" />
-          <span>Reset Rally</span>
+          <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="hidden sm:inline">Reset Rally</span>
         </button>
       </div>
 
@@ -223,17 +237,7 @@ export default function App() {
               setIsCalibrationOpen(true);
             }}
             onRadarUpdate={(update) => {
-              board.setPlayerPosition(update.playerX, update.playerY);
-              board.setShuttlePosition(update.playerX, update.playerY);
-              if (
-                update.opponentX !== undefined &&
-                update.opponentY !== undefined
-              ) {
-                board.setOpponentPosition(update.opponentX, update.opponentY);
-              }
-              if (update.incomingStrokeCode !== undefined) {
-                board.selectStroke(update.incomingStrokeCode);
-              }
+              board.applyRadarUpdate(update);
             }}
           />
         </Suspense>
@@ -245,14 +249,16 @@ export default function App() {
             isOpen={isVideoAnalysisOpen}
             onClose={() => setIsVideoAnalysisOpen(false)}
             onLoadTimelineEvent={(event) => {
-              board.setBallRound(event.ball_round);
-              board.selectStroke(event.incoming_core_type_code);
-              board.setPlayerPosition(event.player_x_m, event.player_y_m);
-              board.setOpponentPosition(event.opponent_x_m, event.opponent_y_m);
-              board.setShuttlePosition(
-                event.incoming_landing_x_m,
-                event.incoming_landing_y_m
-              );
+              board.applyRadarUpdate({
+                playerX: event.player_x_m,
+                playerY: event.player_y_m,
+                shuttleX: event.incoming_landing_x_m,
+                shuttleY: event.incoming_landing_y_m,
+                opponentX: event.opponent_x_m,
+                opponentY: event.opponent_y_m,
+                incomingStrokeCode: event.incoming_core_type_code,
+                ballRound: event.ball_round,
+              });
             }}
           />
         </Suspense>

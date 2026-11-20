@@ -9,7 +9,6 @@ export interface CourtCanvasProps {
   query?: TacticalQuery;
   independentShuttle?: boolean;
   pointerHandlers?: CourtPointerHandlers;
-  onOpenStrokeWheel?: () => void;
   children?: ReactNode;
   svgRef?: Ref<SVGSVGElement>;
   className?: string;
