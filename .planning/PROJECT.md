@@ -14,6 +14,18 @@ ShuttleCoach SEA is an accessible, mobile-first Progressive Web App (PWA) and li
 - **PWA Frontend & Offline:** Vite 6 + React 19 + TypeScript + Tailwind CSS 3.4 PWA (`99,171 B` gzipped main shell) with Workbox offline precaching, `onnxruntime-web` Web Worker inference, and offline 10-stroke x 9-zone personalized drill planner.
 - **Backend & Video Analysis:** FastAPI Tier-2 service with model manifest registry, zero-PII telemetry ring buffer, disk-chunked MP4/H.264 upload endpoints (`PUT .../chunks/{idx}`, `POST .../finalize`, `GET .../sessions/{id}`), and bounded-memory streaming CV worker.
 
+## Current Milestone: v2.1 Mobile UX Overhaul, Visual Redesign & Reliability
+
+**Goal:** Audit and resolve all existing UI/state conflicts, eliminate mobile screen clipping, redesign ShuttleCoach SEA with an authentic BWF Tournament Court aesthetic and plain-language visual coaching (incoming + numbered/percentage return arrows), decouple Live Camera and Video Analysis into a persistent collapsible dock, and establish automated + real-device validation.
+
+**Target features:**
+- **In-Depth Codebase Audit & Conflict Resolution** — Systematic audit and resolution of layout overflows, modal teardown/state conflicts, and mobile interaction bugs across the frontend and perception/video pipelines.
+- **Zero-Clipping Mobile Responsive Architecture** — Strict phone-viewport layout guarantees (360px–428px+, safe-area insets, zero horizontal/vertical clipping or control overlap).
+- **Authentic BWF Tournament Court & Visual Redesign** — Rich green/teal tournament mat, crisp regulation lines, clearly divided & labeled tactical court zones, and clean slate/warm-neutral coaching chrome replacing generic AI styling.
+- **Intuitive Shot Visualization & Plain-Language UX** — Distinct incoming shot arrow, numbered (`#1`, `#2`, `#3`) predicted return arrows with landing targets and win/confidence percentages, and human-friendly labels replacing cryptic acronyms across `EN`/`ID`/`MS`/`TH`.
+- **Collapsible Split / Mini-Player Dock for Live Camera & Video** — Persistent dockable top strip/PIP so Live Camera and Video Analysis keep running and updating the tactical court live without blocking the board or breaking when minimized.
+- **Automated & Real-Device Validation Suite** — Multi-viewport mobile clipping/overflow checks (Playwright), E2E dock-to-court state tests, and a real-phone validation protocol.
+
 ## Core Value
 
 Deliver instant, high-accuracy tactical shot and landing zone recommendations that maximize point-winning probability directly on grassroots smartphones, functioning completely offline without expensive coaching staff or cloud computing overhead.
@@ -42,7 +54,12 @@ Deliver instant, high-accuracy tactical shot and landing zone recommendations th
 
 <!-- Current scope. Building toward these. -->
 
-(No active milestone — awaiting next milestone via `/gsd-new-milestone`. Future candidate: `DOUBLES-01` doubles tactical modeling.)
+- [ ] Full-codebase audit and conflict/bug resolution (modal teardown bugs, state conflicts, mobile layout overflows)
+- [ ] Zero-clipping mobile-first responsive layout across 360px–428px+ screens with safe-area support
+- [ ] Authentic BWF Tournament Court visual redesign with clearly divided tactical zones and non-generic coaching chrome
+- [ ] Intuitive incoming-shot + numbered/percentage return-shot arrow visualization and plain-language UI copy (replacing cryptic acronyms)
+- [ ] Collapsible split / mini-player dock for Live Camera and Video Analysis that persists state and syncs live with the court
+- [ ] Automated multi-viewport mobile clipping/E2E validation suite and real-device testing guide
 
 ### Out of Scope
 
@@ -97,4 +114,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-17 after v2.0 milestone*
+*Last updated: 2026-11-20 after starting v2.1 milestone*

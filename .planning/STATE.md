@@ -1,16 +1,16 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.0
-milestone_name: Perception, Audio & Drills
-status: Awaiting next milestone
-last_updated: "2026-11-17T06:28:38.163Z"
-last_activity: 2026-11-17 — Milestone v2.0 completed and archived
+milestone: v2.1
+milestone_name: Mobile UX Overhaul, Visual Redesign & Reliability
+status: planning
+last_updated: "2026-11-20T00:16:56.646Z"
+last_activity: 2026-11-20
 progress:
-  total_phases: 13
-  completed_phases: 12
-  total_plans: 29
-  completed_plans: 28
-  percent: 92
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -24,10 +24,10 @@ See: `.planning/PROJECT.md` (updated 2026-11-17)
 
 ## Current Position
 
-Phase: Milestone v2.0 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-11-17 — Milestone v2.0 completed and archived
+Status: Defining requirements
+Last activity: 2026-11-20 — Milestone v2.1 started
 
 ## Performance Metrics
 
