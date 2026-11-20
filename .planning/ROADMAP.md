@@ -37,7 +37,7 @@
 
 **Milestone Goal:** Audit and resolve all existing UI/state conflicts, eliminate mobile screen clipping across 360px–428px+ devices, redesign ShuttleCoach SEA with an authentic BWF Tournament Court aesthetic and plain-language visual coaching (incoming + numbered/percentage return arrows), decouple Live Camera and Video Analysis into a persistent collapsible dock, and establish automated multi-viewport + real-device validation.
 
-- [ ] **Phase 14: Codebase Reliability Fixes & Zero-Clipping Mobile Shell** — Resolve stroke-mapping, coordinate-sync, and 60Hz storage bugs; replace competing fixed overlays with a safe-area-aware 4-row `100dvh` mobile shell free of clipping and mobile browser traps.
+- [x] **Phase 14: Codebase Reliability Fixes & Zero-Clipping Mobile Shell** — Resolve stroke-mapping, coordinate-sync, and 60Hz storage bugs; replace competing fixed overlays with a safe-area-aware 4-row `100dvh` mobile shell free of clipping and mobile browser traps. (completed 2026-11-20)
 - [ ] **Phase 15: Authentic BWF Tournament Court & Visual Redesign** — Redesign the tactical SVG court to an authentic BWF emerald/teal tournament mat with crisp regulation lines, realistic net band, high-contrast coaching chrome, and 9 clearly labeled tactical zones.
 - [ ] **Phase 16: Intuitive Shot Visualization & Plain-Language Localized UX** — Add a distinct incoming shot arrow, numbered (`#1`/`#2`/`#3`) return arrows with tappable win-percentage pill badges, and a zero-dependency 4-language plain-language dictionary replacing all technical jargon.
 - [ ] **Phase 17: Persistent Collapsible Split / Mini-Player Media Dock** — Lift Live Camera and Video Analysis into a lazy-mounted collapsible dock that preserves active camera streams, calibration, and video timelines while updating the tactical court live.
@@ -113,7 +113,7 @@
 | 11. Voice-Assisted Coaching Cues (TTS) | v2.0 | 1/1 | Complete | 2026-11-17 |
 | 12. Server-Side Video Clip Analysis | v2.0 | 2/2 | Complete | 2026-11-17 |
 | 13. Personalized Drill Generator & v2.0 Verification | v2.0 | 2/2 | Complete | 2026-11-17 |
-| 14. Codebase Reliability Fixes & Zero-Clipping Mobile Shell | v2.1 | 2/3 | In Progress|  |
+| 14. Codebase Reliability Fixes & Zero-Clipping Mobile Shell | v2.1 | 3/3 | Complete   | 2026-11-20 |
 | 15. Authentic BWF Tournament Court & Visual Redesign | v2.1 | 0/TBD | Not started | - |
 | 16. Intuitive Shot Visualization & Plain-Language Localized UX | v2.1 | 0/TBD | Not started | - |
 | 17. Persistent Collapsible Split / Mini-Player Media Dock | v2.1 | 0/TBD | Not started | - |
