@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Mobile UX Overhaul, Visual Redesign & Reliability
-status: roadmap_ready
-last_updated: "2026-11-20T00:26:00.000Z"
-last_activity: 2026-11-20
+status: planning
+last_updated: "2026-11-20T01:06:47.872Z"
+last_activity: 2026-11-20 — Milestone v2.1 roadmap created (Phases 14–18)
 progress:
   total_phases: 5
   completed_phases: 0
