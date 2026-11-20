@@ -1,6 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import * as tier2Client from '../api/tier2Client';
 import { SettingsDrawer } from './SettingsDrawer';
 
 function makeProps(overrides = {}) {
@@ -154,26 +153,9 @@ describe('SettingsDrawer', () => {
     expect(onResetSettings).toHaveBeenCalledTimes(1);
   });
 
-  it('defaults telemetry opt-in to OFF, toggles it, and handles v2 video staging handshake', async () => {
+  it('defaults telemetry opt-in to OFF, toggles it, stacks score steppers on narrow screens, uses 16px select, and omits Test v2 Staging Handshake', () => {
     const onSetTelemetryOptIn = vi.fn();
     const onOpenVideoAnalysis = vi.fn();
-    const stagingSpy = vi
-      .spyOn(tier2Client, 'requestVideoUploadSession')
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        session_id: '11111111-1111-4111-8111-111111111111',
-        status: 'staged_v2_preview',
-        max_size_bytes: 52_428_800,
-        chunk_count: 12,
-        supported_codecs: ['H.264/MP4'],
-        pipeline_roadmap: [
-          {
-            stage: '1_shuttle_tracking',
-            component: 'TrackNet',
-            description: 'Shuttle tracking',
-          },
-        ],
-      });
 
     render(
       <SettingsDrawer
@@ -183,6 +165,14 @@ describe('SettingsDrawer', () => {
         })}
       />
     );
+
+    const scoreGrid = screen.getByTestId('score-steppers-grid');
+    expect(scoreGrid.className).toContain('grid-cols-1');
+    expect(scoreGrid.className).toContain('sm:grid-cols-2');
+
+    const incomingSelect = screen.getByLabelText('Incoming Stroke');
+    expect(incomingSelect.className).toContain('text-base');
+    expect(incomingSelect.className).not.toContain('text-sm');
 
     const telemetryBtn = screen.getByRole('button', {
       name: /telemetry sharing: off/i,
@@ -201,25 +191,7 @@ describe('SettingsDrawer', () => {
     );
     expect(onOpenVideoAnalysis).toHaveBeenCalledTimes(1);
 
-    const handshakeBtn = screen.getByRole('button', {
-      name: /test v2 staging handshake/i,
-    });
-    fireEvent.click(handshakeBtn);
-
-    await waitFor(() => {
-      expect(screen.getByTestId('video-staging-notice')).toHaveTextContent(
-        /offline or tier-2 api unconfigured/i
-      );
-    });
-
-    fireEvent.click(handshakeBtn);
-    await waitFor(() => {
-      expect(screen.getByTestId('video-staging-result')).toHaveTextContent(
-        '11111111-1111-4111-8111-111111111111'
-      );
-    });
-    expect(stagingSpy).toHaveBeenCalledTimes(2);
-    stagingSpy.mockRestore();
+    expect(screen.queryByText(/Test v2 Staging Handshake/i)).toBeNull();
   });
 
   it('displays voice coaching toggle (default OFF), Test Voice button, and Voice Unavailable status pill', () => {

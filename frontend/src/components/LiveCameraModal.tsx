@@ -232,7 +232,7 @@ export function LiveCameraModal({
               aria-label="Drill Feed Stroke"
               value={drillFeedStroke}
               onChange={(e) => setDrillFeedStroke(Number(e.target.value))}
-              className="w-full min-h-[48px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm capitalize text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+              className="w-full min-h-[48px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-base capitalize text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
             >
               {STROKE_OPTIONS.map((opt) => (
                 <option key={opt.code} value={opt.code}>

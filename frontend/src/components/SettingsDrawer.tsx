@@ -1,9 +1,5 @@
 import { useState } from 'react';
 import { Minus, Plus, RefreshCw, RotateCcw, Volume2, X } from 'lucide-react';
-import {
-  requestVideoUploadSession,
-  type VideoUploadSessionResponse,
-} from '../api/tier2Client';
 import type { VoiceStatus } from '../audio/voiceCoach';
 import { STROKE_OPTIONS } from '../config/policyConfig';
 import {
@@ -99,34 +95,10 @@ export function SettingsDrawer({
   onResetSettings,
 }: SettingsDrawerProps) {
   const [confirmResetSettings, setConfirmResetSettings] = useState(false);
-  const [videoStagingBusy, setVideoStagingBusy] = useState(false);
-  const [videoSession, setVideoSession] =
-    useState<VideoUploadSessionResponse | null>(null);
-  const [videoNotice, setVideoNotice] = useState<string | null>(null);
 
   if (!isOpen) {
     return null;
   }
-
-  const handleTestVideoStaging = async () => {
-    setVideoStagingBusy(true);
-    setVideoNotice(null);
-    const result = await requestVideoUploadSession({
-      filename: 'rally-sample.mp4',
-      content_type: 'video/mp4',
-      file_size_bytes: 12_582_912,
-      chunk_size_bytes: 1_048_576,
-    });
-    setVideoStagingBusy(false);
-    if (result) {
-      setVideoSession(result);
-    } else {
-      setVideoSession(null);
-      setVideoNotice(
-        'Offline or Tier-2 API unconfigured — core coaching remains 100% available.'
-      );
-    }
-  };
 
   const statusMeta = OFFLINE_STATUS_META[offlineState];
   const hasLatency = latencyMs !== null && Number.isFinite(latencyMs);
@@ -190,7 +162,10 @@ export function SettingsDrawer({
         )}
 
         {/* Score Steppers (0-30) */}
-        <div className="grid grid-cols-2 gap-3">
+        <div
+          data-testid="score-steppers-grid"
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+        >
           <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
             <span className="block text-xs font-semibold text-slate-400">
               Acting Score
@@ -204,7 +179,7 @@ export function SettingsDrawer({
               >
                 <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span className="text-2xl font-semibold tabular-nums">
+              <span className="text-xl font-semibold tabular-nums">
                 {actingScore}
               </span>
               <button
@@ -233,7 +208,7 @@ export function SettingsDrawer({
               >
                 <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span className="text-2xl font-semibold tabular-nums">
+              <span className="text-xl font-semibold tabular-nums">
                 {opponentScore}
               </span>
               <button
@@ -306,7 +281,7 @@ export function SettingsDrawer({
             aria-label="Incoming Stroke"
             value={incomingCode}
             onChange={(e) => onSelectStroke(Number(e.target.value))}
-            className="w-full min-h-[48px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm capitalize text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+            className="w-full min-h-[48px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-base capitalize text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
           >
             {STROKE_OPTIONS.map((opt) => (
               <option key={opt.code} value={opt.code}>
@@ -544,46 +519,6 @@ export function SettingsDrawer({
           >
             Upload &amp; Analyze Clip (v2)
           </button>
-          <button
-            type="button"
-            disabled={videoStagingBusy}
-            onClick={handleTestVideoStaging}
-            className="w-full min-h-[48px] rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-60"
-          >
-            {videoStagingBusy
-              ? 'Staging Handshake…'
-              : 'Test v2 Staging Handshake'}
-          </button>
-          {videoSession && (
-            <div
-              data-testid="video-staging-result"
-              className="rounded-lg border border-slate-800 bg-slate-900 p-2.5 text-[11px] text-slate-300 space-y-1.5"
-            >
-              <div className="font-semibold text-sky-300">
-                Staged Session: {videoSession.session_id}
-              </div>
-              <div className="text-slate-400">
-                Chunks: {videoSession.chunk_count} | Codecs:{' '}
-                {videoSession.supported_codecs.join(', ')}
-              </div>
-              <ul className="list-disc pl-4 space-y-0.5 text-slate-400">
-                {videoSession.pipeline_roadmap.map((stage) => (
-                  <li key={stage.stage}>
-                    <span className="text-slate-200">{stage.component}:</span>{' '}
-                    {stage.description}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {videoNotice && (
-            <p
-              data-testid="video-staging-notice"
-              className="text-[11px] text-slate-400"
-            >
-              {videoNotice}
-            </p>
-          )}
         </div>
 
         {/* Actions: Reset Rally + Inline Two-Tap Reset Settings */}

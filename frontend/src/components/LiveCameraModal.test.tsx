@@ -46,6 +46,8 @@ describe('LiveCameraModal', () => {
 
     const selector = screen.getByLabelText(/drill feed stroke/i);
     expect(selector).toBeInTheDocument();
+    expect(selector.className).toContain('text-base');
+    expect(selector.className).not.toContain('text-sm');
 
     fireEvent.change(selector, { target: { value: '4' } });
     expect(onRadarUpdate).toHaveBeenCalledWith(
