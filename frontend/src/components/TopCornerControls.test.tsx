@@ -72,4 +72,30 @@ describe('TopCornerControls', () => {
     fireEvent.click(screen.getByLabelText('Open Settings'));
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });
+
+  it('renders a normal-flow Row 1 header with safe-area top padding and zero fixed positioning', () => {
+    render(
+      <TopCornerControls
+        persona="Neutral"
+        offlineState="ready"
+        onSelectPersona={vi.fn()}
+        onOpenSettings={vi.fn()}
+      />
+    );
+
+    const header = screen.getByRole('banner');
+    expect(header.tagName).toBe('HEADER');
+    expect(header.className).toContain('shrink-0');
+    expect(header.className).toContain('z-10');
+    expect(header.className).toContain('pt-[max(0.75rem,env(safe-area-inset-top))]');
+    expect(header.className).not.toContain('fixed');
+
+    for (const persona of ['Neutral', 'INA', 'MAS', 'THA']) {
+      expect(screen.getByTestId(`persona-pill-${persona}`)).toBeInTheDocument();
+    }
+
+    const settingsBtn = screen.getByLabelText('Open Settings');
+    expect(settingsBtn.className).toContain('min-h-[48px]');
+    expect(settingsBtn.className).toContain('min-w-[48px]');
+  });
 });

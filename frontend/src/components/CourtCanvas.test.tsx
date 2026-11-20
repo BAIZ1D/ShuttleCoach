@@ -41,4 +41,9 @@ describe('CourtCanvas', () => {
     expect(screen.getByTestId('singles-lines')).toBeInTheDocument();
     expect(screen.getByTestId('net-line')).toBeInTheDocument();
   });
+
+  it('never renders duplicate court-stroke-trigger SVG pill', () => {
+    render(<CourtCanvas />);
+    expect(screen.queryByTestId('court-stroke-trigger')).toBeNull();
+  });
 });

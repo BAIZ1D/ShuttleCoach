@@ -52,7 +52,6 @@ export function CourtCanvas({
   query,
   independentShuttle = false,
   pointerHandlers,
-  onOpenStrokeWheel,
   children,
   svgRef,
   className = '',
@@ -331,52 +330,6 @@ export function CourtCanvas({
           Me
         </text>
       </g>
-
-      {/* Near-court stroke wheel trigger pill */}
-      {onOpenStrokeWheel && (
-        <g
-          data-testid="court-stroke-trigger"
-          transform={`translate(${metersToSvg(0.9, -0.55).x}, ${metersToSvg(0.9, -0.55).y})`}
-          className="cursor-pointer"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpenStrokeWheel();
-          }}
-        >
-          <rect
-            x="-96"
-            y="-48"
-            width="192"
-            height="96"
-            rx="48"
-            fill="transparent"
-            pointerEvents="all"
-          />
-          <rect
-            x="-84"
-            y="-28"
-            width="168"
-            height="56"
-            rx="28"
-            fill="#0F172A"
-            fillOpacity="0.92"
-            stroke="#FACC15"
-            strokeWidth="3"
-          />
-          <text
-            y="1"
-            fill="#FACC15"
-            fontSize="20"
-            fontWeight="600"
-            textAnchor="middle"
-            dominantBaseline="central"
-            pointerEvents="none"
-          >
-            Change Shot
-          </text>
-        </g>
-      )}
     </svg>
   );
 }
