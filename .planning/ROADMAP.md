@@ -113,7 +113,7 @@
 | 11. Voice-Assisted Coaching Cues (TTS) | v2.0 | 1/1 | Complete | 2026-11-17 |
 | 12. Server-Side Video Clip Analysis | v2.0 | 2/2 | Complete | 2026-11-17 |
 | 13. Personalized Drill Generator & v2.0 Verification | v2.0 | 2/2 | Complete | 2026-11-17 |
-| 14. Codebase Reliability Fixes & Zero-Clipping Mobile Shell | v2.1 | 0/TBD | Not started | - |
+| 14. Codebase Reliability Fixes & Zero-Clipping Mobile Shell | v2.1 | 1/3 | In Progress|  |
 | 15. Authentic BWF Tournament Court & Visual Redesign | v2.1 | 0/TBD | Not started | - |
 | 16. Intuitive Shot Visualization & Plain-Language Localized UX | v2.1 | 0/TBD | Not started | - |
 | 17. Persistent Collapsible Split / Mini-Player Media Dock | v2.1 | 0/TBD | Not started | - |
