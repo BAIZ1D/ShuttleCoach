@@ -62,30 +62,30 @@ Which phases cover which requirements. Populated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FIX-01 | TBD | Pending |
-| FIX-02 | TBD | Pending |
-| FIX-03 | TBD | Pending |
-| FIX-04 | TBD | Pending |
-| LAY-01 | TBD | Pending |
-| LAY-02 | TBD | Pending |
-| LAY-03 | TBD | Pending |
-| COURT-01 | TBD | Pending |
-| COURT-02 | TBD | Pending |
-| UX-01 | TBD | Pending |
-| UX-02 | TBD | Pending |
-| UX-03 | TBD | Pending |
-| DOCK-01 | TBD | Pending |
-| DOCK-02 | TBD | Pending |
-| DOCK-03 | TBD | Pending |
-| QA-01 | TBD | Pending |
-| QA-02 | TBD | Pending |
-| QA-03 | TBD | Pending |
+| FIX-01 | Phase 14 | Pending |
+| FIX-02 | Phase 14 | Pending |
+| FIX-03 | Phase 14 | Pending |
+| FIX-04 | Phase 14 | Pending |
+| LAY-01 | Phase 14 | Pending |
+| LAY-02 | Phase 14 | Pending |
+| LAY-03 | Phase 14 | Pending |
+| COURT-01 | Phase 15 | Pending |
+| COURT-02 | Phase 15 | Pending |
+| UX-01 | Phase 16 | Pending |
+| UX-02 | Phase 16 | Pending |
+| UX-03 | Phase 16 | Pending |
+| DOCK-01 | Phase 17 | Pending |
+| DOCK-02 | Phase 17 | Pending |
+| DOCK-03 | Phase 17 | Pending |
+| QA-01 | Phase 18 | Pending |
+| QA-02 | Phase 18 | Pending |
+| QA-03 | Phase 18 | Pending |
 
 **Coverage:**
 - v2.1 requirements: 18 total
-- Mapped to phases: 0 (pending roadmap)
-- Unmapped: 18
+- Mapped to phases: 18
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-11-20*
-*Last updated: 2026-11-20 after Milestone v2.1 requirements definition*
+*Last updated: 2026-11-20 after Milestone v2.1 roadmap creation*

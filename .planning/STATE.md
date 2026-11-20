@@ -2,11 +2,11 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Mobile UX Overhaul, Visual Redesign & Reliability
-status: planning
-last_updated: "2026-11-20T00:16:56.646Z"
+status: roadmap_ready
+last_updated: "2026-11-20T00:26:00.000Z"
 last_activity: 2026-11-20
 progress:
-  total_phases: 0
+  total_phases: 5
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -17,17 +17,17 @@ progress:
 
 ## Project Reference
 
-See: `.planning/PROJECT.md` (updated 2026-11-17)
+See: `.planning/PROJECT.md` (updated 2026-11-20)
 
 **Core value:** Deliver instant, high-accuracy tactical shot and landing zone recommendations that maximize point-winning probability directly on grassroots smartphones, functioning completely offline without expensive coaching staff or cloud computing overhead.  
-**Current focus:** Planning next milestone
+**Current focus:** Ready to plan Phase 14 (Codebase Reliability Fixes & Zero-Clipping Mobile Shell)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-11-20 — Milestone v2.1 started
+Phase: 14 of 18 (Codebase Reliability Fixes & Zero-Clipping Mobile Shell)
+Plan: Not started
+Status: Ready to plan Phase 14
+Last activity: 2026-11-20 — Milestone v2.1 roadmap created (Phases 14–18)
 
 ## Performance Metrics
 
@@ -107,4 +107,4 @@ Items acknowledged and deferred at milestone v1.0 close on 2026-11-17:
 
 ## Operator Next Steps
 
-- Start the next milestone with /gsd-new-milestone
+- Review the v2.1 roadmap and begin Phase 14 with `/gsd-discuss-phase 14` or `/gsd-plan-phase 14`
