@@ -192,4 +192,139 @@ describe('CoachingPeekBar', () => {
     expect(pill).toHaveTextContent('Offline Ready');
     expect(pill).toHaveTextContent('18 ms');
   });
+
+  it('renders empty and collapsed states in Row 4 normal flex flow with safe-area bottom padding', () => {
+    const { rerender } = render(
+      <CoachingPeekBar
+        recommendation={null}
+        activeRank={1}
+        language="en"
+        isExpanded={false}
+        onToggleExpand={vi.fn()}
+        onSelectRank={vi.fn()}
+      />
+    );
+
+    const emptyBar = screen.getByTestId('coaching-peek-bar');
+    expect(emptyBar.className).toContain('shrink-0');
+    expect(emptyBar.className).toContain('z-20');
+    expect(emptyBar.className).toContain('pb-[env(safe-area-inset-bottom)]');
+    expect(emptyBar.className).not.toContain('fixed');
+    expect(
+      screen.getByText('Tap court to position players')
+    ).toBeInTheDocument();
+
+    rerender(
+      <CoachingPeekBar
+        recommendation={makeRecommendation()}
+        activeRank={1}
+        language="en"
+        isExpanded={false}
+        onToggleExpand={vi.fn()}
+        onSelectRank={vi.fn()}
+      />
+    );
+
+    const collapsedBar = screen.getByTestId('coaching-peek-bar');
+    expect(collapsedBar.className).toContain('shrink-0');
+    expect(collapsedBar.className).toContain('z-20');
+    expect(collapsedBar.className).toContain('pb-[env(safe-area-inset-bottom)]');
+    expect(collapsedBar.className).not.toContain('fixed');
+  });
+
+  it('isolates swipe gestures to coaching-drag-handle so scrolling drawer content never collapses the sheet', () => {
+    const dispatchPointer = (
+      target: Element,
+      type: 'pointerdown' | 'pointerup',
+      clientY: number
+    ) => {
+      fireEvent(target, new MouseEvent(type, { bubbles: true, clientY }));
+    };
+
+    const onToggleExpand = vi.fn();
+    const { rerender } = render(
+      <CoachingPeekBar
+        recommendation={makeRecommendation()}
+        activeRank={1}
+        language="en"
+        isExpanded={false}
+        onToggleExpand={onToggleExpand}
+        onSelectRank={vi.fn()}
+      />
+    );
+
+    const collapsedHandle = screen.getByTestId('coaching-drag-handle');
+    expect(collapsedHandle.className).toContain('touch-none');
+    dispatchPointer(collapsedHandle, 'pointerdown', 200);
+    dispatchPointer(collapsedHandle, 'pointerup', 150);
+    expect(onToggleExpand).toHaveBeenCalledTimes(1);
+
+    onToggleExpand.mockClear();
+    rerender(
+      <CoachingPeekBar
+        recommendation={makeRecommendation()}
+        activeRank={1}
+        language="en"
+        isExpanded={true}
+        onToggleExpand={onToggleExpand}
+        onSelectRank={vi.fn()}
+      />
+    );
+
+    // Swiping down inside scrollable content must NOT collapse the sheet
+    const drawerContent = screen.getByTestId('coaching-drawer-content');
+    dispatchPointer(drawerContent, 'pointerdown', 100);
+    dispatchPointer(drawerContent, 'pointerup', 220);
+    expect(onToggleExpand).not.toHaveBeenCalled();
+
+    // Swiping down on the dedicated drag handle DOES collapse the sheet
+    const expandedHandle = screen.getByTestId('coaching-drag-handle');
+    dispatchPointer(expandedHandle, 'pointerdown', 100);
+    dispatchPointer(expandedHandle, 'pointerup', 160);
+    expect(onToggleExpand).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders z-30 overlay sheet and tap-outside scrim while keeping Row 4 bar mounted and keeping sheet open on candidate tap', () => {
+    const onToggleExpand = vi.fn();
+    const onSelectRank = vi.fn();
+    render(
+      <CoachingPeekBar
+        recommendation={makeRecommendation()}
+        activeRank={1}
+        language="en"
+        isExpanded={true}
+        onToggleExpand={onToggleExpand}
+        onSelectRank={onSelectRank}
+      />
+    );
+
+    // Row 4 bar stays mounted underneath in normal flex flow (prevents court jump)
+    const baseBar = screen.getByTestId('coaching-peek-bar');
+    expect(baseBar).toBeInTheDocument();
+    expect(baseBar.className).not.toContain('fixed');
+
+    // z-30 scrim + expanded overlay sheet
+    const scrim = screen.getByTestId('coaching-drawer-scrim');
+    expect(scrim.className).toContain('fixed');
+    expect(scrim.className).toContain('z-30');
+
+    const overlaySheet = screen.getByRole('region', {
+      name: 'Expanded Tactical Coaching Advice',
+    });
+    expect(overlaySheet.className).toContain('fixed');
+    expect(overlaySheet.className).toContain('z-30');
+
+    // Tapping candidate cards updates rank and keeps sheet open
+    fireEvent.click(screen.getByTestId('candidate-card-1'));
+    fireEvent.click(screen.getByTestId('candidate-card-2'));
+    fireEvent.click(screen.getByTestId('candidate-card-3'));
+    expect(onSelectRank).toHaveBeenNthCalledWith(1, 1);
+    expect(onSelectRank).toHaveBeenNthCalledWith(2, 2);
+    expect(onSelectRank).toHaveBeenNthCalledWith(3, 3);
+    expect(onToggleExpand).not.toHaveBeenCalled();
+
+    // Clicking scrim collapses the sheet
+    fireEvent.click(scrim);
+    expect(onToggleExpand).toHaveBeenCalledTimes(1);
+  });
 });
