@@ -98,4 +98,41 @@ describe('TopCornerControls', () => {
     expect(settingsBtn.className).toContain('min-h-[48px]');
     expect(settingsBtn.className).toContain('min-w-[48px]');
   });
+
+  it('renders Warm-Neutral Light chrome in Green theme and Matte Broadcast Slate in Dark theme with zero #FACC15', () => {
+    const { container, rerender } = render(
+      <TopCornerControls
+        persona="INA"
+        offlineState="ready"
+        theme="green"
+        onSelectPersona={vi.fn()}
+        onOpenSettings={vi.fn()}
+      />
+    );
+
+    const personaGroup = screen.getByRole('group', {
+      name: 'Regional tactical persona',
+    });
+    expect(personaGroup.className).toContain('bg-stone-50/95');
+    expect(screen.getByTestId('persona-pill-INA').className).toContain(
+      'bg-emerald-700'
+    );
+    expect(container.innerHTML).not.toContain('#FACC15');
+
+    rerender(
+      <TopCornerControls
+        persona="INA"
+        offlineState="ready"
+        theme="dark"
+        onSelectPersona={vi.fn()}
+        onOpenSettings={vi.fn()}
+      />
+    );
+
+    expect(personaGroup.className).toContain('bg-slate-900/95');
+    expect(screen.getByTestId('persona-pill-INA').className).toContain(
+      'bg-emerald-600'
+    );
+    expect(container.innerHTML).not.toContain('#FACC15');
+  });
 });

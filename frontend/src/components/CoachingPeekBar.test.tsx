@@ -327,4 +327,76 @@ describe('CoachingPeekBar', () => {
     fireEvent.click(scrim);
     expect(onToggleExpand).toHaveBeenCalledTimes(1);
   });
+
+  it('displays plain-language zone names instead of Zone 1-9 and themes Green/Dark chrome with zero #FACC15', () => {
+    const rec = makeRecommendation();
+    const { container, rerender } = render(
+      <CoachingPeekBar
+        recommendation={rec}
+        activeRank={1}
+        language="en"
+        isExpanded={false}
+        offlineState="ready"
+        theme="green"
+        onToggleExpand={vi.fn()}
+        onSelectRank={vi.fn()}
+      />
+    );
+
+    const collapsedBar = screen.getByTestId('coaching-peek-bar');
+    expect(collapsedBar.className).toContain('bg-stone-50/95');
+    expect(screen.getByText('Front Left')).toBeInTheDocument();
+    expect(screen.queryByText('Zone 1')).not.toBeInTheDocument();
+    expect(container.innerHTML).not.toContain('#FACC15');
+
+    rerender(
+      <CoachingPeekBar
+        recommendation={rec}
+        activeRank={1}
+        language="en"
+        isExpanded={true}
+        offlineState="ready"
+        theme="green"
+        onToggleExpand={vi.fn()}
+        onSelectRank={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('candidate-card-1')).toHaveTextContent(
+      'Front Left'
+    );
+    expect(screen.getByTestId('candidate-card-2')).toHaveTextContent(
+      'Front Right'
+    );
+    expect(screen.getByTestId('candidate-card-3')).toHaveTextContent(
+      'Back Center'
+    );
+    expect(screen.queryByText(/Zone \d/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('inference-latency-pill').className).toContain(
+      'text-emerald-800'
+    );
+    expect(container.innerHTML).not.toContain('#FACC15');
+
+    rerender(
+      <CoachingPeekBar
+        recommendation={rec}
+        activeRank={1}
+        language="en"
+        isExpanded={true}
+        offlineState="ready"
+        theme="dark"
+        onToggleExpand={vi.fn()}
+        onSelectRank={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('coaching-peek-bar').className).toContain(
+      'bg-slate-900/95'
+    );
+    expect(
+      screen.getByRole('region', { name: 'Expanded Tactical Coaching Advice' })
+        .className
+    ).toContain('bg-slate-900/95');
+    expect(container.innerHTML).not.toContain('#FACC15');
+  });
 });

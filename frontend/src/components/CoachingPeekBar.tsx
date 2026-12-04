@@ -11,8 +11,14 @@ import {
   OFFLINE_STATUS_META,
   type OfflineStatusState,
 } from '../hooks/useOfflineStatus';
-import type { Language, TacticalRecommendation } from '../types/tactical';
+import type {
+  CourtTheme,
+  Language,
+  TacticalRecommendation,
+} from '../types/tactical';
 import { getConfidenceColor } from '../utils/bezierPath';
+import { getChromeTokens, getOfflinePillClass } from '../utils/themeTokens';
+import { getZoneLabel } from '../utils/zoneLabels';
 
 export interface CoachingPeekBarProps {
   recommendation: TacticalRecommendation | null;
@@ -21,6 +27,7 @@ export interface CoachingPeekBarProps {
   isExpanded: boolean;
   offlineState?: OfflineStatusState;
   latencyMs?: number | null;
+  theme?: CourtTheme;
   onToggleExpand: () => void;
   onSelectRank: (rank: ActiveRank) => void;
 }
@@ -32,10 +39,12 @@ export function CoachingPeekBar({
   isExpanded,
   offlineState = 'preview',
   latencyMs = null,
+  theme = 'green',
   onToggleExpand,
   onSelectRank,
 }: CoachingPeekBarProps) {
   const dragStartY = useRef<number | null>(null);
+  const chrome = getChromeTokens(theme);
 
   const handleDragPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     dragStartY.current = e.clientY;
@@ -57,12 +66,14 @@ export function CoachingPeekBar({
       <section
         data-testid="coaching-peek-bar"
         aria-label="Tactical Coaching Advice"
-        className="shrink-0 z-20 w-full border-t border-slate-800 bg-slate-900/95 px-4 pb-[env(safe-area-inset-bottom)] text-slate-100 backdrop-blur"
+        className={`shrink-0 z-20 w-full border-t px-4 pb-[env(safe-area-inset-bottom)] backdrop-blur ${chrome.surfaceBar}`}
       >
         <div className="min-h-[64px] flex items-center justify-between">
           <div className="min-w-0">
-            <p className="text-sm font-semibold">Tap court to position players</p>
-            <p className="truncate text-xs text-slate-300">
+            <p className={`text-sm font-semibold ${chrome.textPrimary}`}>
+              Tap court to position players
+            </p>
+            <p className={`truncate text-xs ${chrome.textSecondary}`}>
               Drag My Position (near court) and Opponent (far court), or tap
               anywhere in their half-court for instant shot advice.
             </p>
@@ -90,7 +101,7 @@ export function CoachingPeekBar({
       aria-label={
         expandedView ? 'Collapse coaching drawer' : 'Expand coaching drawer'
       }
-      className="flex h-16 w-full items-center gap-3 px-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FACC15]"
+      className={`flex h-16 w-full items-center gap-3 px-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset ${chrome.focusRing}`}
     >
       <span
         className="inline-flex min-w-[54px] items-center justify-center rounded-lg px-2 py-1 text-xl font-semibold tabular-nums text-slate-950"
@@ -101,17 +112,25 @@ export function CoachingPeekBar({
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="text-base font-semibold capitalize text-white">
+          <span
+            className={`text-base font-semibold capitalize ${chrome.textPrimary}`}
+          >
             {activeCandidate.stroke_name}
           </span>
-          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-xs font-semibold text-slate-300">
-            Zone {activeCandidate.landing_zone}
+          <span
+            className={`rounded px-1.5 py-0.5 text-xs font-semibold ${chrome.surfaceSubtle}`}
+          >
+            {getZoneLabel(activeCandidate.landing_zone, language)}
           </span>
         </div>
-        <p className="truncate text-sm text-slate-300">{activeCue}</p>
+        <p className={`truncate text-sm ${chrome.textSecondary}`}>
+          {activeCue}
+        </p>
       </div>
 
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800 text-slate-200">
+      <span
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${chrome.surfaceSubtle}`}
+      >
         {expandedView ? (
           <ChevronDown className="h-5 w-5" aria-hidden="true" />
         ) : (
@@ -128,7 +147,7 @@ export function CoachingPeekBar({
         data-testid="coaching-peek-bar"
         aria-label="Tactical Coaching Advice"
         aria-hidden={isExpanded || undefined}
-        className="shrink-0 z-20 w-full border-t border-slate-800 bg-slate-900/95 pb-[env(safe-area-inset-bottom)] text-slate-100 shadow-2xl backdrop-blur"
+        className={`shrink-0 z-20 w-full border-t pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur ${chrome.surfaceBar}`}
       >
         {!isExpanded ? (
           <div
@@ -139,7 +158,7 @@ export function CoachingPeekBar({
           >
             <span
               aria-hidden="true"
-              className="h-1 w-10 rounded-full bg-slate-600"
+              className={`h-1 w-10 rounded-full ${chrome.handlePill}`}
             />
           </div>
         ) : (
@@ -147,7 +166,7 @@ export function CoachingPeekBar({
             aria-hidden="true"
             className="flex w-full items-center justify-center pt-2 pb-1"
           >
-            <span className="h-1 w-10 rounded-full bg-slate-600" />
+            <span className={`h-1 w-10 rounded-full ${chrome.handlePill}`} />
           </div>
         )}
         {renderPeekHeaderButton(false)}
@@ -160,12 +179,12 @@ export function CoachingPeekBar({
             data-testid="coaching-drawer-scrim"
             aria-hidden="true"
             onClick={onToggleExpand}
-            className="fixed inset-0 z-30 bg-slate-950/60"
+            className={`fixed inset-0 z-30 ${chrome.scrim}`}
           />
           <section
             role="region"
             aria-label="Expanded Tactical Coaching Advice"
-            className="fixed inset-x-0 bottom-0 z-30 rounded-t-2xl border-t border-slate-800 bg-slate-900/95 pb-[env(safe-area-inset-bottom)] text-slate-100 shadow-2xl backdrop-blur"
+            className={`fixed inset-x-0 bottom-0 z-30 rounded-t-2xl border-t pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur ${chrome.surfaceSheet}`}
           >
             <div
               data-testid="coaching-drag-handle"
@@ -175,7 +194,7 @@ export function CoachingPeekBar({
             >
               <span
                 aria-hidden="true"
-                className="h-1 w-10 rounded-full bg-slate-600"
+                className={`h-1 w-10 rounded-full ${chrome.handlePill}`}
               />
             </div>
 
@@ -183,13 +202,16 @@ export function CoachingPeekBar({
 
             <div
               data-testid="coaching-drawer-content"
-              className="max-h-[65dvh] overflow-y-auto border-t border-slate-800 px-4 py-3 space-y-3"
+              className={`max-h-[65dvh] overflow-y-auto border-t px-4 py-3 space-y-3 ${chrome.divider}`}
             >
               {/* Tactical & Engine Status Badges */}
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   data-testid="inference-latency-pill"
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums ${statusMeta.pillClass}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums ${getOfflinePillClass(
+                    offlineState,
+                    theme
+                  )}`}
                 >
                   <span
                     aria-hidden="true"
@@ -199,19 +221,25 @@ export function CoachingPeekBar({
                   {hasLatency && <span>· {Math.round(latencyMs)} ms</span>}
                 </span>
                 {recommendation.differential_badge && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FACC15]/15 px-2.5 py-1 text-xs font-semibold text-[#FACC15] border border-[#FACC15]/40">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${chrome.goldBadge}`}
+                  >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     {recommendation.differential_badge}
                   </span>
                 )}
                 {activeCandidate.has_margin_warning && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B]/15 px-2.5 py-1 text-xs font-semibold text-[#F59E0B] border border-[#F59E0B]/40">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${chrome.warningBadge}`}
+                  >
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                     Tight Line Margin
                   </span>
                 )}
                 {activeCandidate.is_defensive_recovery && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F97316]/15 px-2.5 py-1 text-xs font-semibold text-[#F97316] border border-[#F97316]/40">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${chrome.recoveryBadge}`}
+                  >
                     <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
                     Recover to T-Point
                   </span>
@@ -234,26 +262,32 @@ export function CoachingPeekBar({
                       type="button"
                       data-testid={`candidate-card-${candidate.rank}`}
                       onClick={() => onSelectRank(candidate.rank as ActiveRank)}
-                      className={`w-full rounded-xl border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] ${
+                      className={`w-full rounded-xl border p-3 text-left transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
                         isSelected
-                          ? 'border-[#FACC15] bg-slate-800/90'
-                          : 'border-slate-800 bg-slate-950/60 hover:bg-slate-800/50'
+                          ? chrome.surfaceCardActive
+                          : `${chrome.surfaceCard} ${chrome.surfaceCardHover}`
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold text-slate-400">
+                          <span
+                            className={`text-xs font-semibold ${chrome.textMuted}`}
+                          >
                             #{candidate.rank}
                           </span>
-                          <span className="text-sm font-semibold capitalize text-white">
+                          <span
+                            className={`text-sm font-semibold capitalize ${chrome.textPrimary}`}
+                          >
                             {candidate.stroke_name}
                           </span>
-                          <span className="text-xs text-slate-400">
-                            Zone {candidate.landing_zone}
+                          <span className={`text-xs ${chrome.textMuted}`}>
+                            {getZoneLabel(candidate.landing_zone, language)}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 tabular-nums text-xs font-semibold">
-                          <span className="text-slate-400">Shot {shotPct}%</span>
+                          <span className={chrome.textMuted}>
+                            Shot {shotPct}%
+                          </span>
                           <span
                             className="rounded px-2 py-0.5 text-slate-950"
                             style={{ backgroundColor: badgeColor }}
@@ -262,7 +296,9 @@ export function CoachingPeekBar({
                           </span>
                         </div>
                       </div>
-                      <p className="mt-1 text-sm text-slate-300">{cue}</p>
+                      <p className={`mt-1 text-sm ${chrome.textSecondary}`}>
+                        {cue}
+                      </p>
                     </button>
                   );
                 })}
