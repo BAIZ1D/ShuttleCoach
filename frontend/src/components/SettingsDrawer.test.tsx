@@ -239,4 +239,47 @@ describe('SettingsDrawer', () => {
       screen.getByRole('button', { name: /voice cues: on/i })
     ).toHaveAttribute('aria-pressed', 'true');
   });
+
+  it('renders Warm-Neutral Light chrome in Green theme, Matte Broadcast Slate in Dark theme, and zero #FACC15', () => {
+    const { container, rerender } = render(
+      <SettingsDrawer
+        {...makeProps({
+          theme: 'green',
+          offlineState: 'ready',
+          ballRound: 1,
+          independentShuttle: true,
+          voiceEnabled: true,
+        })}
+      />
+    );
+
+    const greenPanel = screen.getByTestId('settings-drawer-panel');
+    expect(greenPanel.className).toContain('bg-stone-50/95');
+    expect(greenPanel.className).toContain('text-slate-900');
+
+    const greenStatusPill = screen.getByTestId('engine-status-pill');
+    expect(greenStatusPill.className).toContain('bg-emerald-50');
+    expect(greenStatusPill.className).toContain('text-emerald-800');
+    expect(container.innerHTML).not.toContain('#FACC15');
+
+    rerender(
+      <SettingsDrawer
+        {...makeProps({
+          theme: 'dark',
+          offlineState: 'ready',
+          ballRound: 1,
+          independentShuttle: true,
+          voiceEnabled: true,
+        })}
+      />
+    );
+
+    const darkPanel = screen.getByTestId('settings-drawer-panel');
+    expect(darkPanel.className).toContain('bg-slate-900');
+    expect(darkPanel.className).toContain('text-slate-100');
+
+    const darkStatusPill = screen.getByTestId('engine-status-pill');
+    expect(darkStatusPill.className).toContain('text-emerald-300');
+    expect(container.innerHTML).not.toContain('#FACC15');
+  });
 });

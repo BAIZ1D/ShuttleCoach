@@ -7,6 +7,7 @@ import {
   type OfflineStatusState,
 } from '../hooks/useOfflineStatus';
 import type { CourtTheme, Language } from '../types/tactical';
+import { getChromeTokens, getOfflinePillClass } from '../utils/themeTokens';
 
 export interface SettingsDrawerProps {
   isOpen: boolean;
@@ -102,33 +103,44 @@ export function SettingsDrawer({
 
   const statusMeta = OFFLINE_STATUS_META[offlineState];
   const hasLatency = latencyMs !== null && Number.isFinite(latencyMs);
+  const chrome = getChromeTokens(theme);
+  const isDark = theme === 'dark';
+  const readyBadgeClass = isDark
+    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+    : 'border-emerald-600/35 bg-emerald-50 text-emerald-800';
+  const neutralPillClass = isDark
+    ? 'border-slate-700 bg-slate-800 text-slate-200'
+    : 'border-stone-300 bg-stone-100 text-slate-800';
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Tactical Settings"
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-sm"
+      className={`fixed inset-0 z-50 flex justify-end ${chrome.scrim} backdrop-blur-sm`}
       onClick={onClose}
     >
       <div
-        className="h-full w-full max-w-sm overflow-y-auto border-l border-slate-800 bg-slate-900 p-5 text-slate-100 shadow-2xl space-y-5"
+        data-testid="settings-drawer-panel"
+        className={`h-full w-full max-w-sm overflow-y-auto border-l p-5 shadow-2xl space-y-5 ${chrome.surfaceSheet}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header + 4-State Engine Status & Latency Pills */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold text-white">Settings</h2>
+            <h2 className={`text-lg font-semibold ${chrome.textPrimary}`}>
+              Settings
+            </h2>
             <span
               data-testid="engine-status-pill"
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusMeta.pillClass}`}
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getOfflinePillClass(offlineState, theme)}`}
             >
               {statusMeta.label}
             </span>
             {hasLatency && (
               <span
                 data-testid="settings-latency-pill"
-                className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-200"
+                className={`rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${neutralPillClass}`}
               >
                 {Math.round(latencyMs)} ms
               </span>
@@ -138,7 +150,7 @@ export function SettingsDrawer({
             type="button"
             aria-label="Close Settings"
             onClick={onClose}
-            className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full text-slate-300 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+            className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full transition focus:outline-none focus-visible:ring-2 ${chrome.textSecondary} ${chrome.surfaceCardHover} ${chrome.focusRing}`}
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -147,13 +159,17 @@ export function SettingsDrawer({
         {updateAvailable && (
           <div
             data-testid="sw-update-banner"
-            className="flex items-center justify-between gap-3 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs text-sky-200"
+            className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-xs ${chrome.updateBanner}`}
           >
             <span>New app update cached</span>
             <button
               type="button"
               onClick={onApplyUpdate}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-sky-500 px-2.5 font-semibold text-slate-950 hover:bg-sky-400"
+              className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
+                isDark
+                  ? 'bg-sky-500 text-slate-950 hover:bg-sky-400'
+                  : 'bg-sky-700 text-white hover:bg-sky-600'
+              }`}
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               Refresh
@@ -166,8 +182,8 @@ export function SettingsDrawer({
           data-testid="score-steppers-grid"
           className="grid grid-cols-1 sm:grid-cols-2 gap-3"
         >
-          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-            <span className="block text-xs font-semibold text-slate-400">
+          <div className={`rounded-xl border p-3 ${chrome.surfaceCard}`}>
+            <span className={`block text-xs font-semibold ${chrome.textMuted}`}>
               Acting Score
             </span>
             <div className="mt-2 flex items-center justify-between">
@@ -175,26 +191,28 @@ export function SettingsDrawer({
                 type="button"
                 aria-label="Decrease Acting Score"
                 onClick={() => onSetActingScore(clampScore(actingScore - 1))}
-                className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700"
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
               >
                 <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span className="text-xl font-semibold tabular-nums">
+              <span
+                className={`text-xl font-semibold tabular-nums ${chrome.textPrimary}`}
+              >
                 {actingScore}
               </span>
               <button
                 type="button"
                 aria-label="Increase Acting Score"
                 onClick={() => onSetActingScore(clampScore(actingScore + 1))}
-                className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700"
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-            <span className="block text-xs font-semibold text-slate-400">
+          <div className={`rounded-xl border p-3 ${chrome.surfaceCard}`}>
+            <span className={`block text-xs font-semibold ${chrome.textMuted}`}>
               Opponent Score
             </span>
             <div className="mt-2 flex items-center justify-between">
@@ -204,11 +222,13 @@ export function SettingsDrawer({
                 onClick={() =>
                   onSetOpponentScore(clampScore(opponentScore - 1))
                 }
-                className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700"
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
               >
                 <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span className="text-xl font-semibold tabular-nums">
+              <span
+                className={`text-xl font-semibold tabular-nums ${chrome.textPrimary}`}
+              >
                 {opponentScore}
               </span>
               <button
@@ -217,7 +237,7 @@ export function SettingsDrawer({
                 onClick={() =>
                   onSetOpponentScore(clampScore(opponentScore + 1))
                 }
-                className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700"
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -226,9 +246,9 @@ export function SettingsDrawer({
         </div>
 
         {/* Ball Round & Serve Start Toggle */}
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-3">
+        <div className={`rounded-xl border p-3 space-y-3 ${chrome.surfaceCard}`}>
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-slate-200">
+            <span className={`text-sm font-semibold ${chrome.textPrimary}`}>
               Ball Round
             </span>
             <div className="flex items-center gap-2">
@@ -236,18 +256,20 @@ export function SettingsDrawer({
                 type="button"
                 aria-label="Decrease Ball Round"
                 onClick={() => onSetBallRound(Math.max(1, ballRound - 1))}
-                className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700"
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
               >
                 <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span className="min-w-[2ch] text-center text-lg font-semibold tabular-nums">
+              <span
+                className={`min-w-[2ch] text-center text-lg font-semibold tabular-nums ${chrome.textPrimary}`}
+              >
                 {ballRound}
               </span>
               <button
                 type="button"
                 aria-label="Increase Ball Round"
                 onClick={() => onSetBallRound(ballRound + 1)}
-                className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700"
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -258,10 +280,8 @@ export function SettingsDrawer({
             type="button"
             aria-pressed={ballRound === 1}
             onClick={() => onSetBallRound(ballRound === 1 ? 3 : 1)}
-            className={`w-full min-h-[48px] rounded-lg border px-3 text-sm font-semibold transition ${
-              ballRound === 1
-                ? 'border-[#FACC15] bg-[#FACC15]/15 text-[#FACC15]'
-                : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+            className={`w-full min-h-[48px] rounded-lg border px-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
+              ballRound === 1 ? chrome.goldSoft : chrome.surfaceControl
             }`}
           >
             Serve Start (Round 1)
@@ -272,7 +292,7 @@ export function SettingsDrawer({
         <div className="space-y-1.5">
           <label
             htmlFor="incoming-stroke-select"
-            className="block text-xs font-semibold text-slate-400"
+            className={`block text-xs font-semibold ${chrome.textMuted}`}
           >
             Incoming Stroke (Accessible Selector)
           </label>
@@ -281,7 +301,7 @@ export function SettingsDrawer({
             aria-label="Incoming Stroke"
             value={incomingCode}
             onChange={(e) => onSelectStroke(Number(e.target.value))}
-            className="w-full min-h-[48px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-base capitalize text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+            className={`w-full min-h-[48px] rounded-xl border px-3 text-base capitalize focus:outline-none focus-visible:ring-2 ${chrome.surfaceInput} ${chrome.focusRing}`}
           >
             {STROKE_OPTIONS.map((opt) => (
               <option key={opt.code} value={opt.code}>
@@ -293,7 +313,7 @@ export function SettingsDrawer({
 
         {/* Language Selector */}
         <div className="space-y-1.5">
-          <span className="block text-xs font-semibold text-slate-400">
+          <span className={`block text-xs font-semibold ${chrome.textMuted}`}>
             Coaching Language
           </span>
           <div className="grid grid-cols-4 gap-2">
@@ -303,10 +323,10 @@ export function SettingsDrawer({
                 type="button"
                 aria-pressed={language === lang.code}
                 onClick={() => onSetLanguage(lang.code)}
-                className={`min-h-[48px] rounded-lg text-xs font-semibold transition ${
+                className={`min-h-[48px] rounded-lg border text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
                   language === lang.code
-                    ? 'bg-[#FACC15] text-slate-950'
-                    : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                    ? `border-transparent ${chrome.accentSolid}`
+                    : chrome.surfaceControl
                 }`}
               >
                 {lang.label}
@@ -317,7 +337,7 @@ export function SettingsDrawer({
 
         {/* Court Theme Selector */}
         <div className="space-y-1.5">
-          <span className="block text-xs font-semibold text-slate-400">
+          <span className={`block text-xs font-semibold ${chrome.textMuted}`}>
             Court Theme
           </span>
           <div className="grid grid-cols-2 gap-2">
@@ -325,10 +345,10 @@ export function SettingsDrawer({
               type="button"
               aria-pressed={theme === 'green'}
               onClick={() => onSetTheme('green')}
-              className={`min-h-[48px] rounded-lg px-3 text-xs font-semibold transition ${
+              className={`min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
                 theme === 'green'
-                  ? 'bg-[#1B6B3A] text-white ring-2 ring-[#FACC15]'
-                  : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                  ? 'border-transparent bg-[#0D6E5B] text-white ring-2 ring-emerald-500'
+                  : chrome.surfaceControl
               }`}
             >
               Tournament Green
@@ -337,10 +357,10 @@ export function SettingsDrawer({
               type="button"
               aria-pressed={theme === 'dark'}
               onClick={() => onSetTheme('dark')}
-              className={`min-h-[48px] rounded-lg px-3 text-xs font-semibold transition ${
+              className={`min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
                 theme === 'dark'
-                  ? 'bg-slate-950 text-white ring-2 ring-[#38BDF8]'
-                  : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                  ? 'border-transparent bg-[#0A3D36] text-white ring-2 ring-emerald-400'
+                  : chrome.surfaceControl
               }`}
             >
               High-Contrast Dark
@@ -353,27 +373,23 @@ export function SettingsDrawer({
           type="button"
           aria-pressed={independentShuttle}
           onClick={() => onSetIndependentShuttle(!independentShuttle)}
-          className={`w-full min-h-[48px] rounded-xl border px-4 text-sm font-semibold transition ${
-            independentShuttle
-              ? 'border-[#FACC15] bg-[#FACC15]/15 text-[#FACC15]'
-              : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+          className={`w-full min-h-[48px] rounded-xl border px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
+            independentShuttle ? chrome.accentSoft : chrome.surfaceControl
           }`}
         >
           Incoming Shuttle Drag: {independentShuttle ? 'Independent' : 'Synced'}
         </button>
 
         {/* Voice Coaching (TTS) */}
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2">
+        <div className={`rounded-xl border p-3 space-y-2 ${chrome.surfaceCard}`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-300">
+            <span className={`text-xs font-semibold ${chrome.textSecondary}`}>
               Voice Coaching (TTS)
             </span>
             <span
               data-testid="voice-status-pill"
               className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-                voiceStatus === 'ready'
-                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                  : 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+                voiceStatus === 'ready' ? readyBadgeClass : chrome.warningBadge
               }`}
             >
               {voiceStatus === 'ready'
@@ -386,10 +402,8 @@ export function SettingsDrawer({
               type="button"
               aria-pressed={voiceEnabled}
               onClick={() => onToggleVoice?.(!voiceEnabled)}
-              className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
-                voiceEnabled
-                  ? 'border-[#FACC15] bg-[#FACC15]/15 text-[#FACC15]'
-                  : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+              className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
+                voiceEnabled ? chrome.accentSoft : chrome.surfaceControl
               }`}
             >
               <Volume2 className="h-4 w-4" aria-hidden="true" />
@@ -398,7 +412,7 @@ export function SettingsDrawer({
             <button
               type="button"
               onClick={() => onTestVoice?.()}
-              className="min-h-[48px] rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+              className={`min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
             >
               Test Voice
             </button>
@@ -406,18 +420,20 @@ export function SettingsDrawer({
         </div>
 
         {/* Tier-2 Anonymous Telemetry (Opt-In) */}
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2">
+        <div className={`rounded-xl border p-3 space-y-2 ${chrome.surfaceCard}`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-300">
+            <span className={`text-xs font-semibold ${chrome.textSecondary}`}>
               Anonymous Telemetry (Opt-In)
             </span>
             {remoteModelVersion && (
-              <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+              <span
+                className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${readyBadgeClass}`}
+              >
                 Tier-2 v{remoteModelVersion}
               </span>
             )}
           </div>
-          <p className="text-[11px] leading-relaxed text-slate-400">
+          <p className={`text-[11px] leading-relaxed ${chrome.textMuted}`}>
             Zero PII or device IDs. Batches (&lt;= 50 rally events) flush
             silently on page hide only when enabled.
           </p>
@@ -425,10 +441,8 @@ export function SettingsDrawer({
             type="button"
             aria-pressed={telemetryOptIn}
             onClick={() => onSetTelemetryOptIn?.(!telemetryOptIn)}
-            className={`w-full min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition ${
-              telemetryOptIn
-                ? 'border-emerald-400 bg-emerald-500/15 text-emerald-300'
-                : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+            className={`w-full min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
+              telemetryOptIn ? chrome.accentSoft : chrome.surfaceControl
             }`}
           >
             Telemetry Sharing: {telemetryOptIn ? 'ON (Anonymous)' : 'OFF'}
@@ -436,23 +450,21 @@ export function SettingsDrawer({
         </div>
 
         {/* Live Camera & Calibration (v2) */}
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2">
+        <div className={`rounded-xl border p-3 space-y-2 ${chrome.surfaceCard}`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-300">
+            <span className={`text-xs font-semibold ${chrome.textSecondary}`}>
               Live Camera &amp; Calibration (v2)
             </span>
             <span
               data-testid="calibration-status-badge"
               className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-                isCalibrated
-                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                  : 'border-slate-700 bg-slate-800 text-slate-400'
+                isCalibrated ? readyBadgeClass : neutralPillClass
               }`}
             >
               {isCalibrated ? 'Calibrated' : 'Not Calibrated'}
             </span>
           </div>
-          <p className="text-[11px] leading-relaxed text-slate-400">
+          <p className={`text-[11px] leading-relaxed ${chrome.textMuted}`}>
             Tap 4 clockwise singles corners to compute an offline 3×3 DLT
             homography matrix.
           </p>
@@ -460,14 +472,14 @@ export function SettingsDrawer({
             <button
               type="button"
               onClick={() => onOpenCalibration?.()}
-              className="w-full min-h-[48px] rounded-lg border border-[#FACC15]/50 bg-[#FACC15]/10 px-3 text-xs font-semibold text-[#FACC15] transition hover:bg-[#FACC15]/20"
+              className={`w-full min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.goldSoft} ${chrome.focusRing}`}
             >
               Calibrate Court (4-Point)
             </button>
             <button
               type="button"
               onClick={() => onOpenLiveCamera?.()}
-              className="w-full min-h-[48px] rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+              className={`w-full min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.accentSoft} ${chrome.focusRing}`}
             >
               Launch Live Camera (v2)
             </button>
@@ -475,58 +487,58 @@ export function SettingsDrawer({
         </div>
 
         {/* Personalized Drills (v2) */}
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2">
+        <div className={`rounded-xl border p-3 space-y-2 ${chrome.surfaceCard}`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-300">
+            <span className={`text-xs font-semibold ${chrome.textSecondary}`}>
               Personalized Drills (v2)
             </span>
             {weaknessCount > 0 && (
               <span
                 data-testid="settings-weakness-count-badge"
-                className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300"
+                className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${chrome.goldBadge}`}
               >
                 {weaknessCount} logged
               </span>
             )}
           </div>
-          <p className="text-[11px] leading-relaxed text-slate-400">
+          <p className={`text-[11px] leading-relaxed ${chrome.textMuted}`}>
             Generate a 2–4 week progressive multi-shuttle plan from your logged
             tactical gaps.
           </p>
           <button
             type="button"
             onClick={() => onOpenDrillPlan?.()}
-            className="w-full min-h-[48px] rounded-lg border border-amber-400/50 bg-amber-400/10 px-3 text-xs font-semibold text-amber-300 transition hover:bg-amber-400/20"
+            className={`w-full min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.goldSoft} ${chrome.focusRing}`}
           >
             Personalized Drills
           </button>
         </div>
 
         {/* Video Analysis (v2 Preview) */}
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2">
+        <div className={`rounded-xl border p-3 space-y-2 ${chrome.surfaceCard}`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-300">
+            <span className={`text-xs font-semibold ${chrome.textSecondary}`}>
               Video Analysis (v2 Preview)
             </span>
-            <span className="text-[11px] text-slate-400">
+            <span className={`text-[11px] ${chrome.textMuted}`}>
               MP4 / MOV (H.264), &lt;= 50 MB
             </span>
           </div>
           <button
             type="button"
             onClick={() => onOpenVideoAnalysis?.()}
-            className="w-full min-h-[48px] rounded-lg border border-[#FACC15]/50 bg-[#FACC15]/10 px-3 text-xs font-semibold text-[#FACC15] transition hover:bg-[#FACC15]/20"
+            className={`w-full min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.goldSoft} ${chrome.focusRing}`}
           >
             Upload &amp; Analyze Clip (v2)
           </button>
         </div>
 
         {/* Actions: Reset Rally + Inline Two-Tap Reset Settings */}
-        <div className="space-y-2 border-t border-slate-800 pt-4">
+        <div className={`space-y-2 border-t pt-4 ${chrome.divider}`}>
           <button
             type="button"
             onClick={onResetRally}
-            className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 text-sm font-semibold text-white hover:bg-slate-700"
+            className={`flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Reset Rally
@@ -536,13 +548,19 @@ export function SettingsDrawer({
             <button
               type="button"
               onClick={() => setConfirmResetSettings(true)}
-              className="w-full min-h-[48px] rounded-xl border border-[#EF4444]/50 bg-[#EF4444]/10 px-4 text-sm font-semibold text-[#EF4444] hover:bg-[#EF4444]/20"
+              className={`w-full min-h-[48px] rounded-xl border px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.dangerSoft} ${chrome.focusRing}`}
             >
               Reset Settings
             </button>
           ) : (
-            <div className="rounded-xl border border-[#EF4444]/50 bg-[#EF4444]/10 p-3 space-y-2">
-              <p className="text-xs text-slate-200">
+            <div
+              className={`rounded-xl border p-3 space-y-2 ${
+                isDark
+                  ? 'border-red-500/50 bg-red-500/10'
+                  : 'border-red-600/40 bg-red-50'
+              }`}
+            >
+              <p className={`text-xs ${chrome.textPrimary}`}>
                 Restore default English language, Neutral persona, and
                 Tournament Green theme?
               </p>
@@ -553,14 +571,14 @@ export function SettingsDrawer({
                     onResetSettings();
                     setConfirmResetSettings(false);
                   }}
-                  className="min-h-[48px] rounded-lg bg-[#EF4444] px-3 text-xs font-semibold text-white hover:bg-red-600"
+                  className={`min-h-[48px] rounded-lg bg-red-600 px-3 text-xs font-semibold text-white transition hover:bg-red-700 focus:outline-none focus-visible:ring-2 ${chrome.focusRing}`}
                 >
                   Confirm Reset
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmResetSettings(false)}
-                  className="min-h-[48px] rounded-lg bg-slate-800 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+                  className={`min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
                 >
                   Cancel
                 </button>
