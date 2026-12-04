@@ -1,13 +1,15 @@
 import type { PointerEventHandler, ReactNode, Ref } from 'react';
 import { T_POINTS } from '../config/policyConfig';
 import type { CourtPointerHandlers } from '../hooks/useCourtPointers';
-import type { CourtTheme, TacticalQuery } from '../types/tactical';
+import { t } from '../i18n/translations';
+import type { CourtTheme, Language, TacticalQuery } from '../types/tactical';
 import { COURT, VIEWBOX, metersToSvg } from '../utils/courtGeometry';
 import { getCourtPalette } from '../utils/themeTokens';
 import { getZoneLabelParts } from '../utils/zoneLabels';
 
 export interface CourtCanvasProps {
   theme?: CourtTheme;
+  language?: Language;
   query?: TacticalQuery;
   independentShuttle?: boolean;
   activeTargetZone?: number | null;
@@ -67,6 +69,7 @@ function getActiveZoneRectSvg(zone: number | null | undefined): {
 
 export function CourtCanvas({
   theme = 'green',
+  language = 'en',
   query,
   independentShuttle = false,
   activeTargetZone = null,
@@ -131,7 +134,7 @@ export function CourtCanvas({
       viewBox={VIEWBOX.string}
       preserveAspectRatio="xMidYMid meet"
       role="img"
-      aria-label="Badminton singles tactical court"
+      aria-label={t('court.ariaLabel', language)}
       data-theme={theme}
       style={{ touchAction: 'none' }}
       className={`w-full h-full select-none touch-none ${className}`}
@@ -261,7 +264,7 @@ export function CourtCanvas({
 
         {FAR_ZONE_LABELS.map(({ zone, xM, yM }) => {
           const pos = metersToSvg(xM, yM);
-          const { line1, line2 } = getZoneLabelParts(zone);
+          const { line1, line2 } = getZoneLabelParts(zone, language);
           const isActiveZone = activeTargetZone === zone;
           return (
             <text
@@ -281,12 +284,20 @@ export function CourtCanvas({
               dominantBaseline="central"
               pointerEvents="none"
             >
-              <tspan x={pos.x} dy="-0.45em">
-                {line1}
-              </tspan>
-              <tspan x={pos.x} dy="1.15em">
-                {line2}
-              </tspan>
+              {line2 === '' ? (
+                <tspan x={pos.x} dy="0">
+                  {line1}
+                </tspan>
+              ) : (
+                <>
+                  <tspan x={pos.x} dy="-0.45em">
+                    {line1}
+                  </tspan>
+                  <tspan x={pos.x} dy="1.15em">
+                    {line2}
+                  </tspan>
+                </>
+              )}
             </text>
           );
         })}
@@ -462,7 +473,7 @@ export function CourtCanvas({
           dominantBaseline="central"
           pointerEvents="none"
         >
-          Opp
+          {t('puck.opp', language)}
         </text>
       </g>
 
@@ -490,7 +501,7 @@ export function CourtCanvas({
           dominantBaseline="central"
           pointerEvents="none"
         >
-          Me
+          {t('puck.me', language)}
         </text>
       </g>
     </svg>

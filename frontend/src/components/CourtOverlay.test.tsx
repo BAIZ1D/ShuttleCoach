@@ -147,4 +147,225 @@ describe('CourtOverlay', () => {
     expect(screen.getByTestId('t-point-recovery-marker')).toBeInTheDocument();
     expect(screen.queryByTestId('margin-warning-ring')).toBeNull();
   });
+
+  it('renders cobalt dashed incoming shot arrow and non-interactive midpoint pill in EN and ID when not Serve Start', () => {
+    const { rerender } = render(
+      <svg>
+        <CourtOverlay
+          recommendation={makeRecommendation()}
+          activeRank={1}
+          playerX={2.59}
+          playerY={3.35}
+          opponentX={2.59}
+          opponentY={10.5}
+          incomingStrokeCode={2}
+          language="en"
+          onSelectRank={vi.fn()}
+        />
+      </svg>
+    );
+
+    const incomingArrow = screen.getByTestId('incoming-shot-arrow');
+    expect(incomingArrow).toHaveAttribute('stroke', '#38BDF8');
+    expect(incomingArrow).toHaveAttribute('stroke-dasharray', '10 7');
+    expect(incomingArrow).toHaveAttribute(
+      'marker-end',
+      'url(#arrowhead-incoming)'
+    );
+    expect(incomingArrow).toHaveAttribute('pointer-events', 'none');
+
+    const incomingLabel = screen.getByTestId('incoming-shot-label');
+    expect(incomingLabel).toHaveAttribute('pointer-events', 'none');
+    expect(incomingLabel).toHaveTextContent('↓ Clear');
+
+    rerender(
+      <svg>
+        <CourtOverlay
+          recommendation={makeRecommendation()}
+          activeRank={1}
+          playerX={2.59}
+          playerY={3.35}
+          opponentX={2.59}
+          opponentY={10.5}
+          incomingStrokeCode={2}
+          language="id"
+          onSelectRank={vi.fn()}
+        />
+      </svg>
+    );
+
+    expect(screen.getByTestId('incoming-shot-label')).toHaveTextContent(
+      '↓ Lob'
+    );
+  });
+
+  it('hides incoming shot arrow and midpoint pill during Serve Start (incomingStrokeCode === 10)', () => {
+    render(
+      <svg>
+        <CourtOverlay
+          recommendation={makeRecommendation()}
+          activeRank={1}
+          playerX={2.59}
+          playerY={3.35}
+          opponentX={2.59}
+          opponentY={10.5}
+          incomingStrokeCode={10}
+          language="en"
+          onSelectRank={vi.fn()}
+        />
+      </svg>
+    );
+
+    expect(screen.queryByTestId('incoming-shot-arrow')).toBeNull();
+    expect(screen.queryByTestId('incoming-shot-label')).toBeNull();
+  });
+
+  it('renders arrowheads on all 3 return arrows and static landing target rings on inactive candidates', () => {
+    render(
+      <svg>
+        <CourtOverlay
+          recommendation={makeRecommendation()}
+          activeRank={1}
+          playerX={2.59}
+          playerY={3.35}
+          onSelectRank={vi.fn()}
+        />
+      </svg>
+    );
+
+    expect(screen.getByTestId('trajectory-arrow-1')).toHaveAttribute(
+      'marker-end',
+      'url(#arrowhead-22C55E)'
+    );
+    expect(screen.getByTestId('trajectory-arrow-2')).toHaveAttribute(
+      'marker-end',
+      'url(#arrowhead-F59E0B)'
+    );
+    expect(screen.getByTestId('trajectory-arrow-3')).toHaveAttribute(
+      'marker-end',
+      'url(#arrowhead-F97316)'
+    );
+
+    expect(screen.queryByTestId('target-ring-1')).toBeNull();
+    expect(screen.getByTestId('target-ring-2')).toBeInTheDocument();
+    expect(screen.getByTestId('target-ring-3')).toBeInTheDocument();
+  });
+
+  it('renders 3 localized tappable return pill badges with accessible attributes in EN, ID, and TH', () => {
+    const rec = makeRecommendation({
+      primary: {
+        ...makeRecommendation().primary,
+        stroke_code: 0,
+        stroke_name: 'smash',
+        win_prob: 0.72,
+      },
+    });
+
+    const { rerender } = render(
+      <svg>
+        <CourtOverlay
+          recommendation={rec}
+          activeRank={1}
+          playerX={2.59}
+          playerY={3.35}
+          language="en"
+          onSelectRank={vi.fn()}
+        />
+      </svg>
+    );
+
+    const pill1 = screen.getByTestId('return-pill-1');
+    const pill2 = screen.getByTestId('return-pill-2');
+    const pill3 = screen.getByTestId('return-pill-3');
+
+    expect(pill1).toHaveTextContent('#1 Smash · 72%');
+    expect(pill1).toHaveAttribute('role', 'button');
+    expect(pill1).toHaveAttribute('aria-pressed', 'true');
+    expect(pill1).toHaveAttribute('tabindex', '0');
+
+    expect(pill2).toHaveTextContent('#2 Drop · 54%');
+    expect(pill2).toHaveAttribute('aria-pressed', 'false');
+
+    expect(pill3).toHaveTextContent('#3 Clear · 39%');
+    expect(pill3).toHaveAttribute('aria-pressed', 'false');
+
+    rerender(
+      <svg>
+        <CourtOverlay
+          recommendation={rec}
+          activeRank={1}
+          playerX={2.59}
+          playerY={3.35}
+          language="id"
+          onSelectRank={vi.fn()}
+        />
+      </svg>
+    );
+
+    expect(screen.getByTestId('return-pill-1')).toHaveTextContent(
+      '#1 Smes · 72%'
+    );
+    expect(screen.getByTestId('return-pill-2')).toHaveTextContent(
+      '#2 Dropshot · 54%'
+    );
+    expect(screen.getByTestId('return-pill-3')).toHaveTextContent(
+      '#3 Lob · 39%'
+    );
+
+    rerender(
+      <svg>
+        <CourtOverlay
+          recommendation={rec}
+          activeRank={1}
+          playerX={2.59}
+          playerY={3.35}
+          language="th"
+          onSelectRank={vi.fn()}
+        />
+      </svg>
+    );
+
+    expect(screen.getByTestId('return-pill-1')).toHaveTextContent(
+      '#1 ตบ · 72%'
+    );
+    expect(screen.getByTestId('return-pill-2')).toHaveTextContent(
+      '#2 หยอด · 54%'
+    );
+    expect(screen.getByTestId('return-pill-3')).toHaveTextContent(
+      '#3 เคลียร์ · 39%'
+    );
+  });
+
+  it('selects rank on pill click or Enter/Space and stops pointerDown propagation to prevent puck dragging', () => {
+    const onSelectRank = vi.fn();
+    const onSvgPointerDown = vi.fn();
+
+    render(
+      <svg onPointerDown={onSvgPointerDown}>
+        <CourtOverlay
+          recommendation={makeRecommendation()}
+          activeRank={1}
+          playerX={2.59}
+          playerY={3.35}
+          onSelectRank={onSelectRank}
+        />
+      </svg>
+    );
+
+    const pill2 = screen.getByTestId('return-pill-2');
+    const pill3 = screen.getByTestId('return-pill-3');
+
+    fireEvent.pointerDown(pill2);
+    expect(onSvgPointerDown).not.toHaveBeenCalled();
+
+    fireEvent.click(pill2);
+    expect(onSelectRank).toHaveBeenCalledWith(2);
+
+    fireEvent.keyDown(pill3, { key: 'Enter' });
+    expect(onSelectRank).toHaveBeenCalledWith(3);
+
+    fireEvent.keyDown(pill2, { key: ' ' });
+    expect(onSelectRank).toHaveBeenCalledWith(2);
+    expect(onSelectRank).toHaveBeenCalledTimes(3);
+  });
 });
