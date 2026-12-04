@@ -32,4 +32,22 @@ describe('AudioCueBanner', () => {
     expect(banner.innerHTML).not.toContain('whitespace-nowrap');
     expect(banner).toHaveTextContent(/visual cue/i);
   });
+
+  it('renders Warm-Neutral Light toast in Green theme and Matte Broadcast Slate toast in Dark theme with zero #FACC15', () => {
+    const cue = { id: 2, text: 'Smash to Back Right', usedFallback: false };
+    const { container, rerender } = render(
+      <AudioCueBanner cue={cue} theme="green" />
+    );
+
+    const banner = screen.getByTestId('audio-cue-banner');
+    expect(banner.className).toContain('bg-stone-50/95');
+    expect(banner.className).toContain('border-emerald-700');
+    expect(container.innerHTML).not.toContain('#FACC15');
+
+    rerender(<AudioCueBanner cue={cue} theme="dark" />);
+
+    expect(banner.className).toContain('bg-slate-950/95');
+    expect(banner.className).toContain('border-emerald-500');
+    expect(container.innerHTML).not.toContain('#FACC15');
+  });
 });

@@ -111,4 +111,39 @@ describe('RadialStrokeWheel', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('renders Warm-Neutral Light chrome in Green theme and Matte Broadcast Slate in Dark theme with zero #FACC15', () => {
+    const { container, rerender } = render(
+      <RadialStrokeWheel
+        isOpen={true}
+        selectedCode={2}
+        theme="green"
+        onSelect={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    const sheetPanel = screen.getByTestId('stroke-sheet-panel');
+    expect(sheetPanel.className).toContain('bg-stone-50/95');
+    expect(screen.getByTestId('stroke-option-2').className).toContain(
+      'bg-emerald-700'
+    );
+    expect(container.innerHTML).not.toContain('#FACC15');
+
+    rerender(
+      <RadialStrokeWheel
+        isOpen={true}
+        selectedCode={2}
+        theme="dark"
+        onSelect={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(sheetPanel.className).toContain('bg-slate-900/95');
+    expect(screen.getByTestId('stroke-option-2').className).toContain(
+      'bg-emerald-600'
+    );
+    expect(container.innerHTML).not.toContain('#FACC15');
+  });
 });
