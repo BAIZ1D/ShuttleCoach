@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Minus, Plus, RefreshCw, RotateCcw, Volume2, X } from 'lucide-react';
 import type { VoiceStatus } from '../audio/voiceCoach';
 import { STROKE_OPTIONS } from '../config/policyConfig';
+import type { OfflineStatusState } from '../hooks/useOfflineStatus';
 import {
-  OFFLINE_STATUS_META,
-  type OfflineStatusState,
-} from '../hooks/useOfflineStatus';
+  getLocalizedStrokeName,
+  getOfflineStatusLabel,
+  t,
+} from '../i18n/translations';
 import type { CourtTheme, Language } from '../types/tactical';
 import { getChromeTokens, getOfflinePillClass } from '../utils/themeTokens';
 
@@ -101,7 +103,6 @@ export function SettingsDrawer({
     return null;
   }
 
-  const statusMeta = OFFLINE_STATUS_META[offlineState];
   const hasLatency = latencyMs !== null && Number.isFinite(latencyMs);
   const chrome = getChromeTokens(theme);
   const isDark = theme === 'dark';
@@ -116,7 +117,7 @@ export function SettingsDrawer({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Tactical Settings"
+      aria-label={t('settings.dialogAria', language)}
       className={`fixed inset-0 z-50 flex justify-end ${chrome.scrim} backdrop-blur-sm`}
       onClick={onClose}
     >
@@ -129,13 +130,13 @@ export function SettingsDrawer({
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className={`text-lg font-semibold ${chrome.textPrimary}`}>
-              Settings
+              {t('settings.title', language)}
             </h2>
             <span
               data-testid="engine-status-pill"
               className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getOfflinePillClass(offlineState, theme)}`}
             >
-              {statusMeta.label}
+              {getOfflineStatusLabel(offlineState, language)}
             </span>
             {hasLatency && (
               <span
@@ -148,7 +149,7 @@ export function SettingsDrawer({
           </div>
           <button
             type="button"
-            aria-label="Close Settings"
+            aria-label={t('settings.closeAria', language)}
             onClick={onClose}
             className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full transition focus:outline-none focus-visible:ring-2 ${chrome.textSecondary} ${chrome.surfaceCardHover} ${chrome.focusRing}`}
           >
@@ -161,7 +162,7 @@ export function SettingsDrawer({
             data-testid="sw-update-banner"
             className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-xs ${chrome.updateBanner}`}
           >
-            <span>New app update cached</span>
+            <span>{t('settings.updateCached', language)}</span>
             <button
               type="button"
               onClick={onApplyUpdate}
@@ -172,149 +173,15 @@ export function SettingsDrawer({
               }`}
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Refresh
+              {t('settings.refresh', language)}
             </button>
           </div>
         )}
 
-        {/* Score Steppers (0-30) */}
-        <div
-          data-testid="score-steppers-grid"
-          className="grid grid-cols-1 sm:grid-cols-2 gap-3"
-        >
-          <div className={`rounded-xl border p-3 ${chrome.surfaceCard}`}>
-            <span className={`block text-xs font-semibold ${chrome.textMuted}`}>
-              Acting Score
-            </span>
-            <div className="mt-2 flex items-center justify-between">
-              <button
-                type="button"
-                aria-label="Decrease Acting Score"
-                onClick={() => onSetActingScore(clampScore(actingScore - 1))}
-                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
-              >
-                <Minus className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <span
-                className={`text-xl font-semibold tabular-nums ${chrome.textPrimary}`}
-              >
-                {actingScore}
-              </span>
-              <button
-                type="button"
-                aria-label="Increase Acting Score"
-                onClick={() => onSetActingScore(clampScore(actingScore + 1))}
-                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          <div className={`rounded-xl border p-3 ${chrome.surfaceCard}`}>
-            <span className={`block text-xs font-semibold ${chrome.textMuted}`}>
-              Opponent Score
-            </span>
-            <div className="mt-2 flex items-center justify-between">
-              <button
-                type="button"
-                aria-label="Decrease Opponent Score"
-                onClick={() =>
-                  onSetOpponentScore(clampScore(opponentScore - 1))
-                }
-                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
-              >
-                <Minus className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <span
-                className={`text-xl font-semibold tabular-nums ${chrome.textPrimary}`}
-              >
-                {opponentScore}
-              </span>
-              <button
-                type="button"
-                aria-label="Increase Opponent Score"
-                onClick={() =>
-                  onSetOpponentScore(clampScore(opponentScore + 1))
-                }
-                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Ball Round & Serve Start Toggle */}
-        <div className={`rounded-xl border p-3 space-y-3 ${chrome.surfaceCard}`}>
-          <div className="flex items-center justify-between">
-            <span className={`text-sm font-semibold ${chrome.textPrimary}`}>
-              Ball Round
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-label="Decrease Ball Round"
-                onClick={() => onSetBallRound(Math.max(1, ballRound - 1))}
-                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
-              >
-                <Minus className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <span
-                className={`min-w-[2ch] text-center text-lg font-semibold tabular-nums ${chrome.textPrimary}`}
-              >
-                {ballRound}
-              </span>
-              <button
-                type="button"
-                aria-label="Increase Ball Round"
-                onClick={() => onSetBallRound(ballRound + 1)}
-                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            aria-pressed={ballRound === 1}
-            onClick={() => onSetBallRound(ballRound === 1 ? 3 : 1)}
-            className={`w-full min-h-[48px] rounded-lg border px-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
-              ballRound === 1 ? chrome.goldSoft : chrome.surfaceControl
-            }`}
-          >
-            Serve Start (Round 1)
-          </button>
-        </div>
-
-        {/* Accessible Incoming Stroke Selector (D-07) */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="incoming-stroke-select"
-            className={`block text-xs font-semibold ${chrome.textMuted}`}
-          >
-            Incoming Stroke (Accessible Selector)
-          </label>
-          <select
-            id="incoming-stroke-select"
-            aria-label="Incoming Stroke"
-            value={incomingCode}
-            onChange={(e) => onSelectStroke(Number(e.target.value))}
-            className={`w-full min-h-[48px] rounded-xl border px-3 text-base capitalize focus:outline-none focus-visible:ring-2 ${chrome.surfaceInput} ${chrome.focusRing}`}
-          >
-            {STROKE_OPTIONS.map((opt) => (
-              <option key={opt.code} value={opt.code}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Language Selector */}
-        <div className="space-y-1.5">
+        {/* Prominent Top Language Selector */}
+        <div data-testid="language-selector-section" className="space-y-1.5">
           <span className={`block text-xs font-semibold ${chrome.textMuted}`}>
-            Coaching Language
+            {t('settings.coachingLanguage', language)}
           </span>
           <div className="grid grid-cols-4 gap-2">
             {LANGUAGES.map((lang) => (
@@ -335,10 +202,144 @@ export function SettingsDrawer({
           </div>
         </div>
 
+        {/* Score Steppers (0-30) */}
+        <div
+          data-testid="score-steppers-grid"
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+        >
+          <div className={`rounded-xl border p-3 ${chrome.surfaceCard}`}>
+            <span className={`block text-xs font-semibold ${chrome.textMuted}`}>
+              {t('settings.myScore', language)}
+            </span>
+            <div className="mt-2 flex items-center justify-between">
+              <button
+                type="button"
+                aria-label={t('settings.decreaseMyScore', language)}
+                onClick={() => onSetActingScore(clampScore(actingScore - 1))}
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
+              >
+                <Minus className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <span
+                className={`text-xl font-semibold tabular-nums ${chrome.textPrimary}`}
+              >
+                {actingScore}
+              </span>
+              <button
+                type="button"
+                aria-label={t('settings.increaseMyScore', language)}
+                onClick={() => onSetActingScore(clampScore(actingScore + 1))}
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <div className={`rounded-xl border p-3 ${chrome.surfaceCard}`}>
+            <span className={`block text-xs font-semibold ${chrome.textMuted}`}>
+              {t('settings.opponentScore', language)}
+            </span>
+            <div className="mt-2 flex items-center justify-between">
+              <button
+                type="button"
+                aria-label={t('settings.decreaseOpponentScore', language)}
+                onClick={() =>
+                  onSetOpponentScore(clampScore(opponentScore - 1))
+                }
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
+              >
+                <Minus className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <span
+                className={`text-xl font-semibold tabular-nums ${chrome.textPrimary}`}
+              >
+                {opponentScore}
+              </span>
+              <button
+                type="button"
+                aria-label={t('settings.increaseOpponentScore', language)}
+                onClick={() =>
+                  onSetOpponentScore(clampScore(opponentScore + 1))
+                }
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Rally Shot Counter & Serve Start Toggle */}
+        <div className={`rounded-xl border p-3 space-y-3 ${chrome.surfaceCard}`}>
+          <div className="flex items-center justify-between">
+            <span className={`text-sm font-semibold ${chrome.textPrimary}`}>
+              {t('settings.rallyShot', language)}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label={t('settings.decreaseRallyShot', language)}
+                onClick={() => onSetBallRound(Math.max(1, ballRound - 1))}
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
+              >
+                <Minus className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <span
+                className={`min-w-[2ch] text-center text-lg font-semibold tabular-nums ${chrome.textPrimary}`}
+              >
+                {ballRound}
+              </span>
+              <button
+                type="button"
+                aria-label={t('settings.increaseRallyShot', language)}
+                onClick={() => onSetBallRound(ballRound + 1)}
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            aria-pressed={ballRound === 1}
+            onClick={() => onSetBallRound(ballRound === 1 ? 3 : 1)}
+            className={`w-full min-h-[48px] rounded-lg border px-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
+              ballRound === 1 ? chrome.goldSoft : chrome.surfaceControl
+            }`}
+          >
+            {t('settings.serveStartBtn', language)}
+          </button>
+        </div>
+
+        {/* Accessible Incoming Shot Selector */}
+        <div className="space-y-1.5">
+          <label
+            htmlFor="incoming-stroke-select"
+            className={`block text-xs font-semibold ${chrome.textMuted}`}
+          >
+            {t('settings.incomingShotLabel', language)}
+          </label>
+          <select
+            id="incoming-stroke-select"
+            aria-label={t('settings.incomingShotLabel', language)}
+            value={incomingCode}
+            onChange={(e) => onSelectStroke(Number(e.target.value))}
+            className={`w-full min-h-[48px] rounded-xl border px-3 text-base focus:outline-none focus-visible:ring-2 ${chrome.surfaceInput} ${chrome.focusRing}`}
+          >
+            {STROKE_OPTIONS.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {getLocalizedStrokeName(opt.code, language)}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {/* Court Theme Selector */}
         <div className="space-y-1.5">
           <span className={`block text-xs font-semibold ${chrome.textMuted}`}>
-            Court Theme
+            {t('settings.courtTheme', language)}
           </span>
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -351,7 +352,7 @@ export function SettingsDrawer({
                   : chrome.surfaceControl
               }`}
             >
-              Tournament Green
+              {t('settings.themeGreen', language)}
             </button>
             <button
               type="button"
@@ -363,12 +364,12 @@ export function SettingsDrawer({
                   : chrome.surfaceControl
               }`}
             >
-              High-Contrast Dark
+              {t('settings.themeDark', language)}
             </button>
           </div>
         </div>
 
-        {/* Independent Incoming Shuttle Toggle */}
+        {/* Independent Shuttle Marker Toggle */}
         <button
           type="button"
           aria-pressed={independentShuttle}
@@ -377,14 +378,17 @@ export function SettingsDrawer({
             independentShuttle ? chrome.accentSoft : chrome.surfaceControl
           }`}
         >
-          Incoming Shuttle Drag: {independentShuttle ? 'Independent' : 'Synced'}
+          {t('settings.shuttleDragLabel', language)}:{' '}
+          {independentShuttle
+            ? t('settings.shuttleIndependent', language)
+            : t('settings.shuttleSynced', language)}
         </button>
 
-        {/* Voice Coaching (TTS) */}
+        {/* Voice Coaching */}
         <div className={`rounded-xl border p-3 space-y-2 ${chrome.surfaceCard}`}>
           <div className="flex items-center justify-between gap-2">
             <span className={`text-xs font-semibold ${chrome.textSecondary}`}>
-              Voice Coaching (TTS)
+              {t('settings.voiceCoaching', language)}
             </span>
             <span
               data-testid="voice-status-pill"
@@ -393,8 +397,8 @@ export function SettingsDrawer({
               }`}
             >
               {voiceStatus === 'ready'
-                ? 'Voice Ready'
-                : 'Voice Unavailable — Visual Cues Active'}
+                ? t('settings.voiceReady', language)
+                : t('settings.voiceUnavailable', language)}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -407,35 +411,40 @@ export function SettingsDrawer({
               }`}
             >
               <Volume2 className="h-4 w-4" aria-hidden="true" />
-              <span>Voice Cues: {voiceEnabled ? 'ON' : 'OFF'}</span>
+              <span>
+                {voiceEnabled
+                  ? t('settings.voiceCuesOn', language)
+                  : t('settings.voiceCuesOff', language)}
+              </span>
             </button>
             <button
               type="button"
               onClick={() => onTestVoice?.()}
               className={`min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
             >
-              Test Voice
+              {t('settings.testVoice', language)}
             </button>
           </div>
         </div>
 
-        {/* Tier-2 Anonymous Telemetry (Opt-In) */}
+        {/* Online Sync & Anonymous Practice Stats */}
         <div className={`rounded-xl border p-3 space-y-2 ${chrome.surfaceCard}`}>
           <div className="flex items-center justify-between gap-2">
             <span className={`text-xs font-semibold ${chrome.textSecondary}`}>
-              Anonymous Telemetry (Opt-In)
+              {t('settings.onlineSync', language)}
             </span>
             {remoteModelVersion && (
               <span
                 className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${readyBadgeClass}`}
               >
-                Tier-2 v{remoteModelVersion}
+                {t('settings.syncVersion', language, {
+                  version: remoteModelVersion,
+                })}
               </span>
             )}
           </div>
           <p className={`text-[11px] leading-relaxed ${chrome.textMuted}`}>
-            Zero PII or device IDs. Batches (&lt;= 50 rally events) flush
-            silently on page hide only when enabled.
+            {t('settings.privacyNote', language)}
           </p>
           <button
             type="button"
@@ -445,15 +454,17 @@ export function SettingsDrawer({
               telemetryOptIn ? chrome.accentSoft : chrome.surfaceControl
             }`}
           >
-            Telemetry Sharing: {telemetryOptIn ? 'ON (Anonymous)' : 'OFF'}
+            {telemetryOptIn
+              ? t('settings.sharePracticeStatsOn', language)
+              : t('settings.sharePracticeStatsOff', language)}
           </button>
         </div>
 
-        {/* Live Camera & Calibration (v2) */}
+        {/* Live Camera Coach & Court Line Setup */}
         <div className={`rounded-xl border p-3 space-y-2 ${chrome.surfaceCard}`}>
           <div className="flex items-center justify-between gap-2">
             <span className={`text-xs font-semibold ${chrome.textSecondary}`}>
-              Live Camera &amp; Calibration (v2)
+              {t('settings.liveCameraCoach', language)}
             </span>
             <span
               data-testid="calibration-status-badge"
@@ -461,12 +472,13 @@ export function SettingsDrawer({
                 isCalibrated ? readyBadgeClass : neutralPillClass
               }`}
             >
-              {isCalibrated ? 'Calibrated' : 'Not Calibrated'}
+              {isCalibrated
+                ? t('settings.courtSetupReady', language)
+                : t('settings.courtSetupNeeded', language)}
             </span>
           </div>
           <p className={`text-[11px] leading-relaxed ${chrome.textMuted}`}>
-            Tap 4 clockwise singles corners to compute an offline 3×3 DLT
-            homography matrix.
+            {t('settings.courtSetupDesc', language)}
           </p>
           <div className="grid grid-cols-1 gap-2">
             <button
@@ -474,54 +486,53 @@ export function SettingsDrawer({
               onClick={() => onOpenCalibration?.()}
               className={`w-full min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.goldSoft} ${chrome.focusRing}`}
             >
-              Calibrate Court (4-Point)
+              {t('settings.courtLineSetup', language)}
             </button>
             <button
               type="button"
               onClick={() => onOpenLiveCamera?.()}
               className={`w-full min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.accentSoft} ${chrome.focusRing}`}
             >
-              Launch Live Camera (v2)
+              {t('settings.startLiveCamera', language)}
             </button>
           </div>
         </div>
 
-        {/* Personalized Drills (v2) */}
+        {/* Practice Drills */}
         <div className={`rounded-xl border p-3 space-y-2 ${chrome.surfaceCard}`}>
           <div className="flex items-center justify-between gap-2">
             <span className={`text-xs font-semibold ${chrome.textSecondary}`}>
-              Personalized Drills (v2)
+              {t('settings.practiceDrills', language)}
             </span>
             {weaknessCount > 0 && (
               <span
                 data-testid="settings-weakness-count-badge"
                 className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${chrome.goldBadge}`}
               >
-                {weaknessCount} logged
+                {t('settings.loggedCount', language, { count: weaknessCount })}
               </span>
             )}
           </div>
           <p className={`text-[11px] leading-relaxed ${chrome.textMuted}`}>
-            Generate a 2–4 week progressive multi-shuttle plan from your logged
-            tactical gaps.
+            {t('settings.practiceDrillsDesc', language)}
           </p>
           <button
             type="button"
             onClick={() => onOpenDrillPlan?.()}
             className={`w-full min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.goldSoft} ${chrome.focusRing}`}
           >
-            Personalized Drills
+            {t('settings.openPracticeDrills', language)}
           </button>
         </div>
 
-        {/* Video Analysis (v2 Preview) */}
+        {/* Match Video Analysis */}
         <div className={`rounded-xl border p-3 space-y-2 ${chrome.surfaceCard}`}>
           <div className="flex items-center justify-between gap-2">
             <span className={`text-xs font-semibold ${chrome.textSecondary}`}>
-              Video Analysis (v2 Preview)
+              {t('settings.matchVideoAnalysis', language)}
             </span>
             <span className={`text-[11px] ${chrome.textMuted}`}>
-              MP4 / MOV (H.264), &lt;= 50 MB
+              {t('settings.videoFormatLimit', language)}
             </span>
           </div>
           <button
@@ -529,7 +540,7 @@ export function SettingsDrawer({
             onClick={() => onOpenVideoAnalysis?.()}
             className={`w-full min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.goldSoft} ${chrome.focusRing}`}
           >
-            Upload &amp; Analyze Clip (v2)
+            {t('settings.analyzeMatchVideo', language)}
           </button>
         </div>
 
@@ -541,7 +552,7 @@ export function SettingsDrawer({
             className={`flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Reset Rally
+            {t('settings.resetRally', language)}
           </button>
 
           {!confirmResetSettings ? (
@@ -550,7 +561,7 @@ export function SettingsDrawer({
               onClick={() => setConfirmResetSettings(true)}
               className={`w-full min-h-[48px] rounded-xl border px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.dangerSoft} ${chrome.focusRing}`}
             >
-              Reset Settings
+              {t('settings.resetSettings', language)}
             </button>
           ) : (
             <div
@@ -561,8 +572,7 @@ export function SettingsDrawer({
               }`}
             >
               <p className={`text-xs ${chrome.textPrimary}`}>
-                Restore default English language, Neutral persona, and
-                Tournament Green theme?
+                {t('settings.resetConfirmBody', language)}
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -573,14 +583,14 @@ export function SettingsDrawer({
                   }}
                   className={`min-h-[48px] rounded-lg bg-red-600 px-3 text-xs font-semibold text-white transition hover:bg-red-700 focus:outline-none focus-visible:ring-2 ${chrome.focusRing}`}
                 >
-                  Confirm Reset
+                  {t('settings.confirmReset', language)}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmResetSettings(false)}
                   className={`min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
                 >
-                  Cancel
+                  {t('settings.keepSettings', language)}
                 </button>
               </div>
             </div>

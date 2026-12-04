@@ -1,6 +1,19 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { Language } from '../types/tactical';
 import { SettingsDrawer } from './SettingsDrawer';
+
+const FORBIDDEN_JARGON = [
+  'Acting Score',
+  'Ball Round',
+  'DLT',
+  'homography',
+  'TTS',
+  'Tier-2',
+  'PII',
+  '(v2',
+  '(v2 Preview)',
+];
 
 function makeProps(overrides = {}) {
   return {
@@ -9,7 +22,7 @@ function makeProps(overrides = {}) {
     opponentScore: 8,
     ballRound: 3,
     incomingCode: 2,
-    language: 'en' as const,
+    language: 'en' as Language,
     theme: 'green' as const,
     independentShuttle: false,
     onClose: vi.fn(),
@@ -27,6 +40,48 @@ function makeProps(overrides = {}) {
 }
 
 describe('SettingsDrawer', () => {
+  it('places the 4-language switcher prominently near the top before score steppers', () => {
+    render(<SettingsDrawer {...makeProps()} />);
+
+    const languageSection = screen.getByTestId('language-selector-section');
+    const scoreGrid = screen.getByTestId('score-steppers-grid');
+    expect(
+      languageSection.compareDocumentPosition(scoreGrid) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    for (const label of ['EN', 'ID', 'MS', 'TH']) {
+      expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+    }
+  });
+
+  it('renders zero forbidden jargon strings across all 4 languages (EN, ID, MS, TH)', () => {
+    const languages: Language[] = ['en', 'id', 'ms', 'th'];
+
+    for (const lang of languages) {
+      const { container, unmount } = render(
+        <SettingsDrawer
+          {...makeProps({
+            language: lang,
+            offlineState: 'ready',
+            remoteModelVersion: '1.2.0',
+            weaknessCount: 4,
+            isCalibrated: true,
+            voiceStatus: 'ready',
+            voiceEnabled: true,
+            telemetryOptIn: true,
+          })}
+        />
+      );
+
+      const text = container.textContent ?? '';
+      for (const term of FORBIDDEN_JARGON) {
+        expect(text).not.toContain(term);
+      }
+      unmount();
+    }
+  });
+
   it('renders 4-state engine-status-pill, latency pill, update notice, and clamps score steppers to 0..30', () => {
     const onSetActingScore = vi.fn();
     const onSetOpponentScore = vi.fn();
@@ -48,7 +103,7 @@ describe('SettingsDrawer', () => {
     );
 
     expect(screen.getByTestId('engine-status-pill')).toHaveTextContent(
-      'Preview Engine'
+      'Quick Coach'
     );
     expect(screen.getByTestId('settings-latency-pill')).toHaveTextContent(
       '25 ms'
@@ -59,10 +114,14 @@ describe('SettingsDrawer', () => {
     fireEvent.click(screen.getByRole('button', { name: /refresh/i }));
     expect(onApplyUpdate).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByLabelText('Increase Acting Score'));
+    expect(screen.getByText('My Score')).toBeInTheDocument();
+    expect(screen.getByText('Opponent Score')).toBeInTheDocument();
+    expect(screen.getByText('Rally Shot #')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('Increase my score'));
     expect(onSetActingScore).toHaveBeenCalledWith(30);
 
-    fireEvent.click(screen.getByLabelText('Decrease Opponent Score'));
+    fireEvent.click(screen.getByLabelText('Decrease opponent score'));
     expect(onSetOpponentScore).toHaveBeenCalledWith(0);
 
     rerender(
@@ -74,7 +133,7 @@ describe('SettingsDrawer', () => {
       />
     );
     expect(screen.getByTestId('engine-status-pill')).toHaveTextContent(
-      'Warming AI…'
+      'Loading Coach…'
     );
     expect(
       screen.queryByTestId('settings-latency-pill')
@@ -105,7 +164,7 @@ describe('SettingsDrawer', () => {
     );
   });
 
-  it('toggles Serve Start (Round 1), language, theme, and independent shuttle', () => {
+  it('toggles Serve Start (Shot 1), language, theme, and independent shuttle', () => {
     const onSetBallRound = vi.fn();
     const onSetLanguage = vi.fn();
     const onSetTheme = vi.fn();
@@ -128,40 +187,48 @@ describe('SettingsDrawer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ID' }));
     expect(onSetLanguage).toHaveBeenCalledWith('id');
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /high-contrast dark/i })
-    );
+    fireEvent.click(screen.getByRole('button', { name: /broadcast dark/i }));
     expect(onSetTheme).toHaveBeenCalledWith('dark');
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /incoming shuttle drag/i })
-    );
+    fireEvent.click(screen.getByRole('button', { name: /shuttle marker/i }));
     expect(onSetIndependentShuttle).toHaveBeenCalledWith(true);
   });
 
-  it('requires inline two-tap confirmation for Reset Settings', () => {
+  it('requires inline two-tap confirmation for Reset Settings with Confirm Reset and Keep Settings', () => {
     const onResetSettings = vi.fn();
     render(<SettingsDrawer {...makeProps({ onResetSettings })} />);
 
     fireEvent.click(screen.getByRole('button', { name: /reset settings/i }));
     expect(onResetSettings).not.toHaveBeenCalled();
     expect(
-      screen.getByText(/restore default english language/i)
+      screen.getByText(
+        /restore default english language, all playstyles, and tournament green court/i
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /keep settings/i })
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /confirm reset/i }));
     expect(onResetSettings).toHaveBeenCalledTimes(1);
   });
 
-  it('defaults telemetry opt-in to OFF, toggles it, stacks score steppers on narrow screens, uses 16px select, and omits Test v2 Staging Handshake', () => {
+  it('defaults Online Sync practice stats to OFF, toggles it, renders localized incoming shot options, and uses plain-language camera/drill/video labels', () => {
     const onSetTelemetryOptIn = vi.fn();
     const onOpenVideoAnalysis = vi.fn();
+    const onOpenCalibration = vi.fn();
+    const onOpenLiveCamera = vi.fn();
+    const onOpenDrillPlan = vi.fn();
 
-    render(
+    const { rerender } = render(
       <SettingsDrawer
         {...makeProps({
           onSetTelemetryOptIn,
           onOpenVideoAnalysis,
+          onOpenCalibration,
+          onOpenLiveCamera,
+          onOpenDrillPlan,
+          remoteModelVersion: '1.0',
         })}
       />
     );
@@ -170,31 +237,60 @@ describe('SettingsDrawer', () => {
     expect(scoreGrid.className).toContain('grid-cols-1');
     expect(scoreGrid.className).toContain('sm:grid-cols-2');
 
-    const incomingSelect = screen.getByLabelText('Incoming Stroke');
+    const incomingSelect = screen.getByLabelText('Incoming Shot');
     expect(incomingSelect.className).toContain('text-base');
     expect(incomingSelect.className).not.toContain('text-sm');
+    expect(incomingSelect).toHaveTextContent('Smash');
+    expect(incomingSelect).toHaveTextContent('Net Shot');
 
+    expect(screen.getByText('Online Sync')).toBeInTheDocument();
+    expect(
+      screen.getByText(/no personal data or device ids saved/i)
+    ).toBeInTheDocument();
     const telemetryBtn = screen.getByRole('button', {
-      name: /telemetry sharing: off/i,
+      name: /share anonymous practice stats: off/i,
     });
     expect(telemetryBtn).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(telemetryBtn);
     expect(onSetTelemetryOptIn).toHaveBeenCalledWith(true);
 
-    expect(screen.getByText('Video Analysis (v2 Preview)')).toBeInTheDocument();
-    expect(
-      screen.getByText(/MP4 \/ MOV \(H\.264\), <= 50 MB/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText('Live Camera Coach')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Court Line Setup' }));
+    expect(onOpenCalibration).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Start Live Camera' }));
+    expect(onOpenLiveCamera).toHaveBeenCalledTimes(1);
 
+    expect(screen.getByText('Practice Drills')).toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole('button', { name: /upload & analyze clip \(v2\)/i })
+      screen.getByRole('button', { name: 'Open Practice Drills' })
+    );
+    expect(onOpenDrillPlan).toHaveBeenCalledTimes(1);
+
+    expect(screen.getByText('Match Video Analysis')).toBeInTheDocument();
+    expect(
+      screen.getByText(/mp4 or mov clip, up to 50 mb/i)
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Analyze Match Video' })
     );
     expect(onOpenVideoAnalysis).toHaveBeenCalledTimes(1);
 
-    expect(screen.queryByText(/Test v2 Staging Handshake/i)).toBeNull();
+    // Verify localized labels & incoming stroke options in ID and TH
+    rerender(<SettingsDrawer {...makeProps({ language: 'id' })} />);
+    expect(screen.getByText('Skor Saya')).toBeInTheDocument();
+    expect(screen.getByText('Pukulan Reli #')).toBeInTheDocument();
+    expect(screen.getByLabelText('Pukulan Datang')).toHaveTextContent('Smes');
+    expect(screen.getByLabelText('Pukulan Datang')).toHaveTextContent(
+      'Netting'
+    );
+
+    rerender(<SettingsDrawer {...makeProps({ language: 'th' })} />);
+    expect(screen.getByText('คะแนนของฉัน')).toBeInTheDocument();
+    expect(screen.getByLabelText('ลูกที่พุ่งมา')).toHaveTextContent('ตบ');
+    expect(screen.getByLabelText('ลูกที่พุ่งมา')).toHaveTextContent('หน้าเน็ต');
   });
 
-  it('displays voice coaching toggle (default OFF), Test Voice button, and Voice Unavailable status pill', () => {
+  it('displays voice coaching toggle (default OFF), Test Voice button, and localized voice status pill', () => {
     const onToggleVoice = vi.fn();
     const onTestVoice = vi.fn();
 
@@ -209,8 +305,9 @@ describe('SettingsDrawer', () => {
       />
     );
 
+    expect(screen.getByText('Voice Coaching')).toBeInTheDocument();
     expect(screen.getByTestId('voice-status-pill')).toHaveTextContent(
-      'Voice Unavailable — Visual Cues Active'
+      'Visual & Vibrate Only'
     );
 
     const toggleBtn = screen.getByRole('button', { name: /voice cues: off/i });
