@@ -13,7 +13,7 @@ export interface OfflineStatusMeta {
 export const OFFLINE_STATUS_META: Record<OfflineStatusState, OfflineStatusMeta> =
   {
     warming: {
-      label: 'Warming AI…',
+      label: 'Loading Coach…',
       dotClass: 'bg-amber-400 animate-pulse',
       pillClass: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
     },
@@ -28,7 +28,7 @@ export const OFFLINE_STATUS_META: Record<OfflineStatusState, OfflineStatusMeta> 
       pillClass: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
     },
     preview: {
-      label: 'Preview Engine',
+      label: 'Quick Coach',
       dotClass: 'bg-slate-400',
       pillClass: 'border-slate-600/60 bg-slate-800/80 text-slate-300',
     },

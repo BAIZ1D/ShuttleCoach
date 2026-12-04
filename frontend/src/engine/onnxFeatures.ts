@@ -5,8 +5,10 @@ import {
   TACTICAL_COACHING_MATRIX,
   T_POINTS,
 } from '../config/policyConfig';
+import { formatDifferentialBadge } from '../i18n/translations';
 import type {
   CandidateRecommendation,
+  DifferentialMeta,
   Persona,
   TacticalQuery,
   TacticalRecommendation,
@@ -88,10 +90,6 @@ function clampInt(
     return fallback;
   }
   return Math.round(clamp(value, min, max));
-}
-
-function toTitleCase(text: string): string {
-  return text.replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
 /**
@@ -431,17 +429,19 @@ export function buildTacticalRecommendation(params: {
     cand.rank = idx + 1;
   });
 
+  let differentialMeta: DifferentialMeta | null = null;
   let differentialBadge: string | null = null;
   if (query.persona !== 'Neutral' && query.persona in REGIONAL_BOOSTS) {
     const primaryCode = hydrated[0].stroke_code;
     const baseP = Number(baselineProbs[primaryCode] ?? 0);
     const persP = Number(adjustedProbs[primaryCode] ?? 0);
     const deltaPct = Math.round((persP - baseP) * 1000) / 10;
-    const sign = deltaPct >= 0 ? '+' : '';
-    const deltaStr = Number.isInteger(deltaPct)
-      ? String(deltaPct)
-      : deltaPct.toFixed(1);
-    differentialBadge = `${sign}${deltaStr}% ${toTitleCase(hydrated[0].stroke_name)} Likelihood under ${query.persona} Tactical DNA`;
+    differentialMeta = {
+      delta_pct: deltaPct,
+      stroke_code: primaryCode,
+      persona: query.persona,
+    };
+    differentialBadge = formatDifferentialBadge(differentialMeta, 'en');
   }
 
   return {
@@ -449,5 +449,6 @@ export function buildTacticalRecommendation(params: {
     alternatives: hydrated.slice(1, 3),
     active_persona: query.persona,
     differential_badge: differentialBadge,
+    differential_meta: differentialMeta,
   };
 }
