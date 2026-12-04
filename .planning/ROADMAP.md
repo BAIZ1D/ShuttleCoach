@@ -114,7 +114,7 @@
 | 12. Server-Side Video Clip Analysis | v2.0 | 2/2 | Complete | 2026-11-17 |
 | 13. Personalized Drill Generator & v2.0 Verification | v2.0 | 2/2 | Complete | 2026-11-17 |
 | 14. Codebase Reliability Fixes & Zero-Clipping Mobile Shell | v2.1 | 3/3 | Complete    | 2026-11-20 |
-| 15. Authentic BWF Tournament Court & Visual Redesign | v2.1 | 0/TBD | Not started | - |
+| 15. Authentic BWF Tournament Court & Visual Redesign | v2.1 | 1/4 | In Progress|  |
 | 16. Intuitive Shot Visualization & Plain-Language Localized UX | v2.1 | 0/TBD | Not started | - |
 | 17. Persistent Collapsible Split / Mini-Player Media Dock | v2.1 | 0/TBD | Not started | - |
 | 18. Automated Multi-Viewport Playwright Suite & Real-Device Validation | v2.1 | 0/TBD | Not started | - |
