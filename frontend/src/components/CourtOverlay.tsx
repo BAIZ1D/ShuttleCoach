@@ -1,7 +1,14 @@
 import { T_POINTS } from '../config/policyConfig';
 import type { ActiveRank } from '../hooks/useTacticalBoard';
-import type { TacticalRecommendation } from '../types/tactical';
-import { buildTrajectoryPath, getConfidenceColor } from '../utils/bezierPath';
+import { getLocalizedStrokeName, t } from '../i18n/translations';
+import type { Language, TacticalRecommendation } from '../types/tactical';
+import {
+  buildIncomingTrajectory,
+  buildTrajectoryPath,
+  computeReturnPillLayouts,
+  estimateSvgPillWidth,
+  getConfidenceColor,
+} from '../utils/bezierPath';
 import { COURT, metersToSvg } from '../utils/courtGeometry';
 
 export interface CourtOverlayProps {
@@ -11,7 +18,21 @@ export interface CourtOverlayProps {
   playerY: number;
   shuttleX?: number | null;
   shuttleY?: number | null;
+  opponentX?: number;
+  opponentY?: number;
+  incomingStrokeCode?: number;
+  language?: Language;
   onSelectRank: (rank: ActiveRank) => void;
+}
+
+function getPctAccentColor(winProb: number): string {
+  if (!Number.isFinite(winProb) || winProb < 0.45) {
+    return '#FB923C';
+  }
+  if (winProb >= 0.6) {
+    return '#4ADE80';
+  }
+  return '#FBBF24';
 }
 
 const ZONE_Y_BANDS: ReadonlyArray<readonly [number, number]> = [
@@ -53,6 +74,10 @@ export function CourtOverlay({
   playerY,
   shuttleX,
   shuttleY,
+  opponentX,
+  opponentY,
+  incomingStrokeCode,
+  language = 'en',
   onSelectRank,
 }: CourtOverlayProps) {
   if (!recommendation) {
@@ -84,16 +109,89 @@ export function CourtOverlay({
     T_POINTS.PLAYER_T_Y_M
   );
 
-  // Render inactive arrows first so active arrow always sits on top
+  // Incoming shot geometry (hidden during Serve Start code === 10)
+  const showIncomingShot =
+    typeof opponentX === 'number' &&
+    Number.isFinite(opponentX) &&
+    typeof opponentY === 'number' &&
+    Number.isFinite(opponentY) &&
+    incomingStrokeCode !== 10;
+
+  const incomingShot = showIncomingShot
+    ? (() => {
+        const oppSvg = metersToSvg(opponentX, opponentY);
+        const geometry = buildIncomingTrajectory(
+          oppSvg.x,
+          oppSvg.y,
+          startSvg.x,
+          startSvg.y,
+          34,
+          30
+        );
+        const strokeName = getLocalizedStrokeName(
+          incomingStrokeCode ?? 2,
+          language
+        );
+        const labelText = `↓ ${strokeName}`;
+        const pillHeight = 36;
+        const pillWidth = estimateSvgPillWidth(labelText, 22, 24);
+        return {
+          geometry,
+          strokeName,
+          labelText,
+          pillWidth,
+          pillHeight,
+        };
+      })()
+    : null;
+
+  // Render inactive arrows and pills first so active arrow & pill always sit on top
   const orderedCandidates = [...candidates].sort((a, b) => {
     if (a.rank === activeCandidate.rank) return 1;
     if (b.rank === activeCandidate.rank) return -1;
     return a.rank - b.rank;
   });
 
+  const orderedCandidateMeta = orderedCandidates.map((candidate) => {
+    const endSvg = metersToSvg(candidate.landing_x_m, candidate.landing_y_m);
+    const strokeLabel = getLocalizedStrokeName(candidate.stroke_code, language);
+    const winPct = Math.round(candidate.win_prob * 100);
+    const fullLabel = `#${candidate.rank} ${strokeLabel} · ${winPct}%`;
+    const isActive = candidate.rank === activeCandidate.rank;
+    return {
+      candidate,
+      endSvg,
+      strokeLabel,
+      winPct,
+      fullLabel,
+      isActive,
+    };
+  });
+
+  const returnPillLayouts = computeReturnPillLayouts(
+    orderedCandidateMeta.map((item) => ({
+      rank: item.candidate.rank,
+      targetX: item.endSvg.x,
+      targetY: item.endSvg.y,
+      label: item.fullLabel,
+      isActive: item.isActive,
+    }))
+  );
+
   return (
     <g data-testid="court-overlay">
       <defs>
+        <marker
+          id="arrowhead-incoming"
+          markerWidth="8"
+          markerHeight="8"
+          refX="6.5"
+          refY="4"
+          orient="auto"
+          markerUnits="strokeWidth"
+        >
+          <path d="M 0 0.8 L 7.5 4 L 0 7.2 Z" fill="#38BDF8" />
+        </marker>
         {(['#22C55E', '#F59E0B', '#F97316'] as const).map((hex) => {
           const safeId = `arrowhead-${hex.slice(1)}`;
           return (
@@ -128,12 +226,52 @@ export function CourtOverlay({
         />
       )}
 
-      {/* Top-3 Bezier Trajectory Arrows */}
-      {orderedCandidates.map((candidate) => {
-        const endSvg = metersToSvg(
-          candidate.landing_x_m,
-          candidate.landing_y_m
-        );
+      {/* Opponent Incoming Shot Arrow & Midpoint Pill (UX-01) */}
+      {incomingShot && (
+        <g>
+          <path
+            data-testid="incoming-shot-arrow"
+            aria-label={t('court.incomingArrowAria', language, {
+              stroke: incomingShot.strokeName,
+            })}
+            d={incomingShot.geometry.pathD}
+            fill="none"
+            stroke="#38BDF8"
+            strokeWidth={3}
+            strokeDasharray="10 7"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+            markerEnd="url(#arrowhead-incoming)"
+            pointerEvents="none"
+          />
+          <g data-testid="incoming-shot-label" pointerEvents="none">
+            <rect
+              x={incomingShot.geometry.midpoint.x - incomingShot.pillWidth / 2}
+              y={incomingShot.geometry.midpoint.y - incomingShot.pillHeight / 2}
+              width={incomingShot.pillWidth}
+              height={incomingShot.pillHeight}
+              rx={18}
+              fill="rgba(29, 78, 216, 0.94)"
+              stroke="#BAE6FD"
+              strokeWidth={2}
+            />
+            <text
+              x={incomingShot.geometry.midpoint.x}
+              y={incomingShot.geometry.midpoint.y}
+              fill="#FFFFFF"
+              fontSize="22"
+              fontWeight="600"
+              textAnchor="middle"
+              dominantBaseline="central"
+            >
+              {incomingShot.labelText}
+            </text>
+          </g>
+        </g>
+      )}
+
+      {/* Top-3 Bezier Trajectory Arrows & Static Inactive Landing Rings */}
+      {orderedCandidateMeta.map(({ candidate, endSvg, strokeLabel, isActive }) => {
         const pathD = buildTrajectoryPath(
           startSvg.x,
           startSvg.y,
@@ -142,7 +280,6 @@ export function CourtOverlay({
           candidate.rank
         );
         const color = getConfidenceColor(candidate.win_prob);
-        const isActive = candidate.rank === activeCandidate.rank;
         const markerId = `arrowhead-${color.slice(1)}`;
 
         return (
@@ -166,7 +303,7 @@ export function CourtOverlay({
             <path
               data-testid={`trajectory-arrow-${candidate.rank}`}
               data-active={isActive ? 'true' : 'false'}
-              aria-label={`Rank ${candidate.rank}: ${candidate.stroke_name}`}
+              aria-label={`Rank ${candidate.rank}: ${strokeLabel}`}
               d={pathD}
               fill="none"
               stroke={color}
@@ -175,7 +312,7 @@ export function CourtOverlay({
               strokeDasharray={isActive ? undefined : '8 6'}
               strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
-              markerEnd={isActive ? `url(#${markerId})` : undefined}
+              markerEnd={`url(#${markerId})`}
               className={isActive ? 'pointer-events-none' : 'cursor-pointer'}
               onPointerDown={
                 isActive ? undefined : (e) => e.stopPropagation()
@@ -189,6 +326,22 @@ export function CourtOverlay({
                     }
               }
             />
+            {!isActive && (
+              <g
+                data-testid={`target-ring-${candidate.rank}`}
+                transform={`translate(${endSvg.x}, ${endSvg.y})`}
+                pointerEvents="none"
+              >
+                <circle
+                  r="11"
+                  fill="none"
+                  stroke={color}
+                  strokeWidth="2.5"
+                  strokeOpacity="0.85"
+                />
+                <circle r="4" fill={color} fillOpacity="0.9" />
+              </g>
+            )}
           </g>
         );
       })}
@@ -257,6 +410,72 @@ export function CourtOverlay({
             strokeWidth="2.5"
           />
         </g>
+      )}
+
+      {/* Tappable #1 / #2 / #3 Return Pill Badges (inactive first, active topmost) */}
+      {orderedCandidateMeta.map(
+        ({ candidate, strokeLabel, winPct, isActive }, index) => {
+          const layout = returnPillLayouts[index];
+          const color = getConfidenceColor(candidate.win_prob);
+          const pctAccentColor = getPctAccentColor(candidate.win_prob);
+
+          return (
+            <g
+              key={`return-pill-${candidate.rank}`}
+              data-testid={`return-pill-${candidate.rank}`}
+              data-active={isActive ? 'true' : 'false'}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isActive}
+              aria-label={t('court.returnPillAria', language, {
+                rank: candidate.rank,
+                stroke: strokeLabel,
+                pct: winPct,
+              })}
+              className="cursor-pointer"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectRank(candidate.rank as ActiveRank);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onSelectRank(candidate.rank as ActiveRank);
+                }
+              }}
+            >
+              <rect
+                x={layout.x}
+                y={layout.y}
+                width={layout.width}
+                height={layout.height}
+                rx={isActive ? 22 : 19}
+                fill="#0F172A"
+                fillOpacity={isActive ? 0.95 : 0.78}
+                stroke={color}
+                strokeWidth={isActive ? 2.5 : 1.5}
+              />
+              <text
+                x={layout.centerX}
+                y={layout.centerY}
+                fontSize={isActive ? 24 : 21}
+                fontWeight="600"
+                textAnchor="middle"
+                dominantBaseline="central"
+                pointerEvents="none"
+              >
+                <tspan fill={isActive ? '#FFFFFF' : '#F1F5F9'}>
+                  {`#${candidate.rank} ${strokeLabel} · `}
+                </tspan>
+                <tspan fill={isActive ? pctAccentColor : '#F1F5F9'}>
+                  {`${winPct}%`}
+                </tspan>
+              </text>
+            </g>
+          );
+        }
       )}
     </g>
   );
