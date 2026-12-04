@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Camera, Play, Square, VideoOff, Volume2, X } from 'lucide-react';
 import type { VoiceStatus } from '../audio/voiceCoach';
 import { STROKE_OPTIONS } from '../config/policyConfig';
+import { getLocalizedStrokeName, t } from '../i18n/translations';
 import {
   useLivePerception,
   type CameraStatus,
@@ -9,6 +10,7 @@ import {
   type PerceptionMode,
 } from '../hooks/useLivePerception';
 import { loadStoredHomography } from '../perception/homography';
+import type { Language } from '../types/tactical';
 
 export interface LiveCameraModalProps {
   isOpen: boolean;
@@ -21,35 +23,103 @@ export interface LiveCameraModalProps {
   onTestVoice?: () => void;
   initialMode?: PerceptionMode;
   initialDrillStroke?: number;
+  language?: Language;
 }
 
-const STATUS_BADGE: Record<
-  CameraStatus,
-  { label: string; className: string }
+const STATUS_BADGE_STYLE: Record<CameraStatus, string> = {
+  idle: 'border-slate-700 bg-slate-800 text-slate-300',
+  requesting: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
+  active: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+  demo: 'border-[#FACC15]/50 bg-[#FACC15]/15 text-[#FACC15]',
+  denied: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
+  unavailable: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
+};
+
+const LOCAL_CAMERA_COPY: Record<
+  Language,
+  {
+    statusLabels: Record<CameraStatus, string>;
+    hitsLabel: string;
+    uncalibratedNotice: string;
+    liveMatchLabel: string;
+    drillModeLabel: string;
+    demoPreviewText: string;
+    idlePreviewText: string;
+    cameraAccessHeading: string;
+    runDemoLabel: string;
+  }
 > = {
-  idle: {
-    label: 'Idle',
-    className: 'border-slate-700 bg-slate-800 text-slate-300',
+  en: {
+    statusLabels: {
+      idle: 'Camera Paused',
+      requesting: 'Starting…',
+      active: 'Tracking Live',
+      demo: 'Demo',
+      denied: 'Camera Off',
+      unavailable: 'Unavailable',
+    },
+    hitsLabel: 'Hits',
+    uncalibratedNotice: 'Court lines not set yet — using default court view',
+    liveMatchLabel: 'Live Match (2 Players)',
+    drillModeLabel: 'Drill Mode (1 Player)',
+    demoPreviewText: 'Practice Demo active — updating live court radar',
+    idlePreviewText: 'Camera paused — start live camera or run Practice Demo',
+    cameraAccessHeading: 'Camera Access Off',
+    runDemoLabel: 'Run Practice Demo',
   },
-  requesting: {
-    label: 'Requesting',
-    className: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
+  id: {
+    statusLabels: {
+      idle: 'Kamera Dijeda',
+      requesting: 'Memulai…',
+      active: 'Melacak Langsung',
+      demo: 'Demo',
+      denied: 'Kamera Mati',
+      unavailable: 'Tidak Tersedia',
+    },
+    hitsLabel: 'Pukulan',
+    uncalibratedNotice: 'Garis lapangan belum diatur — memakai tampilan bawaan',
+    liveMatchLabel: 'Pertandingan Langsung (2 Pemain)',
+    drillModeLabel: 'Mode Latihan (1 Pemain)',
+    demoPreviewText: 'Demo Latihan aktif — memperbarui radar lapangan langsung',
+    idlePreviewText: 'Kamera dijeda — mulai kamera langsung atau jalankan Demo Latihan',
+    cameraAccessHeading: 'Akses Kamera Mati',
+    runDemoLabel: 'Jalankan Demo Latihan',
   },
-  active: {
-    label: 'Live',
-    className: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+  ms: {
+    statusLabels: {
+      idle: 'Kamera Dijeda',
+      requesting: 'Memulakan…',
+      active: 'Menjejak Langsung',
+      demo: 'Demo',
+      denied: 'Kamera Mati',
+      unavailable: 'Tidak Tersedia',
+    },
+    hitsLabel: 'Pukulan',
+    uncalibratedNotice: 'Garisan gelanggang belum ditetapkan — guna paparan lalai',
+    liveMatchLabel: 'Perlawanan Langsung (2 Pemain)',
+    drillModeLabel: 'Mod Latihan (1 Pemain)',
+    demoPreviewText: 'Demo Latihan aktif — mengemas kini radar gelanggang langsung',
+    idlePreviewText: 'Kamera dijeda — mula kamera langsung atau jalankan Demo Latihan',
+    cameraAccessHeading: 'Akses Kamera Dimatikan',
+    runDemoLabel: 'Jalankan Demo Latihan',
   },
-  demo: {
-    label: 'Demo',
-    className: 'border-[#FACC15]/50 bg-[#FACC15]/15 text-[#FACC15]',
-  },
-  denied: {
-    label: 'Denied',
-    className: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
-  },
-  unavailable: {
-    label: 'Unavailable',
-    className: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
+  th: {
+    statusLabels: {
+      idle: 'หยุดกล้องชั่วคราว',
+      requesting: 'กำลังเริ่ม…',
+      active: 'กำลังติดตามสด',
+      demo: 'เดโม',
+      denied: 'ปิดกล้องอยู่',
+      unavailable: 'ไม่พร้อมใช้งาน',
+    },
+    hitsLabel: 'ลูกตี',
+    uncalibratedNotice: 'ยังไม่ได้ตั้งค่าเส้นสนาม — ใช้มุมมองสนามมาตรฐาน',
+    liveMatchLabel: 'แข่งจริง (2 คน)',
+    drillModeLabel: 'โหมดฝึกซ้อม (1 คน)',
+    demoPreviewText: 'กำลังเล่นโหมดจำลองแรลลี่ — อัปเดตเรดาร์สนามสด',
+    idlePreviewText: 'หยุดกล้องอยู่ — เริ่มกล้องสดหรือเปิดโหมดจำลองแรลลี่',
+    cameraAccessHeading: 'ปิดสิทธิ์กล้องอยู่',
+    runDemoLabel: 'เปิดโหมดจำลองแรลลี่',
   },
 };
 
@@ -64,6 +134,7 @@ export function LiveCameraModal({
   onTestVoice,
   initialMode,
   initialDrillStroke,
+  language = 'en',
 }: LiveCameraModalProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const storedHomography = useMemo(
@@ -74,7 +145,6 @@ export function LiveCameraModal({
   const {
     mode,
     cameraStatus,
-    errorMessage,
     playerPos,
     opponentPos,
     lastDetectedStroke,
@@ -113,7 +183,9 @@ export function LiveCameraModal({
     onClose();
   };
 
-  const badge = STATUS_BADGE[cameraStatus];
+  const copy = LOCAL_CAMERA_COPY[language] ?? LOCAL_CAMERA_COPY.en;
+  const badgeClassName = STATUS_BADGE_STYLE[cameraStatus];
+  const badgeLabel = copy.statusLabels[cameraStatus];
   const isRunning =
     cameraStatus === 'active' ||
     cameraStatus === 'demo' ||
@@ -125,7 +197,7 @@ export function LiveCameraModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Live Camera Perception"
+      aria-label={t('camera.dialogAria', language)}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
       onClick={handleClose}
     >
@@ -137,25 +209,31 @@ export function LiveCameraModal({
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1.5">
             <h2 className="text-lg font-semibold text-white">
-              Live Camera Perception
+              {t('camera.title', language)}
             </h2>
             <div
               data-testid="live-radar-status-pill"
-              className={`inline-flex flex-wrap items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${badge.className}`}
+              className={`inline-flex flex-wrap items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${badgeClassName}`}
             >
-              <span>{badge.label}</span>
+              <span>{badgeLabel}</span>
               <span aria-hidden="true">·</span>
-              <span>Hits: {hitCount}</span>
+              <span>
+                {copy.hitsLabel}: {hitCount}
+              </span>
               {lastDetectedStroke && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="capitalize">{lastDetectedStroke.label}</span>
+                  <span>
+                    {getLocalizedStrokeName(lastDetectedStroke.code, language)}
+                  </span>
                 </>
               )}
               {fps > 0 && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">{fps} fps</span>
+                  <span className="tabular-nums">
+                    {t('camera.fpsLabel', language, { fps })}
+                  </span>
                 </>
               )}
             </div>
@@ -163,7 +241,7 @@ export function LiveCameraModal({
 
           <button
             type="button"
-            aria-label="Close Live Camera"
+            aria-label={t('camera.closeAria', language)}
             onClick={handleClose}
             className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full text-slate-300 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
           >
@@ -174,7 +252,7 @@ export function LiveCameraModal({
         {/* Uncalibrated Court Notice */}
         {!storedHomography && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-            <span>Court not calibrated — using demo/uncalibrated fallback</span>
+            <span>{copy.uncalibratedNotice}</span>
             {onOpenCalibration && (
               <button
                 type="button"
@@ -184,7 +262,7 @@ export function LiveCameraModal({
                 }}
                 className="min-h-[36px] rounded-lg border border-amber-400/50 bg-amber-400/15 px-2.5 font-semibold text-amber-200 hover:bg-amber-400/25"
               >
-                Calibrate Court
+                {t('settings.courtLineSetup', language)}
               </button>
             )}
           </div>
@@ -202,7 +280,7 @@ export function LiveCameraModal({
                 : 'text-slate-300 hover:bg-slate-800'
             }`}
           >
-            Live Match (2 Players)
+            {copy.liveMatchLabel}
           </button>
           <button
             type="button"
@@ -214,7 +292,7 @@ export function LiveCameraModal({
                 : 'text-slate-300 hover:bg-slate-800'
             }`}
           >
-            Drill Mode (1 Player)
+            {copy.drillModeLabel}
           </button>
         </div>
 
@@ -225,18 +303,18 @@ export function LiveCameraModal({
               htmlFor="drill-feed-stroke-select"
               className="block text-xs font-semibold text-slate-300"
             >
-              Drill Feed Stroke
+              {t('camera.drillFeedStroke', language)}
             </label>
             <select
               id="drill-feed-stroke-select"
-              aria-label="Drill Feed Stroke"
+              aria-label={t('camera.drillFeedStroke', language)}
               value={drillFeedStroke}
               onChange={(e) => setDrillFeedStroke(Number(e.target.value))}
-              className="w-full min-h-[48px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-base capitalize text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+              className="w-full min-h-[48px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
             >
               {STROKE_OPTIONS.map((opt) => (
                 <option key={opt.code} value={opt.code}>
-                  {opt.label}
+                  {getLocalizedStrokeName(opt.code, language)}
                 </option>
               ))}
             </select>
@@ -256,8 +334,8 @@ export function LiveCameraModal({
               <VideoOff className="h-8 w-8 text-slate-400" aria-hidden="true" />
               <p className="text-xs text-slate-300">
                 {cameraStatus === 'demo'
-                  ? 'Synthetic Rally Demo active — feeding live 2D radar updates'
-                  : 'Camera preview idle — start camera or run Synthetic Rally Demo'}
+                  ? copy.demoPreviewText
+                  : copy.idlePreviewText}
               </p>
             </div>
           )}
@@ -267,13 +345,19 @@ export function LiveCameraModal({
         {showFallbackBanner && (
           <div
             data-testid="camera-fallback-banner"
-            className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200 space-y-1"
+            className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200 space-y-2"
           >
-            <div className="font-semibold">Camera Access Unavailable</div>
+            <div className="font-semibold">{copy.cameraAccessHeading}</div>
             <p className="text-rose-200/90">
-              {errorMessage ??
-                'Camera permission was denied or no camera was detected. Use Synthetic Rally Demo below to test live 2D radar.'}
+              {t('camera.permissionDenied', language)}
             </p>
+            <button
+              type="button"
+              onClick={() => void startCamera(videoRef.current)}
+              className="min-h-[36px] rounded-lg border border-rose-400/50 bg-rose-500/20 px-3 text-xs font-semibold text-rose-100 hover:bg-rose-500/30"
+            >
+              {t('camera.tryAgain', language)}
+            </button>
           </div>
         )}
 
@@ -281,7 +365,9 @@ export function LiveCameraModal({
         {(playerPos || opponentPos) && (
           <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-300">
             <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2">
-              <span className="block text-slate-400">Player (m)</span>
+              <span className="block text-slate-400">
+                {t('puck.me', language)} (m)
+              </span>
               <span className="font-semibold tabular-nums">
                 {playerPos
                   ? `${playerPos.xM.toFixed(2)}, ${playerPos.yM.toFixed(2)}`
@@ -289,7 +375,9 @@ export function LiveCameraModal({
               </span>
             </div>
             <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2">
-              <span className="block text-slate-400">Opponent (m)</span>
+              <span className="block text-slate-400">
+                {t('puck.opp', language)} (m)
+              </span>
               <span className="font-semibold tabular-nums">
                 {opponentPos
                   ? `${opponentPos.xM.toFixed(2)}, ${opponentPos.yM.toFixed(2)}`
@@ -312,18 +400,24 @@ export function LiveCameraModal({
             }`}
           >
             <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Voice Cues: {voiceEnabled ? 'ON' : 'OFF'}</span>
+            <span>
+              {voiceEnabled
+                ? t('settings.voiceCuesOn', language)
+                : t('settings.voiceCuesOff', language)}
+            </span>
           </button>
           <div className="flex items-center gap-2">
             <span className="text-[11px] text-slate-400">
-              {voiceStatus === 'ready' ? 'TTS Ready' : 'Visual Fallback'}
+              {voiceStatus === 'ready'
+                ? t('settings.voiceReady', language)
+                : t('settings.voiceUnavailable', language)}
             </span>
             <button
               type="button"
               onClick={() => onTestVoice?.()}
               className="min-h-[40px] rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
             >
-              Test Voice
+              {t('settings.testVoice', language)}
             </button>
           </div>
         </div>
@@ -337,7 +431,7 @@ export function LiveCameraModal({
               className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
             >
               <Camera className="h-4 w-4" aria-hidden="true" />
-              <span>Start Camera</span>
+              <span>{t('camera.startCamera', language)}</span>
             </button>
           ) : (
             <button
@@ -346,7 +440,7 @@ export function LiveCameraModal({
               className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-rose-500 px-4 text-sm font-semibold text-white transition hover:bg-rose-400"
             >
               <Square className="h-4 w-4" aria-hidden="true" />
-              <span>Stop</span>
+              <span>{t('camera.stopCamera', language)}</span>
             </button>
           )}
 
@@ -360,7 +454,7 @@ export function LiveCameraModal({
             }`}
           >
             <Play className="h-4 w-4" aria-hidden="true" />
-            <span>Run Synthetic Rally Demo</span>
+            <span>{copy.runDemoLabel}</span>
           </button>
         </div>
       </div>

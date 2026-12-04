@@ -19,7 +19,7 @@ describe('LiveCameraModal', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders Live Match and Drill Mode toggle and reveals manual feed stroke selector in Drill Mode', () => {
+  it('renders Live Match and Drill Mode toggle and reveals localized feed stroke selector in Drill Mode', () => {
     const onClose = vi.fn();
     const onRadarUpdate = vi.fn();
 
@@ -28,23 +28,28 @@ describe('LiveCameraModal', () => {
         isOpen={true}
         onClose={onClose}
         onRadarUpdate={onRadarUpdate}
+        onOpenCalibration={vi.fn()}
       />
     );
 
+    const dialog = screen.getByRole('dialog', { name: /live camera coach/i });
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByText('Live Camera Coach')).toBeInTheDocument();
     expect(
-      screen.getByRole('dialog', { name: /live camera perception/i })
+      screen.getByRole('button', { name: /Court Line Setup/i })
     ).toBeInTheDocument();
+    expect(dialog.textContent).not.toMatch(/DLT|homography|TTS|\(v2\)/i);
 
     const liveBtn = screen.getByRole('button', { name: /live match/i });
     const drillBtn = screen.getByRole('button', { name: /drill mode/i });
     expect(liveBtn).toHaveAttribute('aria-pressed', 'true');
     expect(drillBtn).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByLabelText(/drill feed stroke/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/drill feed shot/i)).not.toBeInTheDocument();
 
     fireEvent.click(drillBtn);
     expect(drillBtn).toHaveAttribute('aria-pressed', 'true');
 
-    const selector = screen.getByLabelText(/drill feed stroke/i);
+    const selector = screen.getByLabelText(/drill feed shot/i);
     expect(selector).toBeInTheDocument();
     expect(selector.className).toContain('text-base');
     expect(selector.className).not.toContain('text-sm');
@@ -57,7 +62,7 @@ describe('LiveCameraModal', () => {
     );
   });
 
-  it('handles missing getUserMedia gracefully with fallback notice', async () => {
+  it('handles missing getUserMedia gracefully with plain localized fallback guidance', async () => {
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
       value: undefined,
@@ -72,16 +77,22 @@ describe('LiveCameraModal', () => {
     );
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /start camera/i }));
+      fireEvent.click(
+        screen.getByRole('button', { name: /start live camera/i })
+      );
     });
 
     expect(screen.getByTestId('live-radar-status-pill')).toHaveTextContent(
       /unavailable/i
     );
-    expect(screen.getByTestId('camera-fallback-banner')).toBeInTheDocument();
+    const banner = screen.getByTestId('camera-fallback-banner');
+    expect(banner).toHaveTextContent(
+      'Camera access is off. Allow camera permission in your browser settings, then tap Try Again.'
+    );
+    expect(screen.getByRole('button', { name: /Try Again/i })).toBeInTheDocument();
   });
 
-  it('runs Synthetic Rally Demo, updates live-radar-status-pill, and invokes onRadarUpdate', async () => {
+  it('runs Practice Demo, updates live-radar-status-pill, and invokes onRadarUpdate', async () => {
     const onRadarUpdate = vi.fn();
 
     render(
@@ -92,9 +103,7 @@ describe('LiveCameraModal', () => {
       />
     );
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /run synthetic rally demo/i })
-    );
+    fireEvent.click(screen.getByRole('button', { name: /run practice demo/i }));
 
     expect(screen.getByTestId('live-radar-status-pill')).toHaveTextContent(
       /demo/i
@@ -110,7 +119,7 @@ describe('LiveCameraModal', () => {
     );
   });
 
-  it('renders compact Voice Cues toggle and Test Voice button inside the modal', () => {
+  it('renders Voice Ready (no TTS jargon) and localizes Drill Feed options in Indonesian', () => {
     const onToggleVoice = vi.fn();
     const onTestVoice = vi.fn();
 
@@ -123,16 +132,30 @@ describe('LiveCameraModal', () => {
         voiceStatus="ready"
         onToggleVoice={onToggleVoice}
         onTestVoice={onTestVoice}
+        initialMode="drill"
+        language="id"
       />
     );
 
-    const toggleBtn = screen.getByRole('button', { name: /voice cues: off/i });
+    const dialog = screen.getByRole('dialog', {
+      name: /kamera pelatih langsung/i,
+    });
+    expect(screen.getByText('Kamera Pelatih Langsung')).toBeInTheDocument();
+    expect(screen.getByText('Suara Siap')).toBeInTheDocument();
+    expect(dialog.textContent).not.toMatch(/DLT|homography|TTS|\(v2\)/i);
+
+    const toggleBtn = screen.getByRole('button', {
+      name: /arahan suara: mati/i,
+    });
     expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(toggleBtn);
     expect(onToggleVoice).toHaveBeenCalledWith(true);
 
-    fireEvent.click(screen.getByRole('button', { name: /test voice/i }));
+    fireEvent.click(screen.getByRole('button', { name: /tes suara/i }));
     expect(onTestVoice).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('TTS Ready')).toBeInTheDocument();
+
+    const selector = screen.getByLabelText(/pukulan umpan latihan/i);
+    expect(selector.textContent).toContain('Smes');
+    expect(selector.textContent).toContain('Netting');
   });
 });

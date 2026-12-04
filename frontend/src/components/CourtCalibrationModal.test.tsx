@@ -33,33 +33,65 @@ describe('CourtCalibrationModal', () => {
       />
     );
 
-    const dialog = screen.getByRole('dialog', { name: /Court Calibration/i });
+    const dialog = screen.getByRole('dialog', { name: /Court line setup/i });
     expect(dialog).toBeInTheDocument();
     expect(dialog.className).toContain('z-50');
     expect(dialog.className).not.toContain('z-[60]');
+    expect(screen.getByText('Court Line Setup')).toBeInTheDocument();
+    expect(dialog.textContent).not.toMatch(/DLT|homography|reprojection|\(v2\)/i);
 
     const footerActions = screen.getByTestId('calibration-footer-actions');
     expect(footerActions.className).toContain('flex-wrap');
 
-    const saveBtn = screen.getByRole('button', { name: /Save Calibration/i });
+    const saveBtn = screen.getByRole('button', { name: /Save Court Setup/i });
     expect(saveBtn.className).toContain('w-full');
     expect(saveBtn.className).toContain('sm:w-auto');
 
-    expect(screen.getByTestId('next-corner-prompt')).toHaveTextContent(/1\. Far-Left/i);
+    expect(screen.getByTestId('next-corner-prompt')).toHaveTextContent(
+      /Tap corner 1\/4: Far-Left/i
+    );
 
     const canvas = screen.getByTestId('calibration-canvas');
 
     tapCanvasAt(canvas, 180, 60);
-    expect(screen.getByTestId('next-corner-prompt')).toHaveTextContent(/2\. Far-Right/i);
+    expect(screen.getByTestId('next-corner-prompt')).toHaveTextContent(
+      /Tap corner 2\/4: Far-Right/i
+    );
 
     tapCanvasAt(canvas, 460, 60);
-    expect(screen.getByTestId('next-corner-prompt')).toHaveTextContent(/3\. Near-Right/i);
+    expect(screen.getByTestId('next-corner-prompt')).toHaveTextContent(
+      /Tap corner 3\/4: Near-Right/i
+    );
 
     tapCanvasAt(canvas, 540, 310);
-    expect(screen.getByTestId('next-corner-prompt')).toHaveTextContent(/4\. Near-Left/i);
+    expect(screen.getByTestId('next-corner-prompt')).toHaveTextContent(
+      /Tap corner 4\/4: Near-Left/i
+    );
 
     tapCanvasAt(canvas, 100, 310);
-    expect(screen.getByTestId('next-corner-prompt')).toHaveTextContent(/All 4 corners/i);
+    expect(screen.getByTestId('next-corner-prompt')).toHaveTextContent(
+      /All 4 corners marked/i
+    );
+    expect(dialog.textContent).toMatch(/Alignment accuracy:/i);
+    expect(dialog.textContent).not.toMatch(/DLT|homography|reprojection|\(v2\)/i);
+  });
+
+  it('localizes Court Line Setup into Indonesian with zero jargon', () => {
+    render(
+      <CourtCalibrationModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onCalibrated={vi.fn()}
+        language="id"
+      />
+    );
+
+    const dialog = screen.getByRole('dialog', { name: /Atur garis lapangan/i });
+    expect(screen.getByText('Atur Garis Lapangan')).toBeInTheDocument();
+    expect(screen.getByTestId('next-corner-prompt')).toHaveTextContent(
+      /Ketuk sudut 1\/4: Kiri Jauh/i
+    );
+    expect(dialog.textContent).not.toMatch(/DLT|homography|reprojection|\(v2\)/i);
   });
 
   it('shows inline error on collinear or crossed quad and does not save', () => {
@@ -80,12 +112,12 @@ describe('CourtCalibrationModal', () => {
     tapCanvasAt(canvas, 140, 300);
 
     expect(screen.getByRole('alert')).toHaveTextContent(/clockwise|crossing/i);
-    expect(screen.getByRole('button', { name: /Save Calibration/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Save Court Setup/i })).toBeDisabled();
     expect(window.localStorage.getItem(HOMOGRAPHY_STORAGE_KEY)).toBeNull();
     expect(onCalibrated).not.toHaveBeenCalled();
   });
 
-  it('saves valid 4-corner homography to localStorage and clears it on Reset Calibration', () => {
+  it('saves valid 4-corner setup to localStorage and clears it on Reset Corners', () => {
     const onCalibrated = vi.fn();
     const onClose = vi.fn();
 
@@ -103,7 +135,7 @@ describe('CourtCalibrationModal', () => {
     tapCanvasAt(canvas, 540, 310);
     tapCanvasAt(canvas, 100, 310);
 
-    const saveBtn = screen.getByRole('button', { name: /Save Calibration/i });
+    const saveBtn = screen.getByRole('button', { name: /Save Court Setup/i });
     expect(saveBtn).toBeEnabled();
     fireEvent.click(saveBtn);
 
@@ -111,8 +143,8 @@ describe('CourtCalibrationModal', () => {
     expect(stored).not.toBeNull();
     expect(onCalibrated).toHaveBeenCalledWith(true);
 
-    // 1-tap Reset Calibration clears localStorage and notifies parent
-    fireEvent.click(screen.getByRole('button', { name: /Reset Calibration/i }));
+    // 1-tap Reset Corners clears localStorage and notifies parent
+    fireEvent.click(screen.getByRole('button', { name: /Reset Corners/i }));
     expect(window.localStorage.getItem(HOMOGRAPHY_STORAGE_KEY)).toBeNull();
     expect(onCalibrated).toHaveBeenCalledWith(false);
   });

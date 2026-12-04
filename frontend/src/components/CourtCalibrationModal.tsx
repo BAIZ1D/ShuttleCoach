@@ -1,5 +1,6 @@
 import { useMemo, useState, type MouseEvent } from 'react';
 import { CheckCircle2, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
+import { t, type TranslationKey } from '../i18n/translations';
 import {
   loadStoredHomography,
   resetHomography,
@@ -9,11 +10,13 @@ import {
   type HomographySolveResult,
   type Point2D,
 } from '../perception/homography';
+import type { Language } from '../types/tactical';
 
 export interface CourtCalibrationModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCalibrated?: (calibrated: boolean) => void;
+  language?: Language;
 }
 
 const FRAME_WIDTH = 640;
@@ -21,55 +24,102 @@ const FRAME_HEIGHT = 360;
 
 const CORNER_GUIDE: ReadonlyArray<{
   index: number;
-  label: string;
+  cornerKey: TranslationKey;
   shortLabel: string;
-  meters: string;
   svgX: number;
   svgY: number;
 }> = [
   {
     index: 0,
-    label: '1. Far-Left',
+    cornerKey: 'calibration.cornerFarLeft',
     shortLabel: '1',
-    meters: '(0.00, 13.40) m',
     svgX: 14,
     svgY: 12,
   },
   {
     index: 1,
-    label: '2. Far-Right',
+    cornerKey: 'calibration.cornerFarRight',
     shortLabel: '2',
-    meters: '(5.18, 13.40) m',
     svgX: 66,
     svgY: 12,
   },
   {
     index: 2,
-    label: '3. Near-Right',
+    cornerKey: 'calibration.cornerNearRight',
     shortLabel: '3',
-    meters: '(5.18, 0.00) m',
     svgX: 66,
     svgY: 108,
   },
   {
     index: 3,
-    label: '4. Near-Left',
+    cornerKey: 'calibration.cornerNearLeft',
     shortLabel: '4',
-    meters: '(0.00, 0.00) m',
     svgX: 14,
     svgY: 108,
   },
 ];
 
+const LOCAL_COPY: Record<
+  Language,
+  {
+    orderPrefix: string;
+    undo: string;
+    clear: string;
+    savedNotice: string;
+    clearedNotice: string;
+    guideAria: string;
+    frameAria: string;
+  }
+> = {
+  en: {
+    orderPrefix: 'Order',
+    undo: 'Undo',
+    clear: 'Clear',
+    savedNotice: 'Court setup saved offline.',
+    clearedNotice: 'Court setup cleared.',
+    guideAria: 'Singles court clockwise corner guide',
+    frameAria: 'Court corner selection frame',
+  },
+  id: {
+    orderPrefix: 'Urutan',
+    undo: 'Urungkan',
+    clear: 'Hapus',
+    savedNotice: 'Pengaturan lapangan disimpan offline.',
+    clearedNotice: 'Pengaturan lapangan dihapus.',
+    guideAria: 'Panduan urutan sudut lapangan tunggal',
+    frameAria: 'Bingkai pilih sudut lapangan',
+  },
+  ms: {
+    orderPrefix: 'Turutan',
+    undo: 'Buat Asal',
+    clear: 'Kosongkan',
+    savedNotice: 'Tetapan gelanggang disimpan luar talian.',
+    clearedNotice: 'Tetapan gelanggang dikosongkan.',
+    guideAria: 'Panduan turutan penjuru gelanggang perseorangan',
+    frameAria: 'Bingkai pilihan penjuru gelanggang',
+  },
+  th: {
+    orderPrefix: 'ลำดับ',
+    undo: 'ย้อนกลับ',
+    clear: 'ล้าง',
+    savedNotice: 'บันทึกเส้นสนามแบบออฟไลน์แล้ว',
+    clearedNotice: 'ล้างการตั้งค่าเส้นสนามแล้ว',
+    guideAria: 'แผนภาพลำดับมุมสนามเดี่ยว',
+    frameAria: 'กรอบเลือกมุมสนาม',
+  },
+};
+
 export function CourtCalibrationModal({
   isOpen,
   onClose,
   onCalibrated,
+  language = 'en',
 }: CourtCalibrationModalProps) {
   const [corners, setCorners] = useState<Point2D[]>(
     () => loadStoredHomography()?.corners ?? []
   );
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const copy = LOCAL_COPY[language] ?? LOCAL_COPY.en;
 
   const evaluation = useMemo<{
     solved: HomographySolveResult | null;
@@ -85,16 +135,13 @@ export function CourtCalibrationModal({
     try {
       const solved = solveHomographyDLT(corners);
       return { solved, error: null };
-    } catch (err) {
+    } catch {
       return {
         solved: null,
-        error:
-          err instanceof Error
-            ? err.message
-            : 'Unable to solve calibration homography.',
+        error: t('calibration.accuracyCheck', language),
       };
     }
-  }, [corners]);
+  }, [corners, language]);
 
   if (!isOpen) {
     return null;
@@ -138,7 +185,7 @@ export function CourtCalibrationModal({
       corners,
       evaluation.solved.maxReprojectionErrorM
     );
-    setSavedNotice('Calibration saved offline.');
+    setSavedNotice(copy.savedNotice);
     onCalibrated?.(true);
     onClose();
   };
@@ -146,7 +193,7 @@ export function CourtCalibrationModal({
   const handleReset = () => {
     resetHomography();
     setCorners([]);
-    setSavedNotice('Calibration cleared.');
+    setSavedNotice(copy.clearedNotice);
     onCalibrated?.(false);
   };
 
@@ -156,7 +203,7 @@ export function CourtCalibrationModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Court Calibration"
+      aria-label={t('calibration.dialogAria', language)}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-3 sm:p-4 backdrop-blur-sm"
       onClick={onClose}
     >
@@ -167,16 +214,15 @@ export function CourtCalibrationModal({
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-white">
-              4-Point Court Calibration (v2)
+              {t('calibration.title', language)}
             </h2>
             <p className="text-xs text-slate-400">
-              Tap the 4 outer singles corners in clockwise order to map camera
-              pixels to BWF meters (5.18 m × 13.40 m).
+              {t('calibration.subtitle', language)}
             </p>
           </div>
           <button
             type="button"
-            aria-label="Close Court Calibration"
+            aria-label={t('calibration.closeAria', language)}
             onClick={onClose}
             className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full text-slate-300 hover:bg-slate-800"
           >
@@ -189,7 +235,7 @@ export function CourtCalibrationModal({
           <svg
             viewBox="0 0 80 120"
             className="h-24 w-16 shrink-0 rounded-lg border border-slate-800 bg-[#14532D]"
-            aria-label="Singles court clockwise corner guide"
+            aria-label={copy.guideAria}
           >
             <rect
               x="14"
@@ -243,30 +289,37 @@ export function CourtCalibrationModal({
               className="text-sm font-semibold text-[#FACC15]"
             >
               {nextGuide
-                ? `Tap Corner ${nextGuide.label} — ${nextGuide.meters}`
-                : 'All 4 corners selected'}
+                ? t('calibration.tapCornerPrompt', language, {
+                    step: nextGuide.index + 1,
+                    corner: t(nextGuide.cornerKey, language),
+                  })
+                : t('calibration.allCornersSet', language)}
             </div>
             <p className="text-slate-400">
-              Order: 1. Far-Left → 2. Far-Right → 3. Near-Right → 4. Near-Left
+              {copy.orderPrefix}: 1. {t('calibration.cornerFarLeft', language)} →
+              2. {t('calibration.cornerFarRight', language)} → 3.{' '}
+              {t('calibration.cornerNearRight', language)} → 4.{' '}
+              {t('calibration.cornerNearLeft', language)}
             </p>
             {evaluation.solved && (
               <div className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 <span>
-                  Max reprojection error:{' '}
-                  {evaluation.solved.maxReprojectionErrorM.toFixed(4)} m
+                  {t('calibration.accuracyLabel', language, {
+                    error: evaluation.solved.maxReprojectionErrorM.toFixed(4),
+                  })}
                 </span>
               </div>
             )}
           </div>
         </div>
 
-        {/* Clickable Calibration Frame */}
+        {/* Clickable Court Corner Frame */}
         <div
           data-testid="calibration-canvas"
           role="button"
           tabIndex={0}
-          aria-label="Calibration court frame"
+          aria-label={copy.frameAria}
           onClick={handleCanvasClick}
           onKeyDown={(e) => {
             if (e.key === 'Backspace') handleUndo();
@@ -359,7 +412,7 @@ export function CourtCalibrationModal({
               className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40"
             >
               <Undo2 className="h-4 w-4" aria-hidden="true" />
-              Undo Last
+              {copy.undo}
             </button>
             <button
               type="button"
@@ -368,7 +421,7 @@ export function CourtCalibrationModal({
               className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
-              Clear Taps
+              {copy.clear}
             </button>
             <button
               type="button"
@@ -376,7 +429,7 @@ export function CourtCalibrationModal({
               className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3 text-xs font-semibold text-red-300 hover:bg-red-500/20"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              Reset Calibration
+              {t('calibration.resetCorners', language)}
             </button>
           </div>
 
@@ -386,7 +439,7 @@ export function CourtCalibrationModal({
             onClick={handleSave}
             className="w-full sm:w-auto min-h-[48px] rounded-xl bg-[#FACC15] px-5 text-sm font-semibold text-slate-950 hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Save Calibration
+            {t('calibration.saveSetup', language)}
           </button>
         </div>
       </div>
