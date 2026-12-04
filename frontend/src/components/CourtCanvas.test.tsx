@@ -19,7 +19,7 @@ describe('CourtCanvas', () => {
     render(<CourtCanvas theme="green" />);
 
     const svg = screen.getByRole('img', {
-      name: /badminton singles tactical court/i,
+      name: /interactive badminton singles court/i,
     });
     expect(svg).toHaveAttribute('viewBox', '-100 -100 718 1540');
     expect(svg).toHaveAttribute('data-theme', 'green');
@@ -123,5 +123,70 @@ describe('CourtCanvas', () => {
   it('never renders duplicate court-stroke-trigger SVG pill', () => {
     render(<CourtCanvas />);
     expect(screen.queryByTestId('court-stroke-trigger')).toBeNull();
+  });
+
+  it('localizes 9-zone labels (with single centered tspan for Tengah) and Me/Opp pucks in Indonesian (id)', () => {
+    render(<CourtCanvas language="id" />);
+
+    expect(
+      screen.getByRole('img', {
+        name: /lapangan bulu tangkis tunggal interaktif/i,
+      })
+    ).toBeInTheDocument();
+
+    const zone1 = screen.getByTestId('zone-label-1');
+    expect(zone1).toHaveTextContent('DepanKiri');
+    expect(zone1.querySelectorAll('tspan')).toHaveLength(2);
+
+    const zone5 = screen.getByTestId('zone-label-5');
+    expect(zone5).toHaveTextContent('Tengah');
+    const zone5Tspans = zone5.querySelectorAll('tspan');
+    expect(zone5Tspans).toHaveLength(1);
+    expect(zone5Tspans[0]).toHaveAttribute('dy', '0');
+
+    const zone9 = screen.getByTestId('zone-label-9');
+    expect(zone9).toHaveTextContent('BelakangKanan');
+
+    expect(
+      within(screen.getByTestId('puck-player')).getByText('Saya')
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('puck-opponent')).getByText('Lawan')
+    ).toBeInTheDocument();
+  });
+
+  it('localizes 9-zone labels with single centered tspans and Me/Opp pucks in Thai (th)', () => {
+    render(<CourtCanvas language="th" />);
+
+    expect(
+      screen.getByRole('img', {
+        name: /สนามแบดมินตันเดี่ยวแบบโต้ตอบ/i,
+      })
+    ).toBeInTheDocument();
+
+    const zone1 = screen.getByTestId('zone-label-1');
+    expect(zone1).toHaveTextContent('หน้าซ้าย');
+    const zone1Tspans = zone1.querySelectorAll('tspan');
+    expect(zone1Tspans).toHaveLength(1);
+    expect(zone1Tspans[0]).toHaveAttribute('dy', '0');
+
+    const zone5 = screen.getByTestId('zone-label-5');
+    expect(zone5).toHaveTextContent('กลางสนาม');
+    const zone5Tspans = zone5.querySelectorAll('tspan');
+    expect(zone5Tspans).toHaveLength(1);
+    expect(zone5Tspans[0]).toHaveAttribute('dy', '0');
+
+    const zone9 = screen.getByTestId('zone-label-9');
+    expect(zone9).toHaveTextContent('หลังขวา');
+    const zone9Tspans = zone9.querySelectorAll('tspan');
+    expect(zone9Tspans).toHaveLength(1);
+    expect(zone9Tspans[0]).toHaveAttribute('dy', '0');
+
+    expect(
+      within(screen.getByTestId('puck-player')).getByText('ฉัน')
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('puck-opponent')).getByText('คู่แข่ง')
+    ).toBeInTheDocument();
   });
 });
