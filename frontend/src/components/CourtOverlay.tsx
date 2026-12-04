@@ -236,7 +236,7 @@ export function CourtOverlay({
           <circle
             r="26"
             fill="none"
-            stroke="#FACC15"
+            stroke="#F59E0B"
             strokeWidth="3"
             strokeDasharray="7 5"
           />
@@ -245,7 +245,7 @@ export function CourtOverlay({
             y1="0"
             x2="14"
             y2="0"
-            stroke="#FACC15"
+            stroke="#F59E0B"
             strokeWidth="2.5"
           />
           <line
@@ -253,7 +253,7 @@ export function CourtOverlay({
             y1="-14"
             x2="0"
             y2="14"
-            stroke="#FACC15"
+            stroke="#F59E0B"
             strokeWidth="2.5"
           />
         </g>
