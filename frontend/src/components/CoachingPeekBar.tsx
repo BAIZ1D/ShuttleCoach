@@ -11,6 +11,12 @@ import {
   OFFLINE_STATUS_META,
   type OfflineStatusState,
 } from '../hooks/useOfflineStatus';
+import {
+  formatDifferentialBadge,
+  getLocalizedStrokeName,
+  getOfflineStatusLabel,
+  t,
+} from '../i18n/translations';
 import type {
   CourtTheme,
   Language,
@@ -65,17 +71,16 @@ export function CoachingPeekBar({
     return (
       <section
         data-testid="coaching-peek-bar"
-        aria-label="Tactical Coaching Advice"
+        aria-label={t('coaching.ariaLabel', language)}
         className={`shrink-0 z-20 w-full border-t px-4 pb-[env(safe-area-inset-bottom)] backdrop-blur ${chrome.surfaceBar}`}
       >
         <div className="min-h-[64px] flex items-center justify-between">
           <div className="min-w-0">
             <p className={`text-sm font-semibold ${chrome.textPrimary}`}>
-              Tap court to position players
+              {t('coaching.emptyHeading', language)}
             </p>
             <p className={`truncate text-xs ${chrome.textSecondary}`}>
-              Drag My Position (near court) and Opponent (far court), or tap
-              anywhere in their half-court for instant shot advice.
+              {t('coaching.emptyBody', language)}
             </p>
           </div>
         </div>
@@ -92,6 +97,9 @@ export function CoachingPeekBar({
     activeCandidate.tactical_cue[language] ?? activeCandidate.tactical_cue.en;
   const statusMeta = OFFLINE_STATUS_META[offlineState];
   const hasLatency = latencyMs !== null && Number.isFinite(latencyMs);
+  const differentialBadgeText = recommendation.differential_meta
+    ? formatDifferentialBadge(recommendation.differential_meta, language)
+    : recommendation.differential_badge;
 
   const renderPeekHeaderButton = (expandedView: boolean) => (
     <button
@@ -99,7 +107,9 @@ export function CoachingPeekBar({
       onClick={onToggleExpand}
       aria-expanded={expandedView}
       aria-label={
-        expandedView ? 'Collapse coaching drawer' : 'Expand coaching drawer'
+        expandedView
+          ? t('coaching.collapseAria', language)
+          : t('coaching.expandAria', language)
       }
       className={`flex h-16 w-full items-center gap-3 px-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset ${chrome.focusRing}`}
     >
@@ -112,10 +122,8 @@ export function CoachingPeekBar({
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span
-            className={`text-base font-semibold capitalize ${chrome.textPrimary}`}
-          >
-            {activeCandidate.stroke_name}
+          <span className={`text-base font-semibold ${chrome.textPrimary}`}>
+            {getLocalizedStrokeName(activeCandidate.stroke_code, language)}
           </span>
           <span
             className={`rounded px-1.5 py-0.5 text-xs font-semibold ${chrome.surfaceSubtle}`}
@@ -145,7 +153,7 @@ export function CoachingPeekBar({
       {/* Row 4 Collapsed Bar (always in normal flex flow to prevent Row 3 court jump) */}
       <section
         data-testid="coaching-peek-bar"
-        aria-label="Tactical Coaching Advice"
+        aria-label={t('coaching.ariaLabel', language)}
         aria-hidden={isExpanded || undefined}
         className={`shrink-0 z-20 w-full border-t pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur ${chrome.surfaceBar}`}
       >
@@ -183,7 +191,7 @@ export function CoachingPeekBar({
           />
           <section
             role="region"
-            aria-label="Expanded Tactical Coaching Advice"
+            aria-label={t('coaching.expandedAriaLabel', language)}
             className={`fixed inset-x-0 bottom-0 z-30 rounded-t-2xl border-t pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur ${chrome.surfaceSheet}`}
           >
             <div
@@ -217,15 +225,15 @@ export function CoachingPeekBar({
                     aria-hidden="true"
                     className={`h-2 w-2 rounded-full ${statusMeta.dotClass}`}
                   />
-                  <span>{statusMeta.label}</span>
+                  <span>{getOfflineStatusLabel(offlineState, language)}</span>
                   {hasLatency && <span>· {Math.round(latencyMs)} ms</span>}
                 </span>
-                {recommendation.differential_badge && (
+                {differentialBadgeText && (
                   <span
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${chrome.goldBadge}`}
                   >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    {recommendation.differential_badge}
+                    {differentialBadgeText}
                   </span>
                 )}
                 {activeCandidate.has_margin_warning && (
@@ -233,7 +241,7 @@ export function CoachingPeekBar({
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${chrome.warningBadge}`}
                   >
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                    Tight Line Margin
+                    {t('coaching.tightLineMargin', language)}
                   </span>
                 )}
                 {activeCandidate.is_defensive_recovery && (
@@ -241,7 +249,7 @@ export function CoachingPeekBar({
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${chrome.recoveryBadge}`}
                   >
                     <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
-                    Recover to T-Point
+                    {t('coaching.recoverToTPoint', language)}
                   </span>
                 )}
               </div>
@@ -276,9 +284,12 @@ export function CoachingPeekBar({
                             #{candidate.rank}
                           </span>
                           <span
-                            className={`text-sm font-semibold capitalize ${chrome.textPrimary}`}
+                            className={`text-sm font-semibold ${chrome.textPrimary}`}
                           >
-                            {candidate.stroke_name}
+                            {getLocalizedStrokeName(
+                              candidate.stroke_code,
+                              language
+                            )}
                           </span>
                           <span className={`text-xs ${chrome.textMuted}`}>
                             {getZoneLabel(candidate.landing_zone, language)}
@@ -286,13 +297,13 @@ export function CoachingPeekBar({
                         </div>
                         <div className="flex items-center gap-2 tabular-nums text-xs font-semibold">
                           <span className={chrome.textMuted}>
-                            Shot {shotPct}%
+                            {t('coaching.proPick', language, { pct: shotPct })}
                           </span>
                           <span
                             className="rounded px-2 py-0.5 text-slate-950"
                             style={{ backgroundColor: badgeColor }}
                           >
-                            Win {winPct}%
+                            {t('coaching.winPct', language, { pct: winPct })}
                           </span>
                         </div>
                       </div>

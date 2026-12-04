@@ -1,22 +1,17 @@
 import { useEffect } from 'react';
 import { X, Zap } from 'lucide-react';
 import { STROKE_OPTIONS } from '../config/policyConfig';
-import type { CourtTheme } from '../types/tactical';
+import { getLocalizedStrokeName, t } from '../i18n/translations';
+import type { CourtTheme, Language } from '../types/tactical';
 import { getChromeTokens } from '../utils/themeTokens';
 
 export interface RadialStrokeWheelProps {
   isOpen: boolean;
   selectedCode: number;
   theme?: CourtTheme;
+  language?: Language;
   onSelect: (code: number) => void;
   onClose: () => void;
-}
-
-function formatStrokeLabel(raw: string): string {
-  return raw
-    .split(/\s+/)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
 }
 
 /**
@@ -27,6 +22,7 @@ export function RadialStrokeWheel({
   isOpen,
   selectedCode,
   theme = 'green',
+  language = 'en',
   onSelect,
   onClose,
 }: RadialStrokeWheelProps) {
@@ -61,7 +57,7 @@ export function RadialStrokeWheel({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Select Incoming Stroke"
+      aria-label={t('wheel.dialogAria', language)}
       className={`fixed inset-0 z-50 flex items-end justify-center backdrop-blur-sm ${chrome.scrim}`}
       onClick={onClose}
     >
@@ -75,16 +71,16 @@ export function RadialStrokeWheel({
             <p
               className={`text-xs font-semibold uppercase tracking-wider ${chrome.textMuted}`}
             >
-              Incoming Shot
+              {t('wheel.kicker', language)}
             </p>
             <h2 className={`text-base font-semibold ${chrome.textPrimary}`}>
-              Select Stroke
+              {t('wheel.title', language)}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close stroke selector"
+            aria-label={t('wheel.closeAria', language)}
             className={`flex min-w-[48px] min-h-[48px] items-center justify-center rounded-full border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -109,7 +105,7 @@ export function RadialStrokeWheel({
                     : chrome.surfaceControl
                 }`}
               >
-                {formatStrokeLabel(stroke.label)}
+                {getLocalizedStrokeName(stroke.code, language)}
               </button>
             );
           })}
@@ -128,7 +124,7 @@ export function RadialStrokeWheel({
             }`}
           >
             <Zap className="h-4 w-4" aria-hidden="true" />
-            <span>{formatStrokeLabel(serveStartOption.label)}</span>
+            <span>{getLocalizedStrokeName(serveStartOption.code, language)}</span>
           </button>
         )}
       </div>
