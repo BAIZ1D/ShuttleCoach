@@ -18,13 +18,15 @@ import {
   uploadVideoChunk,
   type VideoTimelineEvent,
 } from '../api/tier2Client';
-import { STROKE_OPTIONS } from '../config/policyConfig';
+import { getLocalizedStrokeName, t } from '../i18n/translations';
+import type { Language } from '../types/tactical';
 
 export interface VideoAnalysisModalProps {
   isOpen: boolean;
   onClose: () => void;
   onLoadTimelineEvent: (event: VideoTimelineEvent) => void;
   pollIntervalMs?: number;
+  language?: Language;
 }
 
 type ModalPhase =
@@ -38,11 +40,54 @@ type ModalPhase =
 const DEFAULT_CHUNK_SIZE_BYTES = 1_048_576; // 1 MB
 const MAX_POLL_ATTEMPTS = 60;
 
-function getStrokeLabel(code: number): string {
-  return (
-    STROKE_OPTIONS.find((opt) => opt.code === code)?.label ?? `stroke #${code}`
-  );
-}
+const LOCAL_VIDEO_COPY: Record<
+  Language,
+  {
+    offlineNotice: (sampleBtn: string) => string;
+    selectedPrefix: string;
+    sampleLoaded: string;
+    uploadingStep: (idx: number, total: number) => string;
+    finalizingStep: string;
+    shotMeta: (seconds: string, round: number, pct: number) => string;
+  }
+> = {
+  en: {
+    offlineNotice: (sampleBtn) =>
+      `Online video analysis is unavailable offline. Use "${sampleBtn}" below.`,
+    selectedPrefix: 'Selected',
+    sampleLoaded: 'Loaded built-in sample rally timeline (offline).',
+    uploadingStep: (idx, total) => `Uploading clip (${idx}/${total})…`,
+    finalizingStep: 'Preparing rally analysis…',
+    shotMeta: (seconds, round, pct) => `${seconds}s · Shot #${round} · ${pct}%`,
+  },
+  id: {
+    offlineNotice: (sampleBtn) =>
+      `Analisis video online tidak tersedia saat offline. Gunakan "${sampleBtn}" di bawah.`,
+    selectedPrefix: 'Dipilih',
+    sampleLoaded: 'Contoh reli bawaan berhasil dimuat (offline).',
+    uploadingStep: (idx, total) => `Mengunggah klip (${idx}/${total})…`,
+    finalizingStep: 'Menyiapkan analisis reli…',
+    shotMeta: (seconds, round, pct) => `${seconds}d · Pukulan #${round} · ${pct}%`,
+  },
+  ms: {
+    offlineNotice: (sampleBtn) =>
+      `Analisis video dalam talian tidak tersedia di luar talian. Gunakan "${sampleBtn}" di bawah.`,
+    selectedPrefix: 'Dipilih',
+    sampleLoaded: 'Contoh rali terbina dalam dimuatkan (luar talian).',
+    uploadingStep: (idx, total) => `Memuat naik klip (${idx}/${total})…`,
+    finalizingStep: 'Menyediakan analisis rali…',
+    shotMeta: (seconds, round, pct) => `${seconds}s · Pukulan #${round} · ${pct}%`,
+  },
+  th: {
+    offlineNotice: (sampleBtn) =>
+      `ไม่สามารถวิเคราะห์วิดีโอออนไลน์ขณะออฟไลน์ได้ กรุณาใช้ "${sampleBtn}" ด้านล่าง`,
+    selectedPrefix: 'ไฟล์ที่เลือก',
+    sampleLoaded: 'โหลดตัวอย่างแรลลี่ออฟไลน์เรียบร้อยแล้ว',
+    uploadingStep: (idx, total) => `กำลังอัปโหลดคลิป (${idx}/${total})…`,
+    finalizingStep: 'กำลังเตรียมการวิเคราะห์แรลลี่…',
+    shotMeta: (seconds, round, pct) => `${seconds} วิ · ลูกที่ ${round} · ${pct}%`,
+  },
+};
 
 function isSupportedVideoFile(file: File): boolean {
   const lowerName = file.name.toLowerCase();
@@ -60,6 +105,7 @@ export function VideoAnalysisModal({
   onClose,
   onLoadTimelineEvent,
   pollIntervalMs = 500,
+  language = 'en',
 }: VideoAnalysisModalProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [phase, setPhase] = useState<ModalPhase>('idle');
@@ -90,6 +136,8 @@ export function VideoAnalysisModal({
     return null;
   }
 
+  const copy = LOCAL_VIDEO_COPY[language] ?? LOCAL_VIDEO_COPY.en;
+  const sampleButtonLabel = t('video.trySample', language);
   const networkAvailable = canAttemptNetwork();
   const isBusy =
     phase === 'uploading' || phase === 'finalizing' || phase === 'polling';
@@ -102,16 +150,9 @@ export function VideoAnalysisModal({
       setSelectedFile(null);
       return;
     }
-    if (!isSupportedVideoFile(file)) {
+    if (!isSupportedVideoFile(file) || file.size <= 0 || file.size > MAX_VIDEO_SIZE_BYTES) {
       setSelectedFile(null);
-      setErrorMessage('Unsupported format. Please select an .mp4 or .mov clip.');
-      return;
-    }
-    if (file.size <= 0 || file.size > MAX_VIDEO_SIZE_BYTES) {
-      setSelectedFile(null);
-      setErrorMessage(
-        'Clip exceeds the 50 MB limit (or is empty). Choose a smaller MP4/MOV clip.'
-      );
+      setErrorMessage(t('video.uploadFailed', language));
       return;
     }
     setSelectedFile(file);
@@ -124,9 +165,7 @@ export function VideoAnalysisModal({
     setTimeline(SAMPLE_MATCH_TIMELINE);
     setPhase('completed');
     setProgressPct(100);
-    setStatusMessage(
-      'Loaded built-in SEA singles sample rally timeline (offline).'
-    );
+    setStatusMessage(copy.sampleLoaded);
   };
 
   const waitPollInterval = () =>
@@ -142,9 +181,7 @@ export function VideoAnalysisModal({
       return;
     }
     if (!canAttemptNetwork()) {
-      setErrorMessage(
-        'Tier-2 backend is offline or unconfigured. Use "Load Sample Match Timeline" below.'
-      );
+      setErrorMessage(copy.offlineNotice(sampleButtonLabel));
       return;
     }
 
@@ -153,7 +190,7 @@ export function VideoAnalysisModal({
     setTimeline([]);
     setPhase('uploading');
     setProgressPct(5);
-    setStatusMessage('Staging upload session…');
+    setStatusMessage(t('video.analyzing', language));
 
     const session = await requestVideoUploadSession({
       filename: selectedFile.name,
@@ -165,9 +202,7 @@ export function VideoAnalysisModal({
     if (cancelledRef.current) return;
     if (!session) {
       setPhase('failed');
-      setErrorMessage(
-        'Could not start upload session with Tier-2 backend. Try again or load the sample timeline.'
-      );
+      setErrorMessage(t('video.uploadFailed', language));
       return;
     }
 
@@ -181,7 +216,7 @@ export function VideoAnalysisModal({
       const end = Math.min(selectedFile.size, start + DEFAULT_CHUNK_SIZE_BYTES);
       const chunkBlob = selectedFile.slice(start, end);
 
-      setStatusMessage(`Uploading chunk ${idx + 1} of ${totalChunks}…`);
+      setStatusMessage(copy.uploadingStep(idx + 1, totalChunks));
       const chunkRes = await uploadVideoChunk(
         session.session_id,
         idx,
@@ -190,7 +225,7 @@ export function VideoAnalysisModal({
       if (cancelledRef.current) return;
       if (!chunkRes) {
         setPhase('failed');
-        setErrorMessage(`Chunk ${idx + 1} upload failed.`);
+        setErrorMessage(t('video.uploadFailed', language));
         return;
       }
       const uploadPct = Math.round(((idx + 1) / totalChunks) * 70);
@@ -199,12 +234,12 @@ export function VideoAnalysisModal({
 
     setPhase('finalizing');
     setProgressPct(75);
-    setStatusMessage('Finalizing clip and queuing rally extraction…');
+    setStatusMessage(copy.finalizingStep);
     const finalized = await finalizeVideoUpload(session.session_id);
     if (cancelledRef.current) return;
     if (!finalized) {
       setPhase('failed');
-      setErrorMessage('Failed to finalize video upload.');
+      setErrorMessage(t('video.uploadFailed', language));
       return;
     }
 
@@ -215,7 +250,7 @@ export function VideoAnalysisModal({
       if (cancelledRef.current) return;
       if (!statusRes) {
         setPhase('failed');
-        setErrorMessage('Lost connection while polling analysis job.');
+        setErrorMessage(t('video.uploadFailed', language));
         return;
       }
       const mappedPct = Math.max(
@@ -229,25 +264,25 @@ export function VideoAnalysisModal({
         setPhase('completed');
         setProgressPct(100);
         setStatusMessage(
-          `Extracted ${statusRes.events.length} rally shot${statusRes.events.length === 1 ? '' : 's'}.`
+          t('video.shotCount', language, { count: statusRes.events.length })
         );
         return;
       }
       if (statusRes.status === 'failed') {
         setPhase('failed');
-        setErrorMessage(statusRes.error ?? 'Server-side video analysis failed.');
+        setErrorMessage(t('video.uploadFailed', language));
         return;
       }
 
       setStatusMessage(
-        `Analyzing rally frames (${statusRes.progress_pct}%)…`
+        `${t('video.analyzing', language)} (${statusRes.progress_pct}%)`
       );
       await waitPollInterval();
     }
 
     if (!cancelledRef.current) {
       setPhase('failed');
-      setErrorMessage('Video analysis timed out. Please try a shorter clip.');
+      setErrorMessage(t('video.uploadFailed', language));
     }
   };
 
@@ -264,7 +299,7 @@ export function VideoAnalysisModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Video Clip Analysis"
+      aria-label={t('video.dialogAria', language)}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
       onClick={handleClose}
     >
@@ -277,17 +312,16 @@ export function VideoAnalysisModal({
           <div className="space-y-1">
             <h2 className="text-lg font-semibold text-white flex items-center gap-2">
               <Film className="h-5 w-5 text-[#FACC15]" aria-hidden="true" />
-              <span>Video Clip Analysis (v2)</span>
+              <span>{t('video.title', language)}</span>
             </h2>
             <p className="text-xs text-slate-400">
-              Upload an MP4/MOV singles clip (&lt;= 50 MB) or explore a sample
-              rally timeline offline.
+              {t('video.uploadDesc', language)}
             </p>
           </div>
 
           <button
             type="button"
-            aria-label="Close Video Analysis"
+            aria-label={t('video.closeAria', language)}
             onClick={handleClose}
             className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full text-slate-300 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
           >
@@ -305,10 +339,7 @@ export function VideoAnalysisModal({
               className="mt-0.5 h-4 w-4 shrink-0 text-amber-300"
               aria-hidden="true"
             />
-            <span>
-              Tier-2 server offline or unconfigured — clip upload is paused, but
-              you can load the built-in sample match timeline below.
-            </span>
+            <span>{copy.offlineNotice(sampleButtonLabel)}</span>
           </div>
         )}
 
@@ -318,11 +349,11 @@ export function VideoAnalysisModal({
             htmlFor="video-clip-input"
             className="block text-xs font-semibold text-slate-300"
           >
-            Select Rally Clip (MP4 / MOV, max 50 MB)
+            {t('video.uploadHeading', language)}
           </label>
           <input
             id="video-clip-input"
-            aria-label="Select Rally Clip"
+            aria-label={t('video.chooseVideo', language)}
             type="file"
             accept="video/mp4,video/quicktime,.mp4,.mov"
             disabled={isBusy}
@@ -331,8 +362,9 @@ export function VideoAnalysisModal({
           />
           {selectedFile && (
             <div className="text-[11px] text-slate-400">
-              Selected: <span className="text-slate-200">{selectedFile.name}</span>{' '}
-              ({(selectedFile.size / 1_048_576).toFixed(2)} MB)
+              {copy.selectedPrefix}:{' '}
+              <span className="text-slate-200">{selectedFile.name}</span> (
+              {(selectedFile.size / 1_048_576).toFixed(2)} MB)
             </div>
           )}
         </div>
@@ -363,7 +395,7 @@ export function VideoAnalysisModal({
                     aria-hidden="true"
                   />
                 )}
-                <span>{statusMessage ?? 'Working…'}</span>
+                <span>{statusMessage ?? t('video.analyzing', language)}</span>
               </span>
               <span className="tabular-nums font-semibold">{progressPct}%</span>
             </div>
@@ -391,7 +423,7 @@ export function VideoAnalysisModal({
             className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Upload className="h-4 w-4" aria-hidden="true" />
-            <span>Upload &amp; Analyze</span>
+            <span>{t('settings.analyzeMatchVideo', language)}</span>
           </button>
 
           <button
@@ -401,15 +433,16 @@ export function VideoAnalysisModal({
             className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#FACC15]/50 bg-[#FACC15]/10 px-4 text-xs font-semibold text-[#FACC15] transition hover:bg-[#FACC15]/20 disabled:opacity-50"
           >
             <Play className="h-4 w-4" aria-hidden="true" />
-            <span>Load Sample Match Timeline</span>
+            <span>{sampleButtonLabel}</span>
           </button>
         </div>
 
-        {/* Extracted Rally Timeline */}
+        {/* Detected Rally Timeline */}
         {timeline.length > 0 && (
           <div className="space-y-2 border-t border-slate-800 pt-3">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-              Extracted Rally Timeline ({timeline.length})
+              {t('video.timelineHeading', language)} (
+              {t('video.shotCount', language, { count: timeline.length })})
             </h3>
             <ul className="space-y-2">
               {timeline.map((ev) => (
@@ -418,12 +451,18 @@ export function VideoAnalysisModal({
                   className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <div className="text-sm font-semibold capitalize text-white">
-                      {getStrokeLabel(ev.incoming_core_type_code)}
+                    <div className="text-sm font-semibold text-white">
+                      {getLocalizedStrokeName(
+                        ev.incoming_core_type_code,
+                        language
+                      )}
                     </div>
                     <div className="text-[11px] text-slate-400 tabular-nums">
-                      {ev.timestamp_s.toFixed(1)}s · Round {ev.ball_round} ·{' '}
-                      {Math.round(ev.confidence * 100)}% conf
+                      {copy.shotMeta(
+                        ev.timestamp_s.toFixed(1),
+                        ev.ball_round,
+                        Math.round(ev.confidence * 100)
+                      )}
                     </div>
                   </div>
                   <button
@@ -434,7 +473,7 @@ export function VideoAnalysisModal({
                     }}
                     className="min-h-[48px] shrink-0 rounded-xl bg-[#FACC15] px-3.5 text-xs font-semibold text-slate-950 transition hover:bg-yellow-300"
                   >
-                    Load onto Court
+                    {t('video.applyToCourt', language)}
                   </button>
                 </li>
               ))}

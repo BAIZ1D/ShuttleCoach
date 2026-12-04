@@ -38,12 +38,41 @@ describe('DrillPlanModal', () => {
       />
     );
     expect(
-      screen.getByRole('dialog', { name: /personalized drill plan/i })
+      screen.getByRole('dialog', { name: /practice drills/i })
     ).toBeInTheDocument();
-    expect(screen.getByText(/7 logged/i)).toBeInTheDocument();
+    expect(screen.getByText('Practice Drills')).toBeInTheDocument();
+    expect(screen.getByText(/7 rallies logged/i)).toBeInTheDocument();
+    // Plain-language zone names instead of raw "Zone 9" / "Zone 1"
+    expect(screen.getAllByText(/Drive · Back Right/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Drop · Front Left/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Zone 9/i)).toBeNull();
     expect(screen.getByRole('button', { name: '2 Weeks' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '3 Weeks' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '4 Weeks' })).toBeInTheDocument();
+  });
+
+  it('localizes headings, zones, and stroke names into Thai', () => {
+    render(
+      <DrillPlanModal
+        isOpen={true}
+        profile={SAMPLE_PROFILE}
+        language="th"
+        onClose={vi.fn()}
+        onResetProfile={vi.fn()}
+        onStartDrillMode={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole('dialog', { name: /โปรแกรมฝึกซ้อม/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText('โปรแกรมฝึกซ้อม')).toBeInTheDocument();
+    expect(screen.getByText('จุดที่ควรพัฒนา')).toBeInTheDocument();
+    expect(screen.getAllByText(/ดาด · หลังขวา/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/หยอด · หน้าซ้าย/).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole('button', { name: /เริ่มในโหมดฝึกซ้อม/ }).length
+    ).toBeGreaterThan(0);
   });
 
   it('updates rendered weekly drill cards when switching between 2, 3, and 4 weeks', () => {

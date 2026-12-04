@@ -8,7 +8,7 @@ describe('VideoAnalysisModal', () => {
     vi.restoreAllMocks();
   });
 
-  it('rejects files > 50 MB or non-MP4/MOV extensions without issuing network requests', () => {
+  it('rejects files > 50 MB or non-MP4/MOV extensions with plain error copy and zero network requests', () => {
     const requestSpy = vi.spyOn(tier2Client, 'requestVideoUploadSession');
     render(
       <VideoAnalysisModal
@@ -18,12 +18,18 @@ describe('VideoAnalysisModal', () => {
       />
     );
 
-    const input = screen.getByLabelText(/select rally clip/i);
+    const dialog = screen.getByRole('dialog', { name: /match video analysis/i });
+    expect(screen.getByText('Match Video Analysis')).toBeInTheDocument();
+    expect(dialog.textContent).not.toMatch(/Tier-2|\(v2\)/i);
+
+    const input = screen.getByLabelText(/choose video/i);
 
     // Non-MP4/MOV file
     const badExt = new File(['abc'], 'match.avi', { type: 'video/x-msvideo' });
     fireEvent.change(input, { target: { files: [badExt] } });
-    expect(screen.getByRole('alert')).toHaveTextContent(/unsupported format/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Could not analyze video. Check your connection and use an MP4 or MOV clip under 50 MB.'
+    );
 
     // > 50 MB MP4 file
     const bigFile = new File(['x'], 'huge.mp4', { type: 'video/mp4' });
@@ -31,12 +37,14 @@ describe('VideoAnalysisModal', () => {
       value: tier2Client.MAX_VIDEO_SIZE_BYTES + 1,
     });
     fireEvent.change(input, { target: { files: [bigFile] } });
-    expect(screen.getByRole('alert')).toHaveTextContent(/exceeds the 50 mb/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Could not analyze video. Check your connection and use an MP4 or MOV clip under 50 MB.'
+    );
 
     expect(requestSpy).not.toHaveBeenCalled();
   });
 
-  it('loads sample match timeline offline and hydrates court on 1-tap Load onto Court', () => {
+  it('loads offline sample rally with localized stroke names and hydrates court on Show on Court', () => {
     vi.spyOn(tier2Client, 'canAttemptNetwork').mockReturnValue(false);
     const onClose = vi.fn();
     const onLoadTimelineEvent = vi.fn();
@@ -46,21 +54,28 @@ describe('VideoAnalysisModal', () => {
         isOpen={true}
         onClose={onClose}
         onLoadTimelineEvent={onLoadTimelineEvent}
+        language="id"
       />
     );
 
+    const dialog = screen.getByRole('dialog', {
+      name: /analisis video pertandingan/i,
+    });
+    expect(dialog.textContent).not.toMatch(/Tier-2|\(v2\)/i);
     expect(screen.getByTestId('video-offline-notice')).toBeInTheDocument();
 
     fireEvent.click(
-      screen.getByRole('button', { name: /load sample match timeline/i })
+      screen.getByRole('button', { name: /coba contoh reli offline/i })
     );
 
     expect(
-      screen.getByText(/extracted rally timeline \(4\)/i)
+      screen.getByText(/pukulan reli terdeteksi \(4 pukulan\)/i)
     ).toBeInTheDocument();
+    // Localized Indonesian stroke names rendered via getLocalizedStrokeName
+    expect(dialog.textContent).toMatch(/Lob|Smes|Dropshot|Netting/);
 
     const loadButtons = screen.getAllByRole('button', {
-      name: /load onto court/i,
+      name: /tampilkan di lapangan/i,
     });
     expect(loadButtons).toHaveLength(tier2Client.SAMPLE_MATCH_TIMELINE.length);
 
@@ -134,14 +149,16 @@ describe('VideoAnalysisModal', () => {
     const validFile = new File([new Uint8Array(1_500_000)], 'match.mp4', {
       type: 'video/mp4',
     });
-    const input = screen.getByLabelText(/select rally clip/i);
+    const input = screen.getByLabelText(/choose video/i);
     fireEvent.change(input, { target: { files: [validFile] } });
 
-    fireEvent.click(screen.getByRole('button', { name: /upload & analyze/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /analyze match video/i })
+    );
 
     await waitFor(() => {
       expect(
-        screen.getByText(/extracted rally timeline \(1\)/i)
+        screen.getByText(/detected rally shots \(1 shots\)/i)
       ).toBeInTheDocument();
     });
 
