@@ -14,7 +14,7 @@ export default defineConfig({
         description: 'Offline-first AI Badminton Tactical Coaching PWA',
         display: 'standalone',
         start_url: '/',
-        theme_color: '#1B6B3A',
+        theme_color: '#0D6E5B',
         background_color: '#020617',
         icons: [
           {
