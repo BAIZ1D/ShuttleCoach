@@ -57,23 +57,43 @@ describe('MockTacticalPredictor', () => {
     expect(topTwoCodes).toContain(9);
   });
 
-  it('applies INA/MAS/THA persona boosts and emits differential_badge', async () => {
+  it('applies INA/MAS/THA persona boosts and emits structured differential_meta and plain-language differential_badge', async () => {
     const predictor = new MockTacticalPredictor();
 
     const neutral = await predictor.predict(makeQuery({ persona: 'Neutral' }));
     expect(neutral.differential_badge).toBeNull();
+    expect(neutral.differential_meta).toBeNull();
 
     const ina = await predictor.predict(makeQuery({ persona: 'INA' }));
     expect(ina.active_persona).toBe('INA');
-    expect(ina.differential_badge).toContain('INA');
+    expect(ina.differential_meta).toEqual({
+      delta_pct: 15,
+      stroke_code: 4,
+      persona: 'INA',
+    });
+    expect(ina.differential_badge).toBe('+15% Net Shot (Indonesia style)');
+    expect(ina.differential_badge).not.toContain('INA');
+    expect(ina.differential_badge).not.toContain('Tactical DNA');
 
     const mas = await predictor.predict(makeQuery({ persona: 'MAS' }));
     expect(mas.active_persona).toBe('MAS');
-    expect(mas.differential_badge).toContain('MAS');
+    expect(mas.differential_meta).toEqual({
+      delta_pct: 15,
+      stroke_code: 0,
+      persona: 'MAS',
+    });
+    expect(mas.differential_badge).toBe('+15% Smash (Malaysia style)');
+    expect(mas.differential_badge).not.toContain('MAS');
 
     const tha = await predictor.predict(makeQuery({ persona: 'THA' }));
     expect(tha.active_persona).toBe('THA');
-    expect(tha.differential_badge).toContain('THA');
+    expect(tha.differential_meta).toEqual({
+      delta_pct: 12,
+      stroke_code: 2,
+      persona: 'THA',
+    });
+    expect(tha.differential_badge).toBe('+12% Clear (Thailand style)');
+    expect(tha.differential_badge).not.toContain('THA');
   });
 
   it('flags has_margin_warning near sidelines and is_defensive_recovery under heavy pressure', async () => {

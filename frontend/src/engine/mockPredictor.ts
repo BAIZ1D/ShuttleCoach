@@ -5,8 +5,10 @@ import {
   TACTICAL_COACHING_MATRIX,
   T_POINTS,
 } from '../config/policyConfig';
+import { formatDifferentialBadge } from '../i18n/translations';
 import type {
   CandidateRecommendation,
+  DifferentialMeta,
   ITacticalPredictor,
   Persona,
   TacticalQuery,
@@ -26,10 +28,13 @@ interface ScoredStroke {
   rawY: number;
 }
 
-const PERSONA_DIFFERENTIAL_BADGES: Record<Exclude<Persona, 'Neutral'>, string> = {
-  INA: '+15% Net Shot under INA',
-  MAS: '+15% Smash under MAS',
-  THA: '+12% Clear & Lob under THA',
+const PERSONA_DIFFERENTIAL_META: Record<
+  Exclude<Persona, 'Neutral'>,
+  DifferentialMeta
+> = {
+  INA: { delta_pct: 15, stroke_code: 4, persona: 'INA' },
+  MAS: { delta_pct: 15, stroke_code: 0, persona: 'MAS' },
+  THA: { delta_pct: 12, stroke_code: 2, persona: 'THA' },
 };
 
 function sanitizeCoord(val: number | null | undefined, fallback: number): number {
@@ -228,12 +233,17 @@ export class MockTacticalPredictor implements ITacticalPredictor {
       };
     });
 
+    const differentialMeta: DifferentialMeta | null =
+      persona === 'Neutral' ? null : PERSONA_DIFFERENTIAL_META[persona];
+
     return {
       primary: built[0],
       alternatives: built.slice(1),
       active_persona: persona,
-      differential_badge:
-        persona === 'Neutral' ? null : PERSONA_DIFFERENTIAL_BADGES[persona],
+      differential_badge: differentialMeta
+        ? formatDifferentialBadge(differentialMeta, 'en')
+        : null,
+      differential_meta: differentialMeta,
     };
   }
 }

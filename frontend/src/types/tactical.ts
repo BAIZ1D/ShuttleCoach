@@ -43,11 +43,18 @@ export interface CandidateRecommendation {
   tactical_cue: Record<Language, string>;
 }
 
+export interface DifferentialMeta {
+  delta_pct: number;
+  stroke_code: number;
+  persona: Exclude<Persona, 'Neutral'>;
+}
+
 export interface TacticalRecommendation {
   primary: CandidateRecommendation;
   alternatives: CandidateRecommendation[];
   active_persona: string;
   differential_badge?: string | null;
+  differential_meta?: DifferentialMeta | null;
 }
 
 export interface ITacticalPredictor {

@@ -284,7 +284,14 @@ describe('onnxFeatures', () => {
       expect(rec.alternatives[1].win_prob).toBe(0.5);
       expect(rec.alternatives[1].is_defensive_recovery).toBe(true); // clear under incoming smash
       expect(rec.active_persona).toBe('INA');
-      expect(rec.differential_badge).toContain('Net Shot Likelihood under INA Tactical DNA');
+      expect(rec.differential_meta).toEqual({
+        delta_pct: expect.any(Number),
+        stroke_code: 4,
+        persona: 'INA',
+      });
+      expect(rec.differential_badge).toContain('Net Shot (Indonesia style)');
+      expect(rec.differential_badge).not.toContain('INA');
+      expect(rec.differential_badge).not.toContain('Tactical DNA');
     });
   });
 });
