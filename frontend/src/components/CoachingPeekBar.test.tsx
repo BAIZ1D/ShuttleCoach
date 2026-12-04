@@ -68,12 +68,17 @@ function makeRecommendation(): TacticalRecommendation {
       },
     ],
     active_persona: 'INA',
-    differential_badge: '+15% Net Shot under INA',
+    differential_badge: '+15% Net Shot (Indonesia style)',
+    differential_meta: {
+      delta_pct: 15,
+      stroke_code: 4,
+      persona: 'INA',
+    },
   };
 }
 
 describe('CoachingPeekBar', () => {
-  it('renders 64px collapsed bar with active stroke, win-prob %, and cue', () => {
+  it('renders 64px collapsed bar with active localized stroke, win-prob %, and cue', () => {
     render(
       <CoachingPeekBar
         recommendation={makeRecommendation()}
@@ -87,14 +92,14 @@ describe('CoachingPeekBar', () => {
 
     const peek = screen.getByTestId('coaching-peek-bar');
     expect(peek).toBeInTheDocument();
-    expect(screen.getByText('net shot')).toBeInTheDocument();
+    expect(screen.getByText('Net Shot')).toBeInTheDocument();
     expect(screen.getByText('68%')).toBeInTheDocument();
     expect(screen.getByText('Hairpin net exchange.')).toBeInTheDocument();
   });
 
-  it('expands to show all 3 ranked candidates, persona differential, and margin/recovery badges', () => {
+  it('expands to show all 3 ranked candidates with Pro Pick / Win metrics, localized differential badge, and margin/recovery badges', () => {
     const onSelectRank = vi.fn();
-    render(
+    const { container } = render(
       <CoachingPeekBar
         recommendation={makeRecommendation()}
         activeRank={1}
@@ -105,9 +110,17 @@ describe('CoachingPeekBar', () => {
       />
     );
 
-    expect(screen.getByText('+15% Net Shot under INA')).toBeInTheDocument();
+    expect(
+      screen.getByText('+15% Net Shot (Indonesia style)')
+    ).toBeInTheDocument();
     expect(screen.getByText('Tight Line Margin')).toBeInTheDocument();
     expect(screen.getByText('Recover to T-Point')).toBeInTheDocument();
+    expect(screen.getByTestId('candidate-card-1')).toHaveTextContent(
+      'Pro Pick 62%'
+    );
+    expect(screen.getByTestId('candidate-card-1')).toHaveTextContent('Win 68%');
+    expect(container.textContent).not.toContain('Shot 62%');
+    expect(container.textContent).not.toMatch(/\bINA\b/);
 
     const rank2Button = screen.getByTestId('candidate-card-2');
     expect(rank2Button).toBeInTheDocument();
@@ -117,43 +130,68 @@ describe('CoachingPeekBar', () => {
     expect(onSelectRank).toHaveBeenCalledWith(2);
   });
 
-  it('switches cue text instantaneously when language changes to id, ms, or th', () => {
+  it('switches cue text, stroke names, metrics, and differential badge instantaneously across id, ms, and th', () => {
     const rec = makeRecommendation();
     const { rerender } = render(
       <CoachingPeekBar
         recommendation={rec}
         activeRank={1}
         language="id"
-        isExpanded={false}
+        isExpanded={true}
         onToggleExpand={vi.fn()}
         onSelectRank={vi.fn()}
       />
     );
-    expect(screen.getByText('Adu net tipis.')).toBeInTheDocument();
+    expect(screen.getAllByText('Adu net tipis.').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText('+15% Netting (gaya Indonesia)')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('candidate-card-1')).toHaveTextContent('Netting');
+    expect(screen.getByTestId('candidate-card-1')).toHaveTextContent(
+      'Pilihan Pro 62%'
+    );
+    expect(screen.getByTestId('candidate-card-1')).toHaveTextContent(
+      'Menang 68%'
+    );
 
     rerender(
       <CoachingPeekBar
         recommendation={rec}
         activeRank={1}
         language="ms"
-        isExpanded={false}
+        isExpanded={true}
         onToggleExpand={vi.fn()}
         onSelectRank={vi.fn()}
       />
     );
-    expect(screen.getByText('Pertarungan jaring.')).toBeInTheDocument();
+    expect(screen.getAllByText('Pertarungan jaring.').length).toBeGreaterThan(
+      0
+    );
+    expect(
+      screen.getByText('+15% Jaring (gaya Indonesia)')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('candidate-card-1')).toHaveTextContent('Jaring');
 
     rerender(
       <CoachingPeekBar
         recommendation={rec}
         activeRank={1}
         language="th"
-        isExpanded={false}
+        isExpanded={true}
         onToggleExpand={vi.fn()}
         onSelectRank={vi.fn()}
       />
     );
-    expect(screen.getByText('เล่นหน้าเน็ตประชิด')).toBeInTheDocument();
+    expect(screen.getAllByText('เล่นหน้าเน็ตประชิด').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText('+15% หน้าเน็ต (สไตล์อินโดนีเซีย)')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('candidate-card-1')).toHaveTextContent(
+      'โปรเลือก 62%'
+    );
+    expect(screen.getByTestId('candidate-card-1')).toHaveTextContent(
+      'โอกาสชนะ 68%'
+    );
   });
 
   it('displays compact latency pill and offline status in expanded drawer only', () => {
@@ -212,6 +250,25 @@ describe('CoachingPeekBar', () => {
     expect(emptyBar.className).not.toContain('fixed');
     expect(
       screen.getByText('Tap court to position players')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Drag Me (near court) and Opp (far court), or tap any zone to get instant shot advice.'
+      )
+    ).toBeInTheDocument();
+
+    rerender(
+      <CoachingPeekBar
+        recommendation={null}
+        activeRank={1}
+        language="id"
+        isExpanded={false}
+        onToggleExpand={vi.fn()}
+        onSelectRank={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByText('Ketuk lapangan untuk atur posisi pemain')
     ).toBeInTheDocument();
 
     rerender(
@@ -309,7 +366,7 @@ describe('CoachingPeekBar', () => {
     expect(scrim.className).toContain('z-30');
 
     const overlaySheet = screen.getByRole('region', {
-      name: 'Expanded Tactical Coaching Advice',
+      name: 'Expanded coaching recommendations',
     });
     expect(overlaySheet.className).toContain('fixed');
     expect(overlaySheet.className).toContain('z-30');
@@ -394,7 +451,7 @@ describe('CoachingPeekBar', () => {
       'bg-slate-900/95'
     );
     expect(
-      screen.getByRole('region', { name: 'Expanded Tactical Coaching Advice' })
+      screen.getByRole('region', { name: 'Expanded coaching recommendations' })
         .className
     ).toContain('bg-slate-900/95');
     expect(container.innerHTML).not.toContain('#FACC15');

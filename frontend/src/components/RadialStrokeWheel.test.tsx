@@ -27,7 +27,7 @@ describe('RadialStrokeWheel', () => {
     );
 
     const dialog = screen.getByRole('dialog', {
-      name: /select incoming stroke/i,
+      name: /select incoming shot/i,
     });
     expect(dialog).toBeInTheDocument();
     expect(dialog.className).toContain('items-end');
@@ -54,10 +54,60 @@ describe('RadialStrokeWheel', () => {
     expect(serveStartBtn.className).toContain('w-full');
 
     const closeBtn = screen.getByRole('button', {
-      name: /close stroke selector/i,
+      name: /close stroke picker/i,
     });
     expect(closeBtn.className).toContain('min-w-[48px]');
     expect(closeBtn.className).toContain('min-h-[48px]');
+  });
+
+  it('renders natural grassroots stroke names and localized headers in EN, ID, MS, and TH', () => {
+    const { rerender } = render(
+      <RadialStrokeWheel
+        isOpen={true}
+        selectedCode={0}
+        language="id"
+        onSelect={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Pukulan Datang')).toBeInTheDocument();
+    expect(screen.getByText('Pilih Pukulan')).toBeInTheDocument();
+    expect(screen.getByTestId('stroke-option-0')).toHaveTextContent('Smes');
+    expect(screen.getByTestId('stroke-option-1')).toHaveTextContent('Dropshot');
+    expect(screen.getByTestId('stroke-option-4')).toHaveTextContent('Netting');
+    expect(screen.getByTestId('stroke-option-10')).toHaveTextContent(
+      'Mulai Servis'
+    );
+
+    rerender(
+      <RadialStrokeWheel
+        isOpen={true}
+        selectedCode={0}
+        language="ms"
+        onSelect={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('stroke-option-0')).toHaveTextContent('Smesy');
+    expect(screen.getByTestId('stroke-option-4')).toHaveTextContent('Jaring');
+
+    rerender(
+      <RadialStrokeWheel
+        isOpen={true}
+        selectedCode={0}
+        language="th"
+        onSelect={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByText('ลูกที่พุ่งมา')).toBeInTheDocument();
+    expect(screen.getByTestId('stroke-option-0')).toHaveTextContent('ตบ');
+    expect(screen.getByTestId('stroke-option-1')).toHaveTextContent('หยอด');
+    expect(screen.getByTestId('stroke-option-4')).toHaveTextContent('หน้าเน็ต');
+    expect(screen.getByTestId('stroke-option-10')).toHaveTextContent(
+      'เริ่มเสิร์ฟ'
+    );
   });
 
   it('dispatches onSelect(code) and closes when a stroke button is clicked', () => {
