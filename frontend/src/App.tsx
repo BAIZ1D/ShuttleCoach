@@ -12,6 +12,7 @@ import { useCourtPointers } from './hooks/useCourtPointers';
 import { useOfflineStatus } from './hooks/useOfflineStatus';
 import { useTacticalBoard } from './hooks/useTacticalBoard';
 import { loadStoredHomography } from './perception/homography';
+import { getChromeTokens } from './utils/themeTokens';
 
 const CourtCalibrationModal = lazy(() =>
   import('./components/CourtCalibrationModal').then((m) => ({
@@ -67,15 +68,26 @@ export default function App() {
       (opt) => opt.code === board.query.incoming_core_type_code
     )?.label ?? 'clear';
 
+  const chrome = getChromeTokens(board.theme);
+  const allCandidates = board.recommendation
+    ? [board.recommendation.primary, ...board.recommendation.alternatives]
+    : [];
+  const activeCandidate =
+    allCandidates.find((c) => c.rank === board.activeRank) ??
+    board.recommendation?.primary ??
+    null;
+  const activeTargetZone = activeCandidate?.landing_zone ?? null;
+  const actionPillHover =
+    board.theme === 'dark' ? 'hover:bg-slate-800' : 'hover:bg-white';
+
   return (
     <main
-      className={`h-[100dvh] w-full overflow-hidden relative select-none flex flex-col ${
-        board.theme === 'dark' ? 'bg-[#020617]' : 'bg-[#14532D]'
-      }`}
+      className={`h-[100dvh] w-full overflow-hidden relative select-none flex flex-col ${chrome.appBg}`}
     >
       <TopCornerControls
         persona={board.query.persona}
         offlineState={offline.statusState}
+        theme={board.theme}
         onSelectPersona={board.setPersona}
         onOpenSettings={() => board.setIsSettingsOpen(true)}
       />
@@ -86,7 +98,7 @@ export default function App() {
         className="shrink-0 z-10 w-full empty:hidden"
       />
 
-      <AudioCueBanner cue={board.activeAudioCue} />
+      <AudioCueBanner cue={board.activeAudioCue} theme={board.theme} />
 
       {/* Row 3: Auto-sizing Court Stage (Primary Focal Point) */}
       <div
@@ -98,6 +110,7 @@ export default function App() {
           theme={board.theme}
           query={board.query}
           independentShuttle={board.independentShuttle}
+          activeTargetZone={activeTargetZone}
           pointerHandlers={pointerHandlers}
         >
           <CourtOverlay
@@ -120,9 +133,14 @@ export default function App() {
         <button
           type="button"
           onClick={() => board.setIsWheelOpen(true)}
-          className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2 rounded-full border border-[#FACC15]/60 bg-slate-900/95 px-3.5 py-2 text-xs font-semibold text-[#FACC15] shadow-lg backdrop-blur transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+          className={`flex min-h-[48px] min-w-0 flex-1 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-lg backdrop-blur transition focus:outline-none focus-visible:ring-2 ${chrome.surfacePill} ${actionPillHover} ${chrome.focusRing}`}
         >
-          <Crosshair className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <Crosshair
+            className={`h-4 w-4 shrink-0 ${
+              board.theme === 'dark' ? 'text-emerald-400' : 'text-emerald-700'
+            }`}
+            aria-hidden="true"
+          />
           <span className="truncate capitalize">
             Change Shot · {activeStrokeLabel}
           </span>
@@ -132,7 +150,7 @@ export default function App() {
           type="button"
           onClick={board.resetRally}
           aria-label="Reset Rally"
-          className="flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-700 bg-slate-900/95 px-3 py-2 text-xs font-semibold text-slate-100 shadow-lg backdrop-blur transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+          className={`flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold shadow-lg backdrop-blur transition focus:outline-none focus-visible:ring-2 ${chrome.surfacePill} ${actionPillHover} ${chrome.focusRing}`}
         >
           <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="hidden sm:inline">Reset Rally</span>
@@ -143,6 +161,7 @@ export default function App() {
         recommendation={board.recommendation}
         activeRank={board.activeRank}
         language={board.language}
+        theme={board.theme}
         isExpanded={board.isDrawerExpanded}
         offlineState={offline.statusState}
         latencyMs={board.latencyMs}
@@ -155,6 +174,7 @@ export default function App() {
       <RadialStrokeWheel
         isOpen={board.isWheelOpen}
         selectedCode={board.query.incoming_core_type_code}
+        theme={board.theme}
         onSelect={board.selectStroke}
         onClose={() => board.setIsWheelOpen(false)}
       />

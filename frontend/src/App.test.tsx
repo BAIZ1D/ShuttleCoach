@@ -1,8 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
 
 describe('App 4-row 100dvh mobile shell', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
   it('renders the 4 ordered shell rows inside h-[100dvh] flex-col main container', () => {
     render(<App />);
 
@@ -80,5 +83,44 @@ describe('App 4-row 100dvh mobile shell', () => {
     expect(
       screen.getByRole('dialog', { name: /select incoming stroke/i })
     ).toBeInTheDocument();
+  });
+
+  it('renders BWF Broadcast Arena Green theme by default and switches cohesively to High-Contrast Dark', () => {
+    const { container } = render(<App />);
+
+    const main = screen.getByRole('main');
+    expect(main.className).toContain('bg-[#1E293B]');
+    expect(screen.getByTestId('court-surface')).toHaveAttribute(
+      'fill',
+      '#0D6E5B'
+    );
+
+    const actionStrip = screen.getByTestId('court-action-strip');
+    const changeShotBtn = within(actionStrip).getByRole('button', {
+      name: /change shot/i,
+    });
+    expect(changeShotBtn.className).toContain('bg-stone-50/95');
+
+    const peekBar = screen.getByTestId('coaching-peek-bar');
+    expect(peekBar.className).toContain('bg-stone-50/95');
+
+    // Plain-language zone labels rendered on the court SVG and zero #FACC15 in shell
+    expect(screen.getByTestId('zone-label-1').textContent).toBe('FrontLeft');
+    expect(screen.getByTestId('zone-label-9').textContent).toBe('BackRight');
+    expect(container.innerHTML).not.toContain('#FACC15');
+
+    // Switch to High-Contrast Dark inside SettingsDrawer
+    fireEvent.click(screen.getByLabelText('Open Settings'));
+    fireEvent.click(
+      screen.getByRole('button', { name: /high-contrast dark/i })
+    );
+
+    expect(main.className).toContain('bg-[#020617]');
+    expect(screen.getByTestId('court-surface')).toHaveAttribute(
+      'fill',
+      '#0A3D36'
+    );
+    expect(peekBar.className).toContain('bg-slate-900/95');
+    expect(container.innerHTML).not.toContain('#FACC15');
   });
 });
