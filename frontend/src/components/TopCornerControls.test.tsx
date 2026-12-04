@@ -69,8 +69,73 @@ describe('TopCornerControls', () => {
       'bg-slate-400'
     );
 
-    fireEvent.click(screen.getByLabelText('Open Settings'));
+    fireEvent.click(screen.getByLabelText('Open settings'));
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders plain localized country playstyle names in EN, ID, MS, and compact TH while preserving test IDs', () => {
+    const onSelectPersona = vi.fn();
+    const { rerender } = render(
+      <TopCornerControls
+        persona="Neutral"
+        offlineState="ready"
+        language="en"
+        onSelectPersona={onSelectPersona}
+        onOpenSettings={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('persona-pill-Neutral')).toHaveTextContent('All');
+    expect(screen.getByTestId('persona-pill-INA')).toHaveTextContent('Indonesia');
+    expect(screen.getByTestId('persona-pill-MAS')).toHaveTextContent('Malaysia');
+    expect(screen.getByTestId('persona-pill-THA')).toHaveTextContent('Thailand');
+    expect(screen.getByTestId('persona-pill-INA').className).toContain(
+      'whitespace-nowrap'
+    );
+    expect(screen.getByTestId('persona-pill-INA').className).toContain('px-2');
+
+    fireEvent.click(screen.getByTestId('persona-pill-INA'));
+    expect(onSelectPersona).toHaveBeenCalledWith('INA');
+
+    rerender(
+      <TopCornerControls
+        persona="INA"
+        offlineState="ready"
+        language="id"
+        onSelectPersona={onSelectPersona}
+        onOpenSettings={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('persona-pill-Neutral')).toHaveTextContent('Semua');
+    expect(screen.getByTestId('persona-pill-INA')).toHaveTextContent('Indonesia');
+    expect(screen.getByTestId('persona-pill-MAS')).toHaveTextContent('Malaysia');
+    expect(screen.getByTestId('persona-pill-THA')).toHaveTextContent('Thailand');
+    expect(screen.getByLabelText('Buka pengaturan')).toBeInTheDocument();
+    expect(screen.getByTestId('status-dot')).toHaveAttribute(
+      'title',
+      'Siap Offline'
+    );
+
+    rerender(
+      <TopCornerControls
+        persona="THA"
+        offlineState="ready"
+        language="th"
+        onSelectPersona={onSelectPersona}
+        onOpenSettings={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('persona-pill-Neutral')).toHaveTextContent(
+      'ทั้งหมด'
+    );
+    expect(screen.getByTestId('persona-pill-INA')).toHaveTextContent('อินโดฯ');
+    expect(screen.getByTestId('persona-pill-MAS')).toHaveTextContent('มาเลย์');
+    expect(screen.getByTestId('persona-pill-THA')).toHaveTextContent('ไทย');
+    expect(screen.getByLabelText('เปิดการตั้งค่า')).toBeInTheDocument();
+    expect(screen.getByTestId('status-dot')).toHaveAttribute(
+      'title',
+      'พร้อมใช้งานออฟไลน์'
+    );
   });
 
   it('renders a normal-flow Row 1 header with safe-area top padding and zero fixed positioning', () => {
@@ -94,7 +159,7 @@ describe('TopCornerControls', () => {
       expect(screen.getByTestId(`persona-pill-${persona}`)).toBeInTheDocument();
     }
 
-    const settingsBtn = screen.getByLabelText('Open Settings');
+    const settingsBtn = screen.getByLabelText('Open settings');
     expect(settingsBtn.className).toContain('min-h-[48px]');
     expect(settingsBtn.className).toContain('min-w-[48px]');
   });
@@ -111,7 +176,7 @@ describe('TopCornerControls', () => {
     );
 
     const personaGroup = screen.getByRole('group', {
-      name: 'Regional tactical persona',
+      name: 'Regional playstyle',
     });
     expect(personaGroup.className).toContain('bg-stone-50/95');
     expect(screen.getByTestId('persona-pill-INA').className).toContain(

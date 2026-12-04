@@ -50,4 +50,35 @@ describe('AudioCueBanner', () => {
     expect(banner.className).toContain('border-emerald-500');
     expect(container.innerHTML).not.toContain('#FACC15');
   });
+
+  it('localizes Voice Cue and Visual Cue badge labels across EN, ID, MS, and TH', () => {
+    const voiceCue = { id: 3, text: 'Smes ke Belakang Kanan', usedFallback: false };
+    const visualCue = { id: 4, text: 'Drop ke Depan Kiri', usedFallback: true };
+
+    const { rerender } = render(
+      <AudioCueBanner cue={voiceCue} language="en" />
+    );
+    expect(screen.getByTestId('audio-cue-banner')).toHaveTextContent('Voice Cue');
+
+    rerender(<AudioCueBanner cue={visualCue} language="en" />);
+    expect(screen.getByTestId('audio-cue-banner')).toHaveTextContent('Visual Cue');
+
+    rerender(<AudioCueBanner cue={voiceCue} language="id" />);
+    expect(screen.getByTestId('audio-cue-banner')).toHaveTextContent('Arahan Suara');
+
+    rerender(<AudioCueBanner cue={visualCue} language="id" />);
+    expect(screen.getByTestId('audio-cue-banner')).toHaveTextContent('Arahan Layar');
+
+    rerender(<AudioCueBanner cue={voiceCue} language="ms" />);
+    expect(screen.getByTestId('audio-cue-banner')).toHaveTextContent('Arahan Suara');
+
+    rerender(<AudioCueBanner cue={visualCue} language="ms" />);
+    expect(screen.getByTestId('audio-cue-banner')).toHaveTextContent('Arahan Skrin');
+
+    rerender(<AudioCueBanner cue={voiceCue} language="th" />);
+    expect(screen.getByTestId('audio-cue-banner')).toHaveTextContent('เสียงโค้ช');
+
+    rerender(<AudioCueBanner cue={visualCue} language="th" />);
+    expect(screen.getByTestId('audio-cue-banner')).toHaveTextContent('คำแนะนำหน้าจอ');
+  });
 });

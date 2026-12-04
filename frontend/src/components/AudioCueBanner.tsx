@@ -1,4 +1,5 @@
-import type { CourtTheme } from '../types/tactical';
+import { t } from '../i18n/translations';
+import type { CourtTheme, Language } from '../types/tactical';
 import { getChromeTokens } from '../utils/themeTokens';
 
 export interface AudioCueState {
@@ -10,9 +11,14 @@ export interface AudioCueState {
 export interface AudioCueBannerProps {
   cue: AudioCueState | null;
   theme?: CourtTheme;
+  language?: Language;
 }
 
-export function AudioCueBanner({ cue, theme = 'green' }: AudioCueBannerProps) {
+export function AudioCueBanner({
+  cue,
+  theme = 'green',
+  language = 'en',
+}: AudioCueBannerProps) {
   if (!cue) {
     return null;
   }
@@ -29,7 +35,9 @@ export function AudioCueBanner({ cue, theme = 'green' }: AudioCueBannerProps) {
       <span
         className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wider ${chrome.toastBadge}`}
       >
-        {cue.usedFallback ? 'Visual Cue' : 'Voice Cue'}
+        {cue.usedFallback
+          ? t('audio.visualCue', language)
+          : t('audio.voiceCue', language)}
       </span>
       <span className="min-w-0 line-clamp-2 font-semibold">{cue.text}</span>
     </div>
