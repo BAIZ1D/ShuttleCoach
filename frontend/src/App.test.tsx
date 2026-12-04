@@ -55,7 +55,7 @@ describe('App 4-row 100dvh mobile shell', () => {
     expect(container.textContent).not.toContain('AUDIO-01');
 
     // Open SettingsDrawer and verify developer-only handshake control does not exist
-    fireEvent.click(screen.getByLabelText('Open Settings'));
+    fireEvent.click(screen.getByLabelText(/open settings/i));
     expect(
       screen.queryByText(/Test v2 Staging Handshake/i)
     ).not.toBeInTheDocument();
@@ -81,11 +81,11 @@ describe('App 4-row 100dvh mobile shell', () => {
     // Clicking the action-strip pill opens RadialStrokeWheel bottom sheet
     fireEvent.click(changeShotBtn);
     expect(
-      screen.getByRole('dialog', { name: /select incoming stroke/i })
+      screen.getByRole('dialog', { name: /select incoming shot/i })
     ).toBeInTheDocument();
   });
 
-  it('renders BWF Broadcast Arena Green theme by default and switches cohesively to High-Contrast Dark', () => {
+  it('renders BWF Broadcast Arena Green theme by default and switches cohesively to Broadcast Dark', () => {
     const { container } = render(<App />);
 
     const main = screen.getByRole('main');
@@ -109,11 +109,9 @@ describe('App 4-row 100dvh mobile shell', () => {
     expect(screen.getByTestId('zone-label-9').textContent).toBe('BackRight');
     expect(container.innerHTML).not.toContain('#FACC15');
 
-    // Switch to High-Contrast Dark inside SettingsDrawer
-    fireEvent.click(screen.getByLabelText('Open Settings'));
-    fireEvent.click(
-      screen.getByRole('button', { name: /high-contrast dark/i })
-    );
+    // Switch to Broadcast Dark inside SettingsDrawer
+    fireEvent.click(screen.getByLabelText(/open settings/i));
+    fireEvent.click(screen.getByRole('button', { name: /broadcast dark/i }));
 
     expect(main.className).toContain('bg-[#020617]');
     expect(screen.getByTestId('court-surface')).toHaveAttribute(
@@ -122,5 +120,76 @@ describe('App 4-row 100dvh mobile shell', () => {
     );
     expect(peekBar.className).toContain('bg-slate-900/95');
     expect(container.innerHTML).not.toContain('#FACC15');
+  });
+
+  it('shows incoming-shot-arrow and label during open rally and hides them on Serve Start', async () => {
+    render(<App />);
+
+    expect(
+      await screen.findByTestId('incoming-shot-arrow')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('incoming-shot-label')).toHaveTextContent(
+      /↓ Clear/
+    );
+
+    // Open RadialStrokeWheel and choose Serve Start (code 10)
+    const strip = screen.getByTestId('court-action-strip');
+    fireEvent.click(within(strip).getByRole('button', { name: /change shot/i }));
+    fireEvent.click(screen.getByTestId('stroke-option-10'));
+
+    expect(screen.queryByTestId('incoming-shot-arrow')).toBeNull();
+    expect(screen.queryByTestId('incoming-shot-label')).toBeNull();
+  });
+
+  it('tapping return-pill-2 selects rank 2 and updates CoachingPeekBar without expanding the drawer', async () => {
+    render(<App />);
+
+    const pill2 = await screen.findByTestId('return-pill-2');
+    expect(pill2).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(pill2);
+
+    expect(screen.getByTestId('return-pill-2')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+
+    // CoachingPeekBar header toggle stays collapsed (aria-expanded="false")
+    const peekBar = screen.getByTestId('coaching-peek-bar');
+    const toggleBtn = within(peekBar).getByRole('button', {
+      name: /show all 3 shot options/i,
+    });
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('switches language to ID in SettingsDrawer and updates header, court zones, action strip, and coaching bar live with zero jargon', async () => {
+    const { container } = render(<App />);
+
+    await screen.findByTestId('incoming-shot-label');
+
+    fireEvent.click(screen.getByLabelText(/open settings/i));
+    fireEvent.click(screen.getByRole('button', { name: 'ID' }));
+    fireEvent.click(screen.getByLabelText(/tutup pengaturan/i));
+
+    // Header playstyle pill localized
+    expect(screen.getByTestId('persona-pill-Neutral')).toHaveTextContent(
+      'Semua'
+    );
+    // Court zones localized
+    expect(screen.getByTestId('zone-label-1').textContent).toBe('DepanKiri');
+    expect(screen.getByTestId('zone-label-9').textContent).toBe(
+      'BelakangKanan'
+    );
+    // Row 4 Action Strip localized
+    const strip = screen.getByTestId('court-action-strip');
+    expect(strip.textContent).toContain('Ubah Pukulan · Lob');
+    // Incoming pill localized
+    expect(screen.getByTestId('incoming-shot-label')).toHaveTextContent(
+      /↓ Lob/
+    );
+    // Zero forbidden jargon in visible UI
+    expect(container.textContent).not.toMatch(
+      /Acting Score|Ball Round|DLT|homography|TTS|Tier-2|PII|\(v2/i
+    );
   });
 });

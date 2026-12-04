@@ -7,10 +7,10 @@ import { CourtOverlay } from './components/CourtOverlay';
 import { RadialStrokeWheel } from './components/RadialStrokeWheel';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { TopCornerControls } from './components/TopCornerControls';
-import { STROKE_OPTIONS } from './config/policyConfig';
 import { useCourtPointers } from './hooks/useCourtPointers';
 import { useOfflineStatus } from './hooks/useOfflineStatus';
 import { useTacticalBoard } from './hooks/useTacticalBoard';
+import { getLocalizedStrokeName, t } from './i18n/translations';
 import { loadStoredHomography } from './perception/homography';
 import { getChromeTokens } from './utils/themeTokens';
 
@@ -63,10 +63,10 @@ export default function App() {
     onMoveShuttle: board.setShuttlePosition,
   });
 
-  const activeStrokeLabel =
-    STROKE_OPTIONS.find(
-      (opt) => opt.code === board.query.incoming_core_type_code
-    )?.label ?? 'clear';
+  const activeStrokeLabel = getLocalizedStrokeName(
+    board.query.incoming_core_type_code,
+    board.language
+  );
 
   const chrome = getChromeTokens(board.theme);
   const allCandidates = board.recommendation
@@ -88,6 +88,7 @@ export default function App() {
         persona={board.query.persona}
         offlineState={offline.statusState}
         theme={board.theme}
+        language={board.language}
         onSelectPersona={board.setPersona}
         onOpenSettings={() => board.setIsSettingsOpen(true)}
       />
@@ -98,7 +99,11 @@ export default function App() {
         className="shrink-0 z-10 w-full empty:hidden"
       />
 
-      <AudioCueBanner cue={board.activeAudioCue} theme={board.theme} />
+      <AudioCueBanner
+        cue={board.activeAudioCue}
+        theme={board.theme}
+        language={board.language}
+      />
 
       {/* Row 3: Auto-sizing Court Stage (Primary Focal Point) */}
       <div
@@ -108,6 +113,7 @@ export default function App() {
         <CourtCanvas
           svgRef={svgRef}
           theme={board.theme}
+          language={board.language}
           query={board.query}
           independentShuttle={board.independentShuttle}
           activeTargetZone={activeTargetZone}
@@ -118,6 +124,10 @@ export default function App() {
             activeRank={board.activeRank}
             playerX={board.query.player_x_m}
             playerY={board.query.player_y_m}
+            opponentX={board.query.opponent_x_m}
+            opponentY={board.query.opponent_y_m}
+            incomingStrokeCode={board.query.incoming_core_type_code}
+            language={board.language}
             shuttleX={board.query.incoming_landing_x_m}
             shuttleY={board.query.incoming_landing_y_m}
             onSelectRank={board.setActiveRank}
@@ -141,19 +151,21 @@ export default function App() {
             }`}
             aria-hidden="true"
           />
-          <span className="truncate capitalize">
-            Change Shot · {activeStrokeLabel}
+          <span className="truncate">
+            {t('action.changeShot', board.language)} · {activeStrokeLabel}
           </span>
         </button>
 
         <button
           type="button"
           onClick={board.resetRally}
-          aria-label="Reset Rally"
+          aria-label={t('action.resetRally', board.language)}
           className={`flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold shadow-lg backdrop-blur transition focus:outline-none focus-visible:ring-2 ${chrome.surfacePill} ${actionPillHover} ${chrome.focusRing}`}
         >
           <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="hidden sm:inline">Reset Rally</span>
+          <span className="hidden sm:inline">
+            {t('action.resetRally', board.language)}
+          </span>
         </button>
       </div>
 
@@ -175,6 +187,7 @@ export default function App() {
         isOpen={board.isWheelOpen}
         selectedCode={board.query.incoming_core_type_code}
         theme={board.theme}
+        language={board.language}
         onSelect={board.selectStroke}
         onClose={() => board.setIsWheelOpen(false)}
       />
@@ -235,6 +248,7 @@ export default function App() {
         <Suspense fallback={null}>
           <CourtCalibrationModal
             isOpen={isCalibrationOpen}
+            language={board.language}
             onClose={() => setIsCalibrationOpen(false)}
             onCalibrated={(calibrated) => setIsCalibrated(calibrated)}
           />
@@ -245,6 +259,7 @@ export default function App() {
         <Suspense fallback={null}>
           <LiveCameraModal
             isOpen={isLiveCameraOpen}
+            language={board.language}
             onClose={() => setIsLiveCameraOpen(false)}
             voiceEnabled={board.voiceEnabled}
             voiceStatus={board.voiceStatus}
@@ -267,6 +282,7 @@ export default function App() {
         <Suspense fallback={null}>
           <VideoAnalysisModal
             isOpen={isVideoAnalysisOpen}
+            language={board.language}
             onClose={() => setIsVideoAnalysisOpen(false)}
             onLoadTimelineEvent={(event) => {
               board.applyRadarUpdate({
