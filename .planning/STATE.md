@@ -28,7 +28,7 @@ See: `.planning/PROJECT.md` (updated 2026-11-20)
 Phase: 18
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-08 - Completed quick task 261208-eim: remove AI-like icons and pill badges using tried-and-tested sports app UI patterns
+Last activity: 2026-12-08 - Completed quick task 261208-eru: restore smooth rounded controls while removing Quick Coach and Voice Ready badge clutter
 
 ## Performance Metrics
 
@@ -103,6 +103,7 @@ Recent decisions affecting current work:
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 261208-eim | remove AI-like icons and pill badges using tried-and-tested sports app UI patterns | 2026-12-08 | c941fe5 | [261208-eim-remove-ai-like-icons-and-pill-badges-usi](./quick/261208-eim-remove-ai-like-icons-and-pill-badges-usi/) |
+| 261208-eru | restore smooth rounded controls while removing Quick Coach and Voice Ready badge clutter | 2026-12-08 | 0d5a347 | [261208-eru-restore-smooth-rounded-controls-while-re](./quick/261208-eru-restore-smooth-rounded-controls-while-re/) |
 
 ### Pending Todos
 
