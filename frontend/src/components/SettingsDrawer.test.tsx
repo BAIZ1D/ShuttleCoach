@@ -379,4 +379,60 @@ describe('SettingsDrawer', () => {
     expect(darkStatusPill.className).toContain('text-emerald-300');
     expect(container.innerHTML).not.toContain('#FACC15');
   });
+
+  it('displays localized Running active-session badges for active camera and video docks without #FACC15 or jargon', () => {
+    const { container, rerender } = render(
+      <SettingsDrawer {...makeProps({ activeDockMode: 'none' })} />
+    );
+
+    expect(
+      screen.queryByTestId('camera-dock-active-badge')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('video-dock-active-badge')
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <SettingsDrawer
+        {...makeProps({ activeDockMode: 'camera', language: 'en' })}
+      />
+    );
+    expect(screen.getByTestId('camera-dock-active-badge')).toHaveTextContent(
+      'Running'
+    );
+    expect(
+      screen.queryByTestId('video-dock-active-badge')
+    ).not.toBeInTheDocument();
+    expect(container.innerHTML).not.toContain('#FACC15');
+
+    rerender(
+      <SettingsDrawer
+        {...makeProps({ activeDockMode: 'video', language: 'id' })}
+      />
+    );
+    expect(screen.getByTestId('video-dock-active-badge')).toHaveTextContent(
+      'Aktif'
+    );
+    expect(
+      screen.queryByTestId('camera-dock-active-badge')
+    ).not.toBeInTheDocument();
+    expect(container.innerHTML).not.toContain('#FACC15');
+
+    rerender(
+      <SettingsDrawer
+        {...makeProps({
+          activeDockMode: 'camera',
+          language: 'th',
+          theme: 'dark',
+        })}
+      />
+    );
+    expect(screen.getByTestId('camera-dock-active-badge')).toHaveTextContent(
+      'กำลังทำงาน'
+    );
+    expect(container.innerHTML).not.toContain('#FACC15');
+    for (const term of FORBIDDEN_JARGON) {
+      expect(container.textContent ?? '').not.toContain(term);
+    }
+  });
 });

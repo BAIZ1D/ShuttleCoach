@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Minus, Plus, RefreshCw, RotateCcw, Volume2, X } from 'lucide-react';
 import type { VoiceStatus } from '../audio/voiceCoach';
 import { STROKE_OPTIONS } from '../config/policyConfig';
+import type { MediaDockMode } from '../hooks/useMediaDockController';
 import type { OfflineStatusState } from '../hooks/useOfflineStatus';
 import {
   getLocalizedStrokeName,
@@ -26,6 +27,7 @@ export interface SettingsDrawerProps {
   telemetryOptIn?: boolean;
   remoteModelVersion?: string | null;
   isCalibrated?: boolean;
+  activeDockMode?: MediaDockMode;
   voiceEnabled?: boolean;
   voiceStatus?: VoiceStatus;
   weaknessCount?: number;
@@ -75,6 +77,7 @@ export function SettingsDrawer({
   telemetryOptIn = false,
   remoteModelVersion = null,
   isCalibrated = false,
+  activeDockMode = 'none',
   voiceEnabled = false,
   voiceStatus = 'fallback-visual',
   weaknessCount = 0,
@@ -462,20 +465,30 @@ export function SettingsDrawer({
 
         {/* Live Camera Coach & Court Line Setup */}
         <div className={`rounded-xl border p-3 space-y-2 ${chrome.surfaceCard}`}>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className={`text-xs font-semibold ${chrome.textSecondary}`}>
               {t('settings.liveCameraCoach', language)}
             </span>
-            <span
-              data-testid="calibration-status-badge"
-              className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-                isCalibrated ? readyBadgeClass : neutralPillClass
-              }`}
-            >
-              {isCalibrated
-                ? t('settings.courtSetupReady', language)
-                : t('settings.courtSetupNeeded', language)}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {activeDockMode === 'camera' && (
+                <span
+                  data-testid="camera-dock-active-badge"
+                  className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${readyBadgeClass}`}
+                >
+                  {t('dock.activeBadge', language)}
+                </span>
+              )}
+              <span
+                data-testid="calibration-status-badge"
+                className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                  isCalibrated ? readyBadgeClass : neutralPillClass
+                }`}
+              >
+                {isCalibrated
+                  ? t('settings.courtSetupReady', language)
+                  : t('settings.courtSetupNeeded', language)}
+              </span>
+            </div>
           </div>
           <p className={`text-[11px] leading-relaxed ${chrome.textMuted}`}>
             {t('settings.courtSetupDesc', language)}
@@ -527,13 +540,23 @@ export function SettingsDrawer({
 
         {/* Match Video Analysis */}
         <div className={`rounded-xl border p-3 space-y-2 ${chrome.surfaceCard}`}>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className={`text-xs font-semibold ${chrome.textSecondary}`}>
               {t('settings.matchVideoAnalysis', language)}
             </span>
-            <span className={`text-[11px] ${chrome.textMuted}`}>
-              {t('settings.videoFormatLimit', language)}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {activeDockMode === 'video' && (
+                <span
+                  data-testid="video-dock-active-badge"
+                  className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${readyBadgeClass}`}
+                >
+                  {t('dock.activeBadge', language)}
+                </span>
+              )}
+              <span className={`text-[11px] ${chrome.textMuted}`}>
+                {t('settings.videoFormatLimit', language)}
+              </span>
+            </div>
           </div>
           <button
             type="button"
