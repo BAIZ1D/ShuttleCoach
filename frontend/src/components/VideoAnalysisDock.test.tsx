@@ -1,11 +1,16 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as tier2Client from '../api/tier2Client';
+import { t } from '../i18n/translations';
 import { VideoAnalysisDock } from './VideoAnalysisDock';
 
 describe('VideoAnalysisDock', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      value: true,
+    });
   });
 
   it('rejects files > 50 MB or non-MP4/MOV extensions with plain error copy and zero network requests', () => {
@@ -32,8 +37,8 @@ describe('VideoAnalysisDock', () => {
     // Non-MP4/MOV file
     const badExt = new File(['abc'], 'match.avi', { type: 'video/x-msvideo' });
     fireEvent.change(input, { target: { files: [badExt] } });
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Could not analyze video. Check your connection and use an MP4 or MOV clip under 50 MB.'
+    expect(screen.getByTestId('video-error-alert')).toHaveTextContent(
+      t('video.errorInvalidFile', 'en')
     );
 
     // > 50 MB MP4 file
@@ -42,8 +47,8 @@ describe('VideoAnalysisDock', () => {
       value: tier2Client.MAX_VIDEO_SIZE_BYTES + 1,
     });
     fireEvent.change(input, { target: { files: [bigFile] } });
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Could not analyze video. Check your connection and use an MP4 or MOV clip under 50 MB.'
+    expect(screen.getByTestId('video-error-alert')).toHaveTextContent(
+      t('video.errorInvalidFile', 'en')
     );
 
     expect(requestSpy).not.toHaveBeenCalled();
@@ -424,5 +429,90 @@ describe('VideoAnalysisDock', () => {
       />
     );
     expect(container.innerHTML).not.toContain('#FACC15');
+  });
+
+  it('renders Camera Angle toggle (Court Level default), omits offline notice online, and shows structured server_unreachable error', async () => {
+    const sessionSpy = vi
+      .spyOn(tier2Client, 'requestVideoUploadSession')
+      .mockResolvedValueOnce(null);
+    vi.spyOn(tier2Client, 'getLastVideoFailureReason').mockReturnValueOnce(
+      'server_unreachable'
+    );
+
+    render(
+      <VideoAnalysisDock
+        dockState="expanded"
+        onMinimize={vi.fn()}
+        onExpand={vi.fn()}
+        onClose={vi.fn()}
+        onLoadTimelineEvent={vi.fn()}
+      />
+    );
+
+    // Online: no false Wi-Fi / offline notice
+    expect(screen.queryByTestId('video-offline-notice')).not.toBeInTheDocument();
+
+    // Camera Angle toggle defaults to Court Level
+    expect(screen.getByTestId('video-camera-angle-toggle')).toBeInTheDocument();
+    const courtLevelBtn = screen.getByTestId('camera-angle-court-level');
+    const highAngleBtn = screen.getByTestId('camera-angle-high-angle');
+    expect(courtLevelBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(highAngleBtn).toHaveAttribute('aria-pressed', 'false');
+
+    // Switch to High Angle
+    fireEvent.click(highAngleBtn);
+    expect(courtLevelBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(highAngleBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Select file -> Analyze button is enabled online
+    const validFile = new File([new Uint8Array(1024)], 'match.mp4', {
+      type: 'video/mp4',
+    });
+    fireEvent.change(screen.getByLabelText(/choose video/i), {
+      target: { files: [validFile] },
+    });
+    const analyzeBtn = screen.getByRole('button', {
+      name: /analyze match video/i,
+    });
+    expect(analyzeBtn).not.toBeDisabled();
+
+    fireEvent.click(analyzeBtn);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('video-error-alert')).toHaveTextContent(
+        t('video.errorServerUnreachable', 'en')
+      );
+    });
+    expect(sessionSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ camera_angle: 'high_angle' })
+    );
+  });
+
+  it('shows video-offline-notice and disables Analyze Match Video when navigator.onLine is false', () => {
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      value: false,
+    });
+
+    render(
+      <VideoAnalysisDock
+        dockState="expanded"
+        onMinimize={vi.fn()}
+        onExpand={vi.fn()}
+        onClose={vi.fn()}
+        onLoadTimelineEvent={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('video-offline-notice')).toBeInTheDocument();
+    const validFile = new File([new Uint8Array(1024)], 'offline.mp4', {
+      type: 'video/mp4',
+    });
+    fireEvent.change(screen.getByLabelText(/choose video/i), {
+      target: { files: [validFile] },
+    });
+    expect(
+      screen.getByRole('button', { name: /analyze match video/i })
+    ).toBeDisabled();
   });
 });

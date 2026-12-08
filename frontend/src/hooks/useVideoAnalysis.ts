@@ -4,12 +4,16 @@ import {
   SAMPLE_MATCH_TIMELINE,
   canAttemptNetwork,
   finalizeVideoUpload,
+  getLastVideoFailureReason,
   pollVideoSession,
   requestVideoUploadSession,
   uploadVideoChunk,
+  type VideoCameraAngle,
+  type VideoFailureReason,
   type VideoTimelineEvent,
 } from '../api/tier2Client';
 import { t } from '../i18n/translations';
+import { loadStoredHomography } from '../perception/homography';
 import type { Language } from '../types/tactical';
 
 export type VideoAnalysisPhase =
@@ -93,6 +97,23 @@ function getContentType(file: File): 'video/mp4' | 'video/quicktime' {
     : 'video/mp4';
 }
 
+function mapFailureToMessage(
+  reason: VideoFailureReason | null,
+  lang: Language
+): string {
+  switch (reason) {
+    case 'offline':
+      return t('video.errorOffline', lang);
+    case 'server_unreachable':
+      return t('video.errorServerUnreachable', lang);
+    case 'invalid_file':
+      return t('video.errorInvalidFile', lang);
+    case 'processing_failed':
+    default:
+      return t('video.errorProcessingFailed', lang);
+  }
+}
+
 export function useVideoAnalysis({
   onLoadTimelineEvent,
   onAutoCollapse,
@@ -107,6 +128,25 @@ export function useVideoAnalysis({
   const [timeline, setTimeline] = useState<VideoTimelineEvent[]>([]);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [isSampleMode, setIsSampleMode] = useState(false);
+  const [cameraAngle, setCameraAngle] =
+    useState<VideoCameraAngle>('court_level');
+  const [browserOffline, setBrowserOffline] = useState<boolean>(
+    () => typeof navigator !== 'undefined' && navigator.onLine === false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const handleOnline = () => setBrowserOffline(false);
+    const handleOffline = () => setBrowserOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   const onLoadTimelineEventRef = useRef(onLoadTimelineEvent);
   const onAutoCollapseRef = useRef(onAutoCollapse);
@@ -138,10 +178,9 @@ export function useVideoAnalysis({
   }, [clearPendingPollTimer]);
 
   const copy = LOCAL_VIDEO_COPY[language] ?? LOCAL_VIDEO_COPY.en;
-  const sampleButtonLabel = t('video.trySample', language);
   const isBusy =
     phase === 'uploading' || phase === 'finalizing' || phase === 'polling';
-  const isOffline = !canAttemptNetwork();
+  const isOffline = browserOffline || !canAttemptNetwork();
   const activeEvent =
     activeIndex !== null ? (timeline[activeIndex] ?? null) : null;
   const canStepPrev = activeIndex !== null && activeIndex > 0;
@@ -162,7 +201,7 @@ export function useVideoAnalysis({
         file.size > MAX_VIDEO_SIZE_BYTES
       ) {
         setSelectedFile(null);
-        setErrorMessage(t('video.uploadFailed', language));
+        setErrorMessage(t('video.errorInvalidFile', language));
         return;
       }
       setSelectedFile(file);
@@ -207,8 +246,9 @@ export function useVideoAnalysis({
     if (!selectedFile || isBusy) {
       return;
     }
-    if (!canAttemptNetwork()) {
-      setErrorMessage(copy.offlineNotice(sampleButtonLabel));
+    if (isOffline) {
+      setPhase('failed');
+      setErrorMessage(t('video.errorOffline', language));
       return;
     }
 
@@ -221,17 +261,31 @@ export function useVideoAnalysis({
     setProgressPct(5);
     setStatusMessage(t('video.analyzing', language));
 
+    const storedHomography = loadStoredHomography();
+    const courtCalibrationPoints =
+      storedHomography?.corners.length === 4
+        ? storedHomography.corners.map(
+            (pt) => [pt.x, pt.y] as [number, number]
+          )
+        : undefined;
+
     const session = await requestVideoUploadSession({
       filename: selectedFile.name,
       content_type: getContentType(selectedFile),
       file_size_bytes: selectedFile.size,
       chunk_size_bytes: DEFAULT_CHUNK_SIZE_BYTES,
+      camera_angle: cameraAngle,
+      ...(courtCalibrationPoints
+        ? { court_calibration_points: courtCalibrationPoints }
+        : {}),
     });
 
     if (cancelledRef.current) return;
     if (!session) {
       setPhase('failed');
-      setErrorMessage(t('video.uploadFailed', language));
+      setErrorMessage(
+        mapFailureToMessage(getLastVideoFailureReason(), language)
+      );
       return;
     }
 
@@ -254,7 +308,9 @@ export function useVideoAnalysis({
       if (cancelledRef.current) return;
       if (!chunkRes) {
         setPhase('failed');
-        setErrorMessage(t('video.uploadFailed', language));
+        setErrorMessage(
+          mapFailureToMessage(getLastVideoFailureReason(), language)
+        );
         return;
       }
       const uploadPct = Math.round(10 + ((idx + 1) / totalChunks) * 55);
@@ -268,7 +324,9 @@ export function useVideoAnalysis({
     if (cancelledRef.current) return;
     if (!finalized) {
       setPhase('failed');
-      setErrorMessage(t('video.uploadFailed', language));
+      setErrorMessage(
+        mapFailureToMessage(getLastVideoFailureReason(), language)
+      );
       return;
     }
 
@@ -279,7 +337,9 @@ export function useVideoAnalysis({
       if (cancelledRef.current) return;
       if (!statusRes) {
         setPhase('failed');
-        setErrorMessage(t('video.uploadFailed', language));
+        setErrorMessage(
+          mapFailureToMessage(getLastVideoFailureReason(), language)
+        );
         return;
       }
       const mappedPct = Math.max(
@@ -307,7 +367,7 @@ export function useVideoAnalysis({
       }
       if (statusRes.status === 'failed') {
         setPhase('failed');
-        setErrorMessage(t('video.uploadFailed', language));
+        setErrorMessage(t('video.errorProcessingFailed', language));
         return;
       }
 
@@ -319,13 +379,14 @@ export function useVideoAnalysis({
 
     if (!cancelledRef.current) {
       setPhase('failed');
-      setErrorMessage(t('video.uploadFailed', language));
+      setErrorMessage(t('video.errorProcessingFailed', language));
     }
   }, [
+    cameraAngle,
     copy,
     isBusy,
+    isOffline,
     language,
-    sampleButtonLabel,
     selectedFile,
     waitPollInterval,
   ]);
@@ -390,6 +451,8 @@ export function useVideoAnalysis({
     canStepNext,
     isOffline,
     isSampleMode,
+    cameraAngle,
+    setCameraAngle,
     selectFile,
     loadSampleTimeline,
     uploadAndAnalyze,

@@ -256,6 +256,49 @@ export function VideoAnalysisDock({
           </div>
         )}
 
+        <div className="space-y-2">
+          <span
+            className={`block text-xs font-semibold ${chrome.textSecondary}`}
+          >
+            {t('video.cameraAngleLabel', language)}
+          </span>
+          <div
+            data-testid="video-camera-angle-toggle"
+            role="group"
+            aria-label={t('video.cameraAngleLabel', language)}
+            className="grid grid-cols-2 gap-2"
+          >
+            <button
+              type="button"
+              data-testid="camera-angle-court-level"
+              aria-pressed={analysis.cameraAngle === 'court_level'}
+              disabled={analysis.isBusy}
+              onClick={() => analysis.setCameraAngle('court_level')}
+              className={`flex min-h-[44px] items-center justify-center rounded-xl border px-3 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${chrome.focusRing} ${
+                analysis.cameraAngle === 'court_level'
+                  ? `border-transparent ${chrome.accentSolid}`
+                  : chrome.surfaceControl
+              }`}
+            >
+              {t('video.angleCourtLevel', language)}
+            </button>
+            <button
+              type="button"
+              data-testid="camera-angle-high-angle"
+              aria-pressed={analysis.cameraAngle === 'high_angle'}
+              disabled={analysis.isBusy}
+              onClick={() => analysis.setCameraAngle('high_angle')}
+              className={`flex min-h-[44px] items-center justify-center rounded-xl border px-3 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${chrome.focusRing} ${
+                analysis.cameraAngle === 'high_angle'
+                  ? `border-transparent ${chrome.accentSolid}`
+                  : chrome.surfaceControl
+              }`}
+            >
+              {t('video.angleHighAngle', language)}
+            </button>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
           <button
             type="button"
@@ -286,6 +329,7 @@ export function VideoAnalysisDock({
       {analysis.errorMessage && (
         <div
           role="alert"
+          data-testid="video-error-alert"
           className={`rounded-xl border px-3 py-2 text-sm ${chrome.dangerSoft}`}
         >
           {analysis.errorMessage}
