@@ -45,7 +45,7 @@ export function DrillPlanModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl rounded-2xl border border-slate-800 bg-slate-900 p-5 text-slate-100 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto"
+        className="w-full max-w-xl rounded-2xl border border-slate-800 bg-slate-900 p-5 text-slate-100 shadow-2xl space-y-4 max-h-full overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

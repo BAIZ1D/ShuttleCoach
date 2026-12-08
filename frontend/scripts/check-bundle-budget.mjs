@@ -61,6 +61,13 @@ for (const match of html.matchAll(/<link\b[^>]*>/gi)) {
   }
 }
 
+if (entryAssets.length === 0) {
+  console.error(
+    '[bundle-budget] ERROR: No local Entry JS or Entry CSS assets found in dist/index.html.'
+  );
+  process.exit(1);
+}
+
 let totalRawBytes = 0;
 let totalGzBytes = 0;
 let entryJsText = '';
@@ -112,7 +119,9 @@ for (const { name, file } of lazyChecks) {
     isolationIssues.push(`${name} lazy chunk not found in dist/assets/`);
     continue;
   }
-  const referencedInHtml = entryAssets.some((asset) => asset.href.includes(file));
+  const referencedInHtml =
+    entryAssets.some((asset) => asset.href.includes(file)) ||
+    html.includes(file);
   const fullPath = resolveDistAsset(path.join('assets', file));
   const buf = fs.readFileSync(fullPath);
   const gz = zlib.gzipSync(buf, { level: 9 }).length;
@@ -134,7 +143,9 @@ if (
     (asset) =>
       asset.href.includes('PersistentMediaDockHost') ||
       asset.href.includes('vision_bundle')
-  )
+  ) ||
+  html.includes('PersistentMediaDockHost') ||
+  html.includes('vision_bundle')
 ) {
   isolationIssues.push(
     'Heavy dock/vision chunk is eagerly referenced in dist/index.html'

@@ -208,7 +208,7 @@ export function CourtCalibrationModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl overflow-y-auto max-h-[92dvh] rounded-2xl border border-slate-800 bg-slate-900 p-3 sm:p-5 text-slate-100 shadow-2xl space-y-4"
+        className="w-full max-w-2xl overflow-y-auto max-h-full rounded-2xl border border-slate-800 bg-slate-900 p-3 sm:p-5 text-slate-100 shadow-2xl space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3">
