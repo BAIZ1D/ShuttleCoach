@@ -595,3 +595,50 @@ def test_cv_worker_cv2_branch_with_mock(monkeypatch, tmp_path):
     events = extract_timeline_from_file(str(clip_path))
     assert state["released"] is True
     assert len(events) >= 3
+
+
+def test_video_upload_session_camera_angle_validation():
+    """POST /api/v1/video/upload-session defaults camera_angle to court_level, accepts high_angle, rejects invalid."""
+    from src.api.routes.video import VIDEO_SESSIONS, VIDEO_SESSIONS_LOCK
+
+    with TestClient(app) as client:
+        # Default camera_angle -> court_level
+        res_default = client.post(
+            "/api/v1/video/upload-session",
+            json={
+                "filename": "match_default.mp4",
+                "content_type": "video/mp4",
+                "file_size_bytes": 1_048_576,
+            },
+        )
+        assert res_default.status_code == 201
+        sid_default = res_default.json()["session_id"]
+        with VIDEO_SESSIONS_LOCK:
+            assert VIDEO_SESSIONS[sid_default]["camera_angle"] == "court_level"
+
+        # Explicit high_angle
+        res_high = client.post(
+            "/api/v1/video/upload-session",
+            json={
+                "filename": "match_high.mp4",
+                "content_type": "video/mp4",
+                "file_size_bytes": 1_048_576,
+                "camera_angle": "high_angle",
+            },
+        )
+        assert res_high.status_code == 201
+        sid_high = res_high.json()["session_id"]
+        with VIDEO_SESSIONS_LOCK:
+            assert VIDEO_SESSIONS[sid_high]["camera_angle"] == "high_angle"
+
+        # Invalid camera_angle -> 422
+        res_invalid = client.post(
+            "/api/v1/video/upload-session",
+            json={
+                "filename": "match_invalid.mp4",
+                "content_type": "video/mp4",
+                "file_size_bytes": 1_048_576,
+                "camera_angle": "drone",
+            },
+        )
+        assert res_invalid.status_code == 422
