@@ -79,6 +79,7 @@ class VideoUploadSessionRequest(BaseModel):
     court_calibration_points: Optional[list[tuple[float, float]]] = Field(
         default=None, min_length=4, max_length=4
     )
+    camera_angle: Literal["court_level", "high_angle"] = "court_level"
 
     @field_validator("filename")
     @classmethod

@@ -106,6 +106,7 @@ def stage_video_upload_session(
             "events": [],
             "error": None,
             "calibration_points": payload.court_calibration_points,
+            "camera_angle": payload.camera_angle,
         }
 
     return VideoUploadSessionResponse(
@@ -243,6 +244,7 @@ def finalize_video_upload(
         filename = str(session["filename"])
         chunk_count = int(session["chunk_count"])
         calibration_points = session["calibration_points"]
+        camera_angle = str(session.get("camera_angle", "court_level"))
 
     staging_root = Path(staging_dir).resolve()
     ext = ".mov" if filename.lower().endswith(".mov") else ".mp4"
@@ -285,6 +287,7 @@ def finalize_video_upload(
         VIDEO_SESSIONS,
         VIDEO_SESSIONS_LOCK,
         calibration_points,
+        camera_angle,
     )
 
     return VideoFinalizeResponse(
