@@ -68,7 +68,7 @@ export async function openSurface(
       return;
 
     case 'shot-selector':
-      await page.locator('[data-testid="court-action-strip"] button').first().click();
+      await page.getByTestId('open-shot-sheet-btn').click();
       await expect(page.getByTestId('stroke-sheet-panel')).toBeVisible();
       await expect(page.getByTestId('stroke-grid')).toBeVisible();
       return;

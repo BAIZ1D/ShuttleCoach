@@ -93,14 +93,22 @@ export async function verifyOrFallbackSafeArea(
     return;
   }
 
+  const rules: string[] = [];
+  if (insets.top > 0) {
+    rules.push(
+      `[class*="safe-area-inset-top"] { padding-top: max(0.75rem, ${insets.top}px) !important; }`
+    );
+  }
+  if (insets.bottom > 0) {
+    rules.push(
+      `[class*="safe-area-inset-bottom"] { padding-bottom: max(0.75rem, ${insets.bottom}px) !important; }`
+    );
+  }
+  if (rules.length === 0) {
+    return;
+  }
+
   await page.addStyleTag({
-    content: `
-      [class*="safe-area-inset-top"] {
-        padding-top: max(0.75rem, ${insets.top}px) !important;
-      }
-      [class*="safe-area-inset-bottom"] {
-        padding-bottom: max(0.75rem, ${insets.bottom}px) !important;
-      }
-    `,
+    content: rules.join('\n'),
   });
 }

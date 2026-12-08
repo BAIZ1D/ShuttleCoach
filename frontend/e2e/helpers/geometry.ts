@@ -100,12 +100,30 @@ export async function assertLayoutGeometry(
       };
     }
 
-    const findScrollContainer = (el: HTMLElement): HTMLElement | null => {
+    const findScrollContainer = (
+      el: HTMLElement
+    ): { el: HTMLElement; axis: 'x' | 'y' } | null => {
       let cur: HTMLElement | null = el.parentElement;
       while (cur && cur !== document.body && cur !== document.documentElement) {
         const style = window.getComputedStyle(cur);
-        if (style.overflowY === 'auto' || style.overflowY === 'scroll') {
-          return cur;
+        const canScrollX =
+          style.overflowX === 'auto' || style.overflowX === 'scroll';
+        const canScrollY =
+          style.overflowY === 'auto' || style.overflowY === 'scroll';
+        if (canScrollX && canScrollY) {
+          const isHorizontalStrip =
+            cur.scrollWidth > cur.clientWidth + 1 &&
+            cur.scrollHeight <= cur.clientHeight + 1 &&
+            style.display.includes('flex') &&
+            style.flexDirection === 'row' &&
+            style.flexWrap === 'nowrap';
+          return { el: cur, axis: isHorizontalStrip ? 'x' : 'y' };
+        }
+        if (canScrollX) {
+          return { el: cur, axis: 'x' };
+        }
+        if (canScrollY) {
+          return { el: cur, axis: 'y' };
         }
         cur = cur.parentElement;
       }
@@ -129,16 +147,17 @@ export async function assertLayoutGeometry(
       const scrollParent = findScrollContainer(el);
 
       if (scrollParent) {
-        const containerRect = scrollParent.getBoundingClientRect();
+        const containerEl = scrollParent.el;
+        const containerRect = containerEl.getBoundingClientRect();
 
-        if (!checkedScrollContainers.has(scrollParent)) {
-          checkedScrollContainers.add(scrollParent);
+        if (!checkedScrollContainers.has(containerEl)) {
+          checkedScrollContainers.add(containerEl);
           if (containerRect.left < -1 || containerRect.right > vw + 1) {
             violations.push(
-              `[scroll-container-clip-x] ${describeEl(scrollParent)} rect=[${containerRect.left.toFixed(1)}, ${containerRect.right.toFixed(1)}] outside [0, ${vw}]`
+              `[scroll-container-clip-x] ${describeEl(containerEl)} rect=[${containerRect.left.toFixed(1)}, ${containerRect.right.toFixed(1)}] outside [0, ${vw}]`
             );
           }
-          const containerStyle = window.getComputedStyle(scrollParent);
+          const containerStyle = window.getComputedStyle(containerEl);
           const padTop = Number.parseFloat(containerStyle.paddingTop) || 0;
           const padBottom = Number.parseFloat(containerStyle.paddingBottom) || 0;
           const effectiveTop = containerRect.top + padTop;
@@ -146,38 +165,53 @@ export async function assertLayoutGeometry(
 
           if (opts.safeTop > 0 && effectiveTop < opts.safeTop - 1) {
             violations.push(
-              `[scroll-container-safe-top] ${describeEl(scrollParent)} effectiveTop=${effectiveTop.toFixed(1)} < safeTop=${opts.safeTop}`
+              `[scroll-container-safe-top] ${describeEl(containerEl)} effectiveTop=${effectiveTop.toFixed(1)} < safeTop=${opts.safeTop}`
             );
           }
           if (opts.safeBottom > 0 && effectiveBottom > vh - opts.safeBottom + 1) {
             violations.push(
-              `[scroll-container-safe-bottom] ${describeEl(scrollParent)} effectiveBottom=${effectiveBottom.toFixed(1)} > vh-safeBottom=${vh - opts.safeBottom}`
+              `[scroll-container-safe-bottom] ${describeEl(containerEl)} effectiveBottom=${effectiveBottom.toFixed(1)} > vh-safeBottom=${vh - opts.safeBottom}`
             );
           }
         }
 
-        // Zero horizontal clipping inside scrollable panel
-        if (
-          rect.left < Math.max(-1, containerRect.left - 1) ||
-          rect.right > Math.min(vw + 1, containerRect.right + 1)
-        ) {
-          violations.push(
-            `[scroll-child-clip-x] ${label} rect=[${rect.left.toFixed(1)}, ${rect.right.toFixed(1)}] outside container=[${containerRect.left.toFixed(1)}, ${containerRect.right.toFixed(1)}]`
-          );
-        }
+        if (scrollParent.axis === 'x') {
+          // Horizontal scroll strip (e.g. inline-shot-strip): enforce vertical safe-area bounds;
+          // page-level scrollWidth <= vw + 1 enforces zero global horizontal overflow.
+          if (opts.safeTop > 0 && rect.top < opts.safeTop - 1) {
+            violations.push(
+              `[scroll-x-child-safe-top] ${label} top=${rect.top.toFixed(1)} < safeTop=${opts.safeTop}`
+            );
+          }
+          if (opts.safeBottom > 0 && rect.bottom > vh - opts.safeBottom + 1) {
+            violations.push(
+              `[scroll-x-child-safe-bottom] ${label} bottom=${rect.bottom.toFixed(1)} > vh-safeBottom=${vh - opts.safeBottom}`
+            );
+          }
+        } else {
+          // Vertical scroll panel: zero horizontal clipping inside scrollable panel
+          if (
+            rect.left < Math.max(-1, containerRect.left - 1) ||
+            rect.right > Math.min(vw + 1, containerRect.right + 1)
+          ) {
+            violations.push(
+              `[scroll-child-clip-x] ${label} rect=[${rect.left.toFixed(1)}, ${rect.right.toFixed(1)}] outside container=[${containerRect.left.toFixed(1)}, ${containerRect.right.toFixed(1)}]`
+            );
+          }
 
-        // Top-of-scroll safe-area clearance when scrolled to top and visible in scrollport
-        const inScrollport =
-          rect.bottom > containerRect.top + 1 && rect.top < containerRect.bottom - 1;
-        if (
-          inScrollport &&
-          scrollParent.scrollTop <= 1 &&
-          opts.safeTop > 0 &&
-          rect.top < opts.safeTop - 1
-        ) {
-          violations.push(
-            `[scroll-child-safe-top] ${label} top=${rect.top.toFixed(1)} < safeTop=${opts.safeTop}`
-          );
+          // Top-of-scroll safe-area clearance when scrolled to top and visible in scrollport
+          const inScrollport =
+            rect.bottom > containerRect.top + 1 && rect.top < containerRect.bottom - 1;
+          if (
+            inScrollport &&
+            containerEl.scrollTop <= 1 &&
+            opts.safeTop > 0 &&
+            rect.top < opts.safeTop - 1
+          ) {
+            violations.push(
+              `[scroll-child-safe-top] ${label} top=${rect.top.toFixed(1)} < safeTop=${opts.safeTop}`
+            );
+          }
         }
       } else {
         // Non-scrollable shell / modal control: strict viewport + safe-area bounds
