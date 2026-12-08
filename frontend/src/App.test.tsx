@@ -44,13 +44,12 @@ describe('App 4-row 100dvh mobile shell', () => {
     ).toBeTruthy();
   });
 
-  it('has exactly one Change Shot trigger, zero court-stroke-trigger, zero AUDIO-01, and zero staging handshake controls', () => {
+  it('has inline quick shot strip, pinned All sheet trigger, zero court-stroke-trigger, zero AUDIO-01, and zero staging handshake controls', () => {
     const { container } = render(<App />);
 
-    const changeShotButtons = screen.getAllByRole('button', {
-      name: /change shot/i,
-    });
-    expect(changeShotButtons).toHaveLength(1);
+    const inlineStrip = screen.getByTestId('inline-shot-strip');
+    expect(within(inlineStrip).getAllByRole('button')).toHaveLength(11);
+    expect(screen.getByTestId('open-shot-sheet-btn')).toBeInTheDocument();
     expect(screen.queryByTestId('court-stroke-trigger')).toBeNull();
     expect(container.textContent).not.toContain('AUDIO-01');
 
@@ -62,27 +61,56 @@ describe('App 4-row 100dvh mobile shell', () => {
     expect(container.textContent).not.toContain('AUDIO-01');
   });
 
-  it('renders Change Shot pill and compact Reset Rally button in court-action-strip and opens RadialStrokeWheel', () => {
+  it('supports one-tap inline shot selection without opening RadialStrokeWheel and opens full sheet via All button', async () => {
     render(<App />);
 
     const strip = screen.getByTestId('court-action-strip');
-    const changeShotBtn = within(strip).getByRole('button', {
-      name: /change shot/i,
-    });
-    expect(changeShotBtn.className).toContain('min-h-[48px]');
-    expect(changeShotBtn.textContent?.toLowerCase()).toContain('clear');
+    const inlineStrip = within(strip).getByTestId('inline-shot-strip');
+    expect(within(inlineStrip).getAllByRole('button')).toHaveLength(11);
 
-    const resetBtn = within(strip).getByRole('button', {
-      name: 'Reset Rally',
-    });
-    expect(resetBtn.className).toContain('min-h-[48px]');
-    expect(resetBtn.className).toContain('min-w-[48px]');
+    // Default incoming shot is Clear (code 2)
+    expect(screen.getByTestId('inline-shot-chip-2')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
 
-    // Clicking the action-strip pill opens RadialStrokeWheel bottom sheet
-    fireEvent.click(changeShotBtn);
-    expect(
-      screen.getByRole('dialog', { name: /select incoming shot/i })
-    ).toBeInTheDocument();
+    // One-tap Smash (code 0) updates incoming-shot-label immediately WITHOUT opening stroke-sheet-panel
+    fireEvent.click(screen.getByTestId('inline-shot-chip-0'));
+    expect(screen.queryByTestId('stroke-sheet-panel')).toBeNull();
+    expect(screen.getByTestId('inline-shot-chip-0')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(await screen.findByTestId('incoming-shot-label')).toHaveTextContent(
+      /↓ Smash/
+    );
+
+    // Pinned "All" button opens RadialStrokeWheel and syncs selection back to inline chip
+    const openSheetBtn = within(strip).getByTestId('open-shot-sheet-btn');
+    expect(openSheetBtn.className).toContain('min-h-[44px]');
+    expect(openSheetBtn.className).toContain('min-w-[44px]');
+    fireEvent.click(openSheetBtn);
+
+    expect(screen.getByTestId('stroke-sheet-panel')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('stroke-option-4'));
+    expect(screen.queryByTestId('stroke-sheet-panel')).toBeNull();
+    expect(screen.getByTestId('inline-shot-chip-4')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getByTestId('incoming-shot-label')).toHaveTextContent(
+      /↓ Net Shot/
+    );
+
+    // Pinned Reset Rally button meets 44x44 touch target and resets rally cleanly
+    const resetBtn = within(strip).getByTestId('reset-rally-btn');
+    expect(resetBtn.className).toContain('min-h-[44px]');
+    expect(resetBtn.className).toContain('min-w-[44px]');
+    fireEvent.click(resetBtn);
+    expect(screen.getByTestId('inline-shot-chip-2')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
   });
 
   it('renders BWF Broadcast Arena Green theme by default and switches cohesively to Broadcast Dark', () => {
@@ -96,10 +124,8 @@ describe('App 4-row 100dvh mobile shell', () => {
     );
 
     const actionStrip = screen.getByTestId('court-action-strip');
-    const changeShotBtn = within(actionStrip).getByRole('button', {
-      name: /change shot/i,
-    });
-    expect(changeShotBtn.className).toContain('bg-stone-50/95');
+    const openSheetBtn = within(actionStrip).getByTestId('open-shot-sheet-btn');
+    expect(openSheetBtn.className).toContain('bg-stone-50/95');
 
     const peekBar = screen.getByTestId('coaching-peek-bar');
     expect(peekBar.className).toContain('bg-stone-50/95');
@@ -132,10 +158,8 @@ describe('App 4-row 100dvh mobile shell', () => {
       /↓ Clear/
     );
 
-    // Open RadialStrokeWheel and choose Serve Start (code 10)
-    const strip = screen.getByTestId('court-action-strip');
-    fireEvent.click(within(strip).getByRole('button', { name: /change shot/i }));
-    fireEvent.click(screen.getByTestId('stroke-option-10'));
+    // One-tap Serve Start (code 10) directly in Row 4 inline strip
+    fireEvent.click(screen.getByTestId('inline-shot-chip-10'));
 
     expect(screen.queryByTestId('incoming-shot-arrow')).toBeNull();
     expect(screen.queryByTestId('incoming-shot-label')).toBeNull();
@@ -182,7 +206,12 @@ describe('App 4-row 100dvh mobile shell', () => {
     );
     // Row 4 Action Strip localized
     const strip = screen.getByTestId('court-action-strip');
-    expect(strip.textContent).toContain('Ubah Pukulan · Lob');
+    expect(within(strip).getByTestId('open-shot-sheet-btn')).toHaveTextContent(
+      'Semua'
+    );
+    expect(within(strip).getByTestId('inline-shot-chip-2')).toHaveTextContent(
+      'Lob'
+    );
     // Incoming pill localized
     expect(screen.getByTestId('incoming-shot-label')).toHaveTextContent(
       /↓ Lob/

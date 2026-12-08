@@ -1,9 +1,10 @@
 import { Suspense, lazy, useRef, useState } from 'react';
-import { Crosshair, Loader2, RotateCcw } from 'lucide-react';
+import { LayoutGrid, Loader2, RotateCcw } from 'lucide-react';
 import { AudioCueBanner } from './components/AudioCueBanner';
 import { CoachingPeekBar } from './components/CoachingPeekBar';
 import { CourtCanvas } from './components/CourtCanvas';
 import { CourtOverlay } from './components/CourtOverlay';
+import { InlineQuickShotStrip } from './components/InlineQuickShotStrip';
 import { RadialStrokeWheel } from './components/RadialStrokeWheel';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { TopCornerControls } from './components/TopCornerControls';
@@ -11,7 +12,7 @@ import { useCourtPointers } from './hooks/useCourtPointers';
 import { useMediaDockController } from './hooks/useMediaDockController';
 import { useOfflineStatus } from './hooks/useOfflineStatus';
 import { useTacticalBoard } from './hooks/useTacticalBoard';
-import { getLocalizedStrokeName, t } from './i18n/translations';
+import { t } from './i18n/translations';
 import {
   loadStoredHomography,
   type HomographyMatrix,
@@ -54,11 +55,6 @@ export default function App() {
     onMoveOpponent: board.setOpponentPosition,
     onMoveShuttle: board.setShuttlePosition,
   });
-
-  const activeStrokeLabel = getLocalizedStrokeName(
-    board.query.incoming_core_type_code,
-    board.language
-  );
 
   const chrome = getChromeTokens(board.theme);
   const allCandidates = board.recommendation
@@ -169,32 +165,35 @@ export default function App() {
         </CourtCanvas>
       </div>
 
-      {/* Row 4 Action Strip: Single surviving Change Shot & Reset Rally controls */}
+      {/* Row 4 Action Strip: Inline quick shot strip + pinned All & Reset Rally */}
       <div
         data-testid="court-action-strip"
-        className="shrink-0 z-20 flex w-full items-center justify-between gap-2 px-3 pb-2"
+        className="shrink-0 z-20 flex w-full items-center gap-2 px-3 pb-1"
       >
+        <InlineQuickShotStrip
+          selectedCode={board.query.incoming_core_type_code}
+          theme={board.theme}
+          language={board.language}
+          onSelect={board.selectStroke}
+        />
+
         <button
           type="button"
+          data-testid="open-shot-sheet-btn"
           onClick={() => board.setIsWheelOpen(true)}
-          className={`flex min-h-[48px] min-w-0 flex-1 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-sm backdrop-blur transition focus:outline-none focus-visible:ring-2 ${chrome.surfacePill} ${actionPillHover} ${chrome.focusRing}`}
+          aria-label={t('action.openAllShotsAria', board.language)}
+          className={`flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-full border px-3 py-2 text-xs font-semibold shadow-sm backdrop-blur transition focus:outline-none focus-visible:ring-2 ${chrome.surfacePill} ${actionPillHover} ${chrome.focusRing}`}
         >
-          <Crosshair
-            className={`h-4 w-4 shrink-0 ${
-              board.theme === 'dark' ? 'text-emerald-400' : 'text-emerald-700'
-            }`}
-            aria-hidden="true"
-          />
-          <span className="truncate">
-            {t('action.changeShot', board.language)} · {activeStrokeLabel}
-          </span>
+          <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{t('action.allShots', board.language)}</span>
         </button>
 
         <button
           type="button"
+          data-testid="reset-rally-btn"
           onClick={board.resetRally}
           aria-label={t('action.resetRally', board.language)}
-          className={`flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold shadow-sm backdrop-blur transition focus:outline-none focus-visible:ring-2 ${chrome.surfacePill} ${actionPillHover} ${chrome.focusRing}`}
+          className={`flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold shadow-sm backdrop-blur transition focus:outline-none focus-visible:ring-2 ${chrome.surfacePill} ${actionPillHover} ${chrome.focusRing}`}
         >
           <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="hidden sm:inline">
