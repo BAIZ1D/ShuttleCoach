@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Dumbbell, Play, RotateCcw, Volume2, X } from 'lucide-react';
+import { Play, RotateCcw, Volume2, X } from 'lucide-react';
 import { generateDrillPlan } from '../drills/drillGenerator';
 import type { WeaknessProfile } from '../drills/weaknessProfiler';
 import { getLocalizedStrokeName, t } from '../i18n/translations';
@@ -51,12 +51,9 @@ export function DrillPlanModal({
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Dumbbell className="h-5 w-5 text-[#FACC15]" aria-hidden="true" />
-              <h2 className="text-lg font-semibold text-white">
-                {t('drills.title', language)}
-              </h2>
-            </div>
+            <h2 className="text-lg font-semibold text-white">
+              {t('drills.title', language)}
+            </h2>
             <p className="text-xs text-slate-400">
               {t('settings.practiceDrillsDesc', language)}
             </p>
@@ -65,7 +62,7 @@ export function DrillPlanModal({
             type="button"
             aria-label={t('drills.closeAria', language)}
             onClick={onClose}
-            className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full text-slate-300 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+            className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -80,7 +77,7 @@ export function DrillPlanModal({
               </span>
               <span
                 data-testid="weakness-total-badge"
-                className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300"
+                className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-xs font-semibold tabular-nums text-amber-300"
               >
                 {t('settings.loggedCount', language, {
                   count: profile.totalLogged,
@@ -101,7 +98,7 @@ export function DrillPlanModal({
             {plan.hotspots.map((spot) => (
               <span
                 key={`${spot.strokeCode}:${spot.zone}`}
-                className="rounded-full border border-slate-700 bg-slate-800/90 px-2.5 py-1 text-xs font-medium text-slate-200"
+                className="rounded-md border border-slate-700 bg-slate-800/90 px-2.5 py-1 text-xs font-medium text-slate-200"
               >
                 {getLocalizedStrokeName(spot.strokeCode, language)} ·{' '}
                 {getZoneLabel(spot.zone, language)}
@@ -123,9 +120,9 @@ export function DrillPlanModal({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setWeeks(w)}
-                className={`min-h-[48px] rounded-xl border text-xs font-semibold transition ${
+                className={`min-h-[48px] rounded-lg border text-xs font-semibold transition ${
                   active
-                    ? 'border-[#FACC15] bg-[#FACC15]/15 text-[#FACC15]'
+                    ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
                     : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
@@ -165,7 +162,7 @@ export function DrillPlanModal({
                         )}{' '}
                         · {getZoneLabel(session.targetZone, language)}
                       </div>
-                      <span className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-sky-300">
+                      <span className="rounded border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-sky-300">
                         {t('drills.volumeSets', language, {
                           volume: session.shuttleVolume,
                           sets: session.sets,
@@ -192,7 +189,7 @@ export function DrillPlanModal({
                             session.audioCallout
                           )
                         }
-                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-[#FACC15] px-3.5 text-xs font-semibold text-slate-950 transition hover:bg-yellow-300"
+                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
                       >
                         <Play className="h-3.5 w-3.5" aria-hidden="true" />
                         {t('drills.startInDrillMode', language)}

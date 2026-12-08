@@ -224,7 +224,7 @@ export function CourtCalibrationModal({
             type="button"
             aria-label={t('calibration.closeAria', language)}
             onClick={onClose}
-            className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full text-slate-300 hover:bg-slate-800"
+            className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

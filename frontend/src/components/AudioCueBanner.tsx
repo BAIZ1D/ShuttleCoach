@@ -30,10 +30,10 @@ export function AudioCueBanner({
       role="status"
       aria-live="polite"
       data-testid="audio-cue-banner"
-      className={`pointer-events-none fixed top-safe-toast left-1/2 z-[70] -translate-x-1/2 flex max-w-safe-toast items-center gap-2 rounded-2xl border-2 px-4 py-2 text-sm font-normal shadow-2xl backdrop-blur ${chrome.toastSurface}`}
+      className={`pointer-events-none fixed top-safe-toast left-1/2 z-[70] -translate-x-1/2 flex max-w-safe-toast items-center gap-2 rounded-xl border border-l-4 px-4 py-2 text-sm font-normal shadow-2xl backdrop-blur ${chrome.toastSurface}`}
     >
       <span
-        className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wider ${chrome.toastBadge}`}
+        className={`shrink-0 rounded px-2 py-0.5 text-xs font-semibold uppercase tracking-wider ${chrome.toastBadge}`}
       >
         {cue.usedFallback
           ? t('audio.visualCue', language)

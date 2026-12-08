@@ -298,7 +298,7 @@ export function LiveCameraDock({
               </div>
               <div
                 data-testid="live-radar-status-pill"
-                className={`inline-flex flex-wrap items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badgeClassName}`}
+                className={`inline-flex flex-wrap items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-semibold tracking-wide ${badgeClassName}`}
               >
                 <span>{badgeLabel}</span>
                 <span aria-hidden="true">·</span>
