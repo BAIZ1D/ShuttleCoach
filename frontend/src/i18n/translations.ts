@@ -12,6 +12,9 @@ const EN_MESSAGES = {
   'header.playstyleGroupAria': 'Regional playstyle',
   'header.openSettings': 'Open settings',
   'action.changeShot': 'Change Shot',
+  'action.allShots': 'All',
+  'action.openAllShotsAria': 'Open all incoming shots',
+  'action.quickShotStripAria': 'Quick incoming shot selector',
   'action.resetRally': 'Reset Rally',
 
   // Court & Pucks
@@ -170,6 +173,16 @@ const EN_MESSAGES = {
   'video.applyToCourt': 'Show on Court',
   'video.shotCount': '{count} shots',
   'video.resetVideo': 'Analyze Another Clip',
+  'video.cameraAngleLabel': 'Camera Angle',
+  'video.angleCourtLevel': 'Court Level',
+  'video.angleHighAngle': 'High Angle',
+  'video.errorOffline':
+    'You are offline. Reconnect to Wi-Fi or mobile data, or use "Try Offline Sample Rally" below.',
+  'video.errorServerUnreachable':
+    'The video analysis service is not reachable right now. Make sure the coaching server is running on your network, or use "Try Offline Sample Rally" below.',
+  'video.errorInvalidFile': 'Please choose an MP4 or MOV video under 50 MB.',
+  'video.errorProcessingFailed':
+    'We could not read rally shots from this clip. Try a shorter MP4 or MOV clip, or use "Try Offline Sample Rally" below.',
 
   // DrillPlanModal
   'drills.dialogAria': 'Practice drills',
@@ -210,6 +223,9 @@ const ID_MESSAGES: Record<TranslationKey, string> = {
   'header.playstyleGroupAria': 'Gaya bermain negara',
   'header.openSettings': 'Buka pengaturan',
   'action.changeShot': 'Ubah Pukulan',
+  'action.allShots': 'Semua',
+  'action.openAllShotsAria': 'Buka semua pilihan pukulan datang',
+  'action.quickShotStripAria': 'Pemilih cepat pukulan datang',
   'action.resetRally': 'Ulang Reli',
 
   // Court & Pucks
@@ -368,6 +384,16 @@ const ID_MESSAGES: Record<TranslationKey, string> = {
   'video.applyToCourt': 'Tampilkan di Lapangan',
   'video.shotCount': '{count} pukulan',
   'video.resetVideo': 'Analisis Klip Lain',
+  'video.cameraAngleLabel': 'Sudut Kamera',
+  'video.angleCourtLevel': 'Setinggi Lapangan',
+  'video.angleHighAngle': 'Sudut Tinggi',
+  'video.errorOffline':
+    'Anda sedang offline. Sambungkan ke Wi-Fi atau data seluler, atau gunakan "Coba Contoh Reli Offline" di bawah.',
+  'video.errorServerUnreachable':
+    'Layanan analisis video belum dapat dijangkau saat ini. Pastikan server pelatih aktif di jaringan Anda, atau gunakan "Coba Contoh Reli Offline" di bawah.',
+  'video.errorInvalidFile': 'Pilih video MP4 atau MOV di bawah 50 MB.',
+  'video.errorProcessingFailed':
+    'Kami tidak dapat membaca pukulan reli dari klip ini. Coba klip MP4 atau MOV yang lebih singkat, atau gunakan "Coba Contoh Reli Offline" di bawah.',
 
   // DrillPlanModal
   'drills.dialogAria': 'Latihan khusus',
@@ -406,6 +432,9 @@ const MS_MESSAGES: Record<TranslationKey, string> = {
   'header.playstyleGroupAria': 'Gaya permainan negara',
   'header.openSettings': 'Buka tetapan',
   'action.changeShot': 'Tukar Pukulan',
+  'action.allShots': 'Semua',
+  'action.openAllShotsAria': 'Buka semua pilihan pukulan datang',
+  'action.quickShotStripAria': 'Pemilih pantas pukulan datang',
   'action.resetRally': 'Set Semula Rali',
 
   // Court & Pucks
@@ -564,6 +593,16 @@ const MS_MESSAGES: Record<TranslationKey, string> = {
   'video.applyToCourt': 'Papar di Gelanggang',
   'video.shotCount': '{count} pukulan',
   'video.resetVideo': 'Analisis Klip Lain',
+  'video.cameraAngleLabel': 'Sudut Kamera',
+  'video.angleCourtLevel': 'Aras Gelanggang',
+  'video.angleHighAngle': 'Sudut Tinggi',
+  'video.errorOffline':
+    'Anda berada di luar talian. Sambung semula ke Wi-Fi atau data mudah alih, atau guna "Cuba Contoh Rali Luar Talian" di bawah.',
+  'video.errorServerUnreachable':
+    'Perkhidmatan analisis video tidak dapat dicapai buat masa ini. Pastikan pelayan jurulatih berjalan pada rangkaian anda, atau guna "Cuba Contoh Rali Luar Talian" di bawah.',
+  'video.errorInvalidFile': 'Sila pilih video MP4 atau MOV di bawah 50 MB.',
+  'video.errorProcessingFailed':
+    'Kami tidak dapat membaca pukulan rali daripada klip ini. Cuba klip MP4 atau MOV yang lebih pendek, atau guna "Cuba Contoh Rali Luar Talian" di bawah.',
 
   // DrillPlanModal
   'drills.dialogAria': 'Latihan khusus',
@@ -602,6 +641,9 @@ const TH_MESSAGES: Record<TranslationKey, string> = {
   'header.playstyleGroupAria': 'สไตล์การเล่นตามประเทศ',
   'header.openSettings': 'เปิดการตั้งค่า',
   'action.changeShot': 'เปลี่ยนลูกที่รับ',
+  'action.allShots': 'ทั้งหมด',
+  'action.openAllShotsAria': 'เปิดรายการลูกที่ตีมาทั้งหมด',
+  'action.quickShotStripAria': 'เลือกประเภทลูกที่ตีมาอย่างรวดเร็ว',
   'action.resetRally': 'เริ่มแรลลี่ใหม่',
 
   // Court & Pucks
@@ -759,6 +801,16 @@ const TH_MESSAGES: Record<TranslationKey, string> = {
   'video.applyToCourt': 'แสดงบนสนาม',
   'video.shotCount': '{count} ลูก',
   'video.resetVideo': 'วิเคราะห์คลิปอื่น',
+  'video.cameraAngleLabel': 'มุมกล้อง',
+  'video.angleCourtLevel': 'ระดับสนาม',
+  'video.angleHighAngle': 'มุมสูง',
+  'video.errorOffline':
+    'คุณกำลังออฟไลน์ กรุณาเชื่อมต่อ Wi-Fi หรืออินเทอร์เน็ตมือถือ หรือใช้ "ลองคลิปตัวอย่างออฟไลน์" ด้านล่าง',
+  'video.errorServerUnreachable':
+    'ยังไม่สามารถเชื่อมต่อบริการวิเคราะห์วิดีโอได้ในขณะนี้ ตรวจสอบว่าเปิดเซิร์ฟเวอร์โค้ชในเครือข่ายแล้ว หรือใช้ "ลองคลิปตัวอย่างออฟไลน์" ด้านล่าง',
+  'video.errorInvalidFile': 'กรุณาเลือกไฟล์วิดีโอ MP4 หรือ MOV ขนาดไม่เกิน 50 MB',
+  'video.errorProcessingFailed':
+    'ไม่สามารถอ่านลำดับลูกตีจากคลิปนี้ได้ ลองใช้คลิป MP4 หรือ MOV ที่สั้นลง หรือใช้ "ลองคลิปตัวอย่างออฟไลน์" ด้านล่าง',
 
   // DrillPlanModal
   'drills.dialogAria': 'โปรแกรมฝึกซ้อม',

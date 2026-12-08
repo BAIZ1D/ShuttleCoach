@@ -48,3 +48,12 @@
 .max-w-safe-toast {
   max-width: calc(100vw - 24px);
 }
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
