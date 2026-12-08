@@ -149,4 +149,94 @@ test.describe('Persistent Media Dock E2E (QA-02)', () => {
     await expect(page.getByTestId('video-rally-stepper')).toBeHidden();
     await expect(playerPuck).toHaveAttribute('transform', pos2!);
   });
+
+  test('Inline Quick Shot Selector supports 1-tap selection and stays synced with the "All" shot sheet (UX-19-01)', async ({
+    page,
+  }) => {
+    await waitForAppReady(page);
+
+    const strip = page.getByTestId('inline-shot-strip');
+    await expect(strip).toBeVisible();
+    await expect(
+      strip.locator('[data-testid^="inline-shot-chip-"]')
+    ).toHaveCount(11);
+
+    // 1-tap Smash directly from Row 4 without opening RadialStrokeWheel
+    const smashChip = page.getByTestId('inline-shot-chip-0');
+    await smashChip.click();
+    await expect(page.getByTestId('stroke-sheet-panel')).toBeHidden();
+    await expect(smashChip).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('incoming-shot-label')).toContainText(
+      /Smash/i
+    );
+
+    // Open full "All" shot sheet, choose Drop (code 1), verify sheet closes and chip syncs
+    await page.getByTestId('open-shot-sheet-btn').click();
+    await expect(page.getByTestId('stroke-sheet-panel')).toBeVisible();
+    await page
+      .getByTestId('stroke-grid')
+      .getByRole('button', { name: /Drop/i })
+      .first()
+      .click();
+    await expect(page.getByTestId('stroke-sheet-panel')).toBeHidden();
+    await expect(page.getByTestId('inline-shot-chip-1')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    await expect(page.getByTestId('incoming-shot-label')).toContainText(
+      /Drop/i
+    );
+  });
+
+  test('Video Analysis online state hides false offline banner, toggles Camera Angle, and moves pucks across full court depth (CV-19-01, CV-19-02)', async ({
+    page,
+  }) => {
+    await waitForAppReady(page);
+    await openSurface(page, 'video-analysis-dock');
+
+    // Online browser must never show false offline banner
+    await expect(page.getByTestId('video-offline-notice')).toBeHidden();
+
+    // Camera Angle toggle defaults to Court Level and switches cleanly to High Angle
+    await expect(page.getByTestId('video-camera-angle-toggle')).toBeVisible();
+    const courtLevelBtn = page.getByTestId('camera-angle-court-level');
+    const highAngleBtn = page.getByTestId('camera-angle-high-angle');
+    await expect(courtLevelBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(highAngleBtn).toHaveAttribute('aria-pressed', 'false');
+
+    await highAngleBtn.click();
+    await expect(highAngleBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(courtLevelBtn).toHaveAttribute('aria-pressed', 'false');
+
+    // Load Sample Rally and verify full-depth vertical puck movement across Shot 1 -> Shot 2
+    await page.getByTestId('video-try-sample-btn').click();
+    await expect(page.getByTestId('video-rally-stepper')).toBeVisible();
+
+    const parseTranslateY = (transform: string | null): number => {
+      const match = /translate\(\s*[-+]?\d*\.?\d+[\s,]+([-+]?\d*\.?\d+)\s*\)/.exec(
+        transform ?? ''
+      );
+      expect(match, `Expected SVG translate(x, y), got: ${transform}`).not.toBeNull();
+      return Number.parseFloat(match![1]);
+    };
+
+    const playerPuck = page.getByTestId('puck-player');
+    const opponentPuck = page.getByTestId('puck-opponent');
+
+    const yPlayer1 = parseTranslateY(await playerPuck.getAttribute('transform'));
+    const yOpp1 = parseTranslateY(await opponentPuck.getAttribute('transform'));
+
+    await page.getByTestId('stepper-next').click();
+    await expect(page.getByTestId('stepper-label')).toContainText('2/4');
+
+    const yPlayer2 = parseTranslateY(await playerPuck.getAttribute('transform'));
+    const yOpp2 = parseTranslateY(await opponentPuck.getAttribute('transform'));
+
+    // Both pucks must shift meaningfully in vertical depth (not clustered/clamped at net)
+    expect(Math.abs(yPlayer2 - yPlayer1)).toBeGreaterThan(20);
+    expect(Math.abs(yOpp2 - yOpp1)).toBeGreaterThan(20);
+    // Player remains on near half (larger SVG Y) and opponent on far half (smaller SVG Y)
+    expect(yPlayer1).toBeGreaterThan(yOpp1 + 40);
+    expect(yPlayer2).toBeGreaterThan(yOpp2 + 40);
+  });
 });
