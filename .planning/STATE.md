@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Mobile UX Overhaul, Visual Redesign & Reliability
 status: executing
-last_updated: "2026-12-08T00:43:04.935Z"
-last_activity: 2026-12-08 -- Phase 17 planning complete
+last_updated: "2026-12-08T00:55:28.266Z"
+last_activity: 2026-12-08
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 15
-  completed_plans: 12
+  completed_plans: 13
   percent: 60
 ---
 
@@ -20,14 +20,14 @@ progress:
 See: `.planning/PROJECT.md` (updated 2026-11-20)
 
 **Core value:** Deliver instant, high-accuracy tactical shot and landing zone recommendations that maximize point-winning probability directly on grassroots smartphones, functioning completely offline without expensive coaching staff or cloud computing overhead.  
-**Current focus:** Phase 16 — intuitive-shot-visualization-plain-language-localized-ux
+**Current focus:** Phase 17 — persistent-collapsible-split-mini-player-media-dock
 
 ## Current Position
 
-Phase: 16 (intuitive-shot-visualization-plain-language-localized-ux) — EXECUTING
-Plan: 1 of 5
+Phase: 17 (persistent-collapsible-split-mini-player-media-dock) — EXECUTING
+Plan: 2 of 3
 Status: Ready to execute
-Last activity: 2026-12-08 -- Phase 17 planning complete
+Last activity: 2026-12-08
 
 ## Performance Metrics
 
@@ -74,6 +74,7 @@ Last activity: 2026-12-08 -- Phase 17 planning complete
 | Phase 03-tactical-ml-model-development-evaluation P03 | 4 min | 4 tasks | 5 files |
 | Phase 04 P01 | 3 min | 2 tasks | 8 files |
 | Phase 04 P02 | 3 min | 2 tasks | 2 files |
+| Phase 17 P01 | 3 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -87,6 +88,8 @@ Recent decisions affecting current work:
 - [Init]: Interactive 2D tactical court board designated as primary v1 interface to ensure zero-latency offline performance on low-cost smartphones.
 - [Init]: Dual-tier architecture (local-first ONNX Web in browser + optional FastAPI backend sync) established.
 - [Init]: Staging v2 smartphone video upload as a clean API contract without delaying v1 core delivery.
+- [Phase 17-01]: Keep useMediaDockController strictly React-only (zero perception/video imports) to protect the <= 200 KB gzipped main-shell bundle.
+- [Phase 17-01]: Align useVideoAnalysis with actual tier2Client.ts contracts (file_size_bytes, statusRes.events) and video.uploadFailed copy.
 
 ### Pending Todos
 
