@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Mobile UX Overhaul, Visual Redesign & Reliability
-status: executing
-last_updated: "2026-12-08T01:01:35.617Z"
+status: verifying
+last_updated: "2026-12-08T01:08:32.049Z"
 last_activity: 2026-12-08
 progress:
   total_phases: 5
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 15
-  completed_plans: 14
-  percent: 60
+  completed_plans: 15
+  percent: 80
 ---
 
 # Project State
@@ -26,7 +26,7 @@ See: `.planning/PROJECT.md` (updated 2026-11-20)
 
 Phase: 17 (persistent-collapsible-split-mini-player-media-dock) — EXECUTING
 Plan: 3 of 3
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-08
 
 ## Performance Metrics
@@ -76,6 +76,7 @@ Last activity: 2026-12-08
 | Phase 04 P02 | 3 min | 2 tasks | 2 files |
 | Phase 17 P01 | 3 min | 3 tasks | 6 files |
 | Phase 17 P02 | 5 min | 2 tasks | 4 files |
+| Phase 17 P03 | 5 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -92,6 +93,8 @@ Recent decisions affecting current work:
 - [Phase 17-01]: Keep useMediaDockController strictly React-only (zero perception/video imports) to protect the <= 200 KB gzipped main-shell bundle.
 - [Phase 17-01]: Align useVideoAnalysis with actual tier2Client.ts contracts (file_size_bytes, statusRes.events) and video.uploadFailed copy.
 - [Phase 17-02]: Keep LiveCameraDock <video> at invariant child index 1 inside a single top container div so expanded <-> minimized transitions never drop MediaStream.
+- [Phase 17-03]: Minimize active camera dock when opening CourtCalibrationModal from either LiveCameraDock or SettingsDrawer so calibration hot-applies without stopping camera tracks.
+- [Phase 17-03]: Single lazy PersistentMediaDockHost chunk (13.93 KB gz) keeps vision_bundle (46.16 KB gz) isolated and index-*.js at 108.10 KB gz (<= 200 KB).
 
 ### Pending Todos
 

@@ -33,9 +33,9 @@ Requirements for Milestone v2.1. Each maps to exactly one roadmap phase (Phases 
 
 ### Persistent Collapsible Media Dock (`DOCK`)
 
-- [ ] **DOCK-01**: Lift Live Camera (`useLivePerception`) and Video Analysis (`useVideoAnalysis`) state into a lazy-mounted `PersistentMediaDockHost` controlled by a lightweight `useMediaDockController` (`<= 200 KB` gzipped main shell preserved)
-- [ ] **DOCK-02**: Run Live Camera in a collapsible top split / mini-player dock keeping a single persistent `<video playsInline muted>` node so minimizing the camera keeps tracking and updating the live tactical court underneath without dropping the stream or calibration
-- [ ] **DOCK-03**: Run Video Analysis in the collapsible dock so tapping a shot or `"Load onto Court"` collapses into a compact `< Prev | Shot N/M | Next >` rally stepper bar that preserves the full extracted timeline and updates the court live
+- [x] **DOCK-01**: Lift Live Camera (`useLivePerception`) and Video Analysis (`useVideoAnalysis`) state into a lazy-mounted `PersistentMediaDockHost` controlled by a lightweight `useMediaDockController` (`<= 200 KB` gzipped main shell preserved)
+- [x] **DOCK-02**: Run Live Camera in a collapsible top split / mini-player dock keeping a single persistent `<video playsInline muted>` node so minimizing the camera keeps tracking and updating the live tactical court underneath without dropping the stream or calibration
+- [x] **DOCK-03**: Run Video Analysis in the collapsible dock so tapping a shot or `"Load onto Court"` collapses into a compact `< Prev | Shot N/M | Next >` rally stepper bar that preserves the full extracted timeline and updates the court live
 
 ### Automated & Real-Device Validation (`QA`)
 
@@ -74,9 +74,9 @@ Which phases cover which requirements. Populated during roadmap creation.
 | UX-01 | Phase 16 | Pending |
 | UX-02 | Phase 16 | Pending |
 | UX-03 | Phase 16 | Pending |
-| DOCK-01 | Phase 17 | Pending |
-| DOCK-02 | Phase 17 | Pending |
-| DOCK-03 | Phase 17 | Pending |
+| DOCK-01 | Phase 17 | Complete |
+| DOCK-02 | Phase 17 | Complete |
+| DOCK-03 | Phase 17 | Complete |
 | QA-01 | Phase 18 | Pending |
 | QA-02 | Phase 18 | Pending |
 | QA-03 | Phase 18 | Pending |
