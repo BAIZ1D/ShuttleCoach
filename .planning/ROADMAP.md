@@ -132,4 +132,4 @@
 | 15. Authentic BWF Tournament Court & Visual Redesign | v2.1 | 4/4 | Complete    | 2026-12-04 |
 | 16. Intuitive Shot Visualization & Plain-Language Localized UX | v2.1 | 5/5 | Complete   | 2026-12-04 |
 | 17. Persistent Collapsible Split / Mini-Player Media Dock | v2.1 | 3/3 | Complete    | 2026-12-08 |
-| 18. Automated Multi-Viewport Playwright Suite & Real-Device Validation | v2.1 | 3/3 | Complete   | 2026-12-08 |
+| 18. Automated Multi-Viewport Playwright Suite & Real-Device Validation | v2.1 | 3/3 | Complete    | 2026-12-08 |

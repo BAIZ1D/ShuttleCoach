@@ -39,9 +39,9 @@ Requirements for Milestone v2.1. Each maps to exactly one roadmap phase (Phases 
 
 ### Automated & Real-Device Validation (`QA`)
 
-- [ ] **QA-01**: Add a Playwright multi-viewport automated test suite (`360×640`, `375×667`, `390×844`, `428×926`, plus simulated safe-area insets and all 4 languages) asserting zero horizontal overflow, zero element clipping, and non-overlapping touch targets
-- [ ] **QA-02**: Add automated Playwright E2E tests verifying Live Camera dock minimize/expand persistence (with fake media stream), Video Analysis timeline stepper persistence, and zero leaked jargon strings, while keeping Vitest unit tests isolated and green
-- [ ] **QA-03**: Provide a practical Real-Device Grassroots QA Protocol (LAN phone testing over Vite/HTTPS, iOS Safari + Android Chrome checklist, offline airplane-mode & glare readability checks) and enforce the `<= 200 KB` gzipped main-shell bundle guardrail
+- [x] **QA-01**: Add a Playwright multi-viewport automated test suite (`360×640`, `375×667`, `390×844`, `428×926`, plus simulated safe-area insets and all 4 languages) asserting zero horizontal overflow, zero element clipping, and non-overlapping touch targets
+- [x] **QA-02**: Add automated Playwright E2E tests verifying Live Camera dock minimize/expand persistence (with fake media stream), Video Analysis timeline stepper persistence, and zero leaked jargon strings, while keeping Vitest unit tests isolated and green
+- [x] **QA-03**: Provide a practical Real-Device Grassroots QA Protocol (LAN phone testing over Vite/HTTPS, iOS Safari + Android Chrome checklist, offline airplane-mode & glare readability checks) and enforce the `<= 200 KB` gzipped main-shell bundle guardrail
 
 ## Future Requirements (Deferred to v2.2+)
 
@@ -77,9 +77,9 @@ Which phases cover which requirements. Populated during roadmap creation.
 | DOCK-01 | Phase 17 | Complete |
 | DOCK-02 | Phase 17 | Complete |
 | DOCK-03 | Phase 17 | Complete |
-| QA-01 | Phase 18 | Pending |
-| QA-02 | Phase 18 | Pending |
-| QA-03 | Phase 18 | Pending |
+| QA-01 | Phase 18 | Complete |
+| QA-02 | Phase 18 | Complete |
+| QA-03 | Phase 18 | Complete |
 
 **Coverage:**
 - v2.1 requirements: 18 total
