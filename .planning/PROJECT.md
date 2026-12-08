@@ -51,6 +51,7 @@ Deliver instant, high-accuracy tactical shot and landing zone recommendations th
 - ✓ **Personalized Drill Generator & v2.0 Verification**: Local-first 10-stroke x 9-zone weakness profiler, multi-week drill planner integrated with Drill Mode and audio cues, and automated v2.0 verification (`DRILL-01`, `DRILL-02`, `EVAL2-01`) — v2.0 (Phase 13)
 - ✓ **Codebase Reliability Fixes & Zero-Clipping Mobile Shell**: Aligned drill stroke callouts with `policy_config.json`, wired atomic `applyRadarUpdate` with separate shuttle coordinates and 600ms debounced weakness profiling, eliminated `AUDIO-01` / staging-handshake / duplicate-trigger UI conflicts, and established a 4-row `h-[100dvh]` safe-area mobile shell with responsive modals/sheets/toasts (`FIX-01`–`FIX-04`, `LAY-01`–`LAY-03`) — v2.1 (Phase 14)
 - ✓ **Persistent Collapsible Split / Mini-Player Media Dock**: Lifted Live Camera and Video Analysis into a lazy-mounted `PersistentMediaDockHost` controlled by `useMediaDockController` (`108.10 kB` gzipped main shell ≤ `200 KB`), preserving a single `<video playsInline muted>` node across expanded/minimized transitions and collapsing Video Analysis into a 56px `< Prev | Shot N/M | Next >` rally stepper (`DOCK-01`, `DOCK-02`, `DOCK-03`) — v2.1 (Phase 17)
+- ✓ **Automated Multi-Viewport Playwright Suite & Real-Device Validation**: Installed Playwright Chromium with Vitest `e2e/**` isolation, verified 256 Full Cartesian states (4 phone viewports × 4 languages × 2 themes × 8 surfaces + dual safe-area profiles), Live Camera `<video>` MediaStream & Video Analysis stepper persistence, 32 rendered zero-jargon sweeps, `110.55 KB gz` (`<= 200 KB`) bundle-budget guardrail with isolated lazy chunks, `preview:lan` script, and 6-section `REAL-DEVICE-QA-PROTOCOL.md` (`QA-01`, `QA-02`, `QA-03`) — v2.1 (Phase 18)
 
 ### Active
 
@@ -58,7 +59,6 @@ Deliver instant, high-accuracy tactical shot and landing zone recommendations th
 
 - [ ] Authentic BWF Tournament Court visual redesign with clearly divided tactical zones and non-generic coaching chrome (remove AI-like icons such as thunderbolt/barbell/sparkle and pill badges; use clean, tried-and-tested sports app UI patterns)
 - [ ] Intuitive incoming-shot + numbered/percentage return-shot arrow visualization and plain-language UI copy (replacing cryptic acronyms)
-- [ ] Automated multi-viewport mobile clipping/E2E validation suite and real-device testing guide
 
 ### Out of Scope
 
@@ -113,4 +113,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-08 after Phase 17 completion (Persistent Collapsible Split / Mini-Player Media Dock)*
+*Last updated: 2026-12-08 after Phase 18 completion (Automated Multi-Viewport Playwright Suite & Real-Device Validation)*
