@@ -28,7 +28,7 @@ See: `.planning/PROJECT.md` (updated 2026-11-20)
 Phase: 18
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-08
+Last activity: 2026-12-08 - Completed quick task 261208-eim: remove AI-like icons and pill badges using tried-and-tested sports app UI patterns
 
 ## Performance Metrics
 
@@ -97,6 +97,12 @@ Recent decisions affecting current work:
 - [Phase 17-02]: Keep LiveCameraDock <video> at invariant child index 1 inside a single top container div so expanded <-> minimized transitions never drop MediaStream.
 - [Phase 17-03]: Minimize active camera dock when opening CourtCalibrationModal from either LiveCameraDock or SettingsDrawer so calibration hot-applies without stopping camera tracks.
 - [Phase 17-03]: Single lazy PersistentMediaDockHost chunk (13.93 KB gz) keeps vision_bundle (46.16 KB gz) isolated and index-*.js at 108.10 KB gz (<= 200 KB).
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261208-eim | remove AI-like icons and pill badges using tried-and-tested sports app UI patterns | 2026-12-08 | c941fe5 | [261208-eim-remove-ai-like-icons-and-pill-badges-usi](./quick/261208-eim-remove-ai-like-icons-and-pill-badges-usi/) |
 
 ### Pending Todos
 
