@@ -472,7 +472,7 @@ export function LiveCameraDock({
                 <button
                   type="button"
                   onClick={() => onOpenCalibration()}
-                  className={`min-h-[40px] rounded-lg border px-2.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.goldSoft} ${chrome.focusRing}`}
+                  className={`min-h-[44px] rounded-lg border px-2.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.goldSoft} ${chrome.focusRing}`}
                 >
                   {t('settings.courtLineSetup', language)}
                 </button>
@@ -549,7 +549,7 @@ export function LiveCameraDock({
               <button
                 type="button"
                 onClick={() => void startCamera(videoRef.current)}
-                className={`min-h-[40px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
+                className={`min-h-[44px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
               >
                 {t('camera.tryAgain', language)}
               </button>
@@ -594,7 +594,7 @@ export function LiveCameraDock({
               type="button"
               aria-pressed={voiceEnabled}
               onClick={() => onToggleVoice?.(!voiceEnabled)}
-              className={`flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
+              className={`flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
                 voiceEnabled ? chrome.accentSoft : chrome.surfaceControl
               }`}
             >
@@ -614,7 +614,7 @@ export function LiveCameraDock({
               <button
                 type="button"
                 onClick={() => onTestVoice?.()}
-                className={`min-h-[40px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
+                className={`min-h-[44px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
               >
                 {t('settings.testVoice', language)}
               </button>
@@ -626,6 +626,7 @@ export function LiveCameraDock({
             {!isRunning ? (
               <button
                 type="button"
+                data-testid="live-camera-start-btn"
                 onClick={() => void startCamera(videoRef.current)}
                 className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.accentSolid} ${chrome.focusRing}`}
               >

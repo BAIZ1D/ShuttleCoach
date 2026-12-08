@@ -204,7 +204,7 @@ export function CourtCalibrationModal({
       role="dialog"
       aria-modal="true"
       aria-label={t('calibration.dialogAria', language)}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-3 sm:p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 px-3 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
       onClick={onClose}
     >
       <div
@@ -222,6 +222,7 @@ export function CourtCalibrationModal({
           </div>
           <button
             type="button"
+            data-testid="calibration-close-btn"
             aria-label={t('calibration.closeAria', language)}
             onClick={onClose}
             className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full text-slate-300 hover:bg-slate-800"

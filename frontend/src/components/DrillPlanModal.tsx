@@ -41,7 +41,7 @@ export function DrillPlanModal({
       role="dialog"
       aria-modal="true"
       aria-label={t('drills.dialogAria', language)}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
       onClick={onClose}
     >
       <div
@@ -60,6 +60,7 @@ export function DrillPlanModal({
           </div>
           <button
             type="button"
+            data-testid="drill-plan-close-btn"
             aria-label={t('drills.closeAria', language)}
             onClick={onClose}
             className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full text-slate-300 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"

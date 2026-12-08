@@ -118,7 +118,7 @@ export function SettingsDrawer({
     >
       <div
         data-testid="settings-drawer-panel"
-        className={`h-full w-full max-w-sm overflow-y-auto border-l p-5 shadow-2xl space-y-5 ${chrome.surfaceSheet}`}
+        className={`h-full w-full max-w-sm overflow-y-auto border-l px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl space-y-5 ${chrome.surfaceSheet}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Clean Header: Title + Circular Close Button */}
@@ -138,6 +138,7 @@ export function SettingsDrawer({
           </div>
           <button
             type="button"
+            data-testid="settings-close-btn"
             aria-label={t('settings.closeAria', language)}
             onClick={onClose}
             className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full transition focus:outline-none focus-visible:ring-2 ${chrome.textSecondary} ${chrome.surfaceCardHover} ${chrome.focusRing}`}
@@ -333,6 +334,7 @@ export function SettingsDrawer({
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
+              data-testid="theme-btn-green"
               aria-pressed={theme === 'green'}
               onClick={() => onSetTheme('green')}
               className={`min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
@@ -345,6 +347,7 @@ export function SettingsDrawer({
             </button>
             <button
               type="button"
+              data-testid="theme-btn-dark"
               aria-pressed={theme === 'dark'}
               onClick={() => onSetTheme('dark')}
               className={`min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
@@ -514,6 +517,7 @@ export function SettingsDrawer({
           <div className="grid grid-cols-1 gap-2">
             <button
               type="button"
+              data-testid="open-calibration-btn"
               onClick={() => onOpenCalibration?.()}
               className={`w-full min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.goldSoft} ${chrome.focusRing}`}
             >
@@ -521,6 +525,7 @@ export function SettingsDrawer({
             </button>
             <button
               type="button"
+              data-testid="open-live-camera-btn"
               onClick={() => onOpenLiveCamera?.()}
               className={`w-full min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.accentSoft} ${chrome.focusRing}`}
             >
@@ -551,6 +556,7 @@ export function SettingsDrawer({
           </p>
           <button
             type="button"
+            data-testid="open-drill-plan-btn"
             onClick={() => onOpenDrillPlan?.()}
             className={`w-full min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.goldSoft} ${chrome.focusRing}`}
           >
@@ -588,6 +594,7 @@ export function SettingsDrawer({
           </div>
           <button
             type="button"
+            data-testid="open-video-analysis-btn"
             onClick={() => onOpenVideoAnalysis?.()}
             className={`w-full min-h-[48px] rounded-lg border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.goldSoft} ${chrome.focusRing}`}
           >

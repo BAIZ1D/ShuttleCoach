@@ -271,6 +271,7 @@ export function VideoAnalysisDock({
 
           <button
             type="button"
+            data-testid="video-try-sample-btn"
             disabled={analysis.isBusy}
             onClick={analysis.loadSampleTimeline}
             className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl border px-4 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:opacity-50 ${chrome.surfaceControl} ${chrome.focusRing}`}
