@@ -9,6 +9,7 @@ import type {
 } from '../hooks/useMediaDockController';
 import type { HomographyMatrix } from '../perception/homography';
 import type { CourtTheme, Language } from '../types/tactical';
+import { COURT } from '../utils/courtGeometry';
 import { LiveCameraDock } from './LiveCameraDock';
 import { VideoAnalysisDock } from './VideoAnalysisDock';
 
@@ -49,13 +50,16 @@ export function PersistentMediaDockHost({
 }: PersistentMediaDockHostProps) {
   const handleLoadTimelineEvent = useCallback(
     (event: VideoTimelineEvent) => {
+      // VideoTimelineEvent uses top-down Y (0 = far baseline, 6.7 = net, 13.4 = near baseline).
+      // TacticalBoard uses bottom-up Y (0 = near baseline, 6.7 = net, 13.4 = far baseline).
+      const toBoardY = (yM: number) => Number((COURT.lengthM - yM).toFixed(2));
       onRadarUpdate({
         playerX: event.player_x_m,
-        playerY: event.player_y_m,
+        playerY: toBoardY(event.player_y_m),
         shuttleX: event.incoming_landing_x_m,
-        shuttleY: event.incoming_landing_y_m,
+        shuttleY: toBoardY(event.incoming_landing_y_m),
         opponentX: event.opponent_x_m,
-        opponentY: event.opponent_y_m,
+        opponentY: toBoardY(event.opponent_y_m),
         incomingStrokeCode: event.incoming_core_type_code,
         ballRound: event.ball_round,
       });

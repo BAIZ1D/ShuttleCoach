@@ -148,7 +148,7 @@ describe('PersistentMediaDockHost', () => {
     );
   });
 
-  it('emits atomic LiveRadarUpdate for SAMPLE_MATCH_TIMELINE[0] and calls onMinimize in video mode', () => {
+  it('converts top-down video Y to bottom-up board Y for SAMPLE_MATCH_TIMELINE[0] and [1] without net clamping', () => {
     const onRadarUpdate = vi.fn();
     const onMinimize = vi.fn();
     const props = makeProps({
@@ -158,7 +158,7 @@ describe('PersistentMediaDockHost', () => {
       onMinimize,
     });
 
-    render(<PersistentMediaDockHost {...props} />);
+    const { rerender } = render(<PersistentMediaDockHost {...props} />);
 
     fireEvent.click(
       screen.getByRole('button', { name: /Try Offline Sample Rally/i })
@@ -168,14 +168,30 @@ describe('PersistentMediaDockHost', () => {
     expect(onRadarUpdate).toHaveBeenCalledTimes(1);
     expect(onRadarUpdate).toHaveBeenCalledWith({
       playerX: firstEvent.player_x_m,
-      playerY: firstEvent.player_y_m,
+      playerY: 3.6,
       shuttleX: firstEvent.incoming_landing_x_m,
-      shuttleY: firstEvent.incoming_landing_y_m,
+      shuttleY: 4.65,
       opponentX: firstEvent.opponent_x_m,
-      opponentY: firstEvent.opponent_y_m,
+      opponentY: 9.8,
       incomingStrokeCode: firstEvent.incoming_core_type_code,
       ballRound: firstEvent.ball_round,
     });
     expect(onMinimize).toHaveBeenCalledTimes(1);
+
+    // Step to SAMPLE_MATCH_TIMELINE[1] (deep rearcourt player_y_m=12.1, opponent_y_m=3.3)
+    rerender(<PersistentMediaDockHost {...props} dockState="minimized" />);
+    fireEvent.click(screen.getByTestId('stepper-next'));
+
+    const secondEvent = SAMPLE_MATCH_TIMELINE[1];
+    expect(onRadarUpdate).toHaveBeenLastCalledWith({
+      playerX: secondEvent.player_x_m,
+      playerY: 1.3,
+      shuttleX: secondEvent.incoming_landing_x_m,
+      shuttleY: 1.0,
+      opponentX: secondEvent.opponent_x_m,
+      opponentY: 10.1,
+      incomingStrokeCode: secondEvent.incoming_core_type_code,
+      ballRound: secondEvent.ball_round,
+    });
   });
 });
