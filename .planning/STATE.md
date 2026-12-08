@@ -2,8 +2,8 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Mobile UX Overhaul, Visual Redesign & Reliability
-status: verifying
-last_updated: "2026-12-08T01:08:32.049Z"
+status: ready_to_plan
+last_updated: 2026-12-08T01:24:31.974Z
 last_activity: 2026-12-08
 progress:
   total_phases: 5
@@ -11,6 +11,7 @@ progress:
   total_plans: 15
   completed_plans: 15
   percent: 80
+stopped_at: Phase 17 complete (3/3) — ready to discuss Phase 18
 ---
 
 # Project State
@@ -20,20 +21,20 @@ progress:
 See: `.planning/PROJECT.md` (updated 2026-11-20)
 
 **Core value:** Deliver instant, high-accuracy tactical shot and landing zone recommendations that maximize point-winning probability directly on grassroots smartphones, functioning completely offline without expensive coaching staff or cloud computing overhead.  
-**Current focus:** Phase 17 — persistent-collapsible-split-mini-player-media-dock
+**Current focus:** Phase 18 — automated multi viewport playwright suite & real device validation
 
 ## Current Position
 
-Phase: 17 (persistent-collapsible-split-mini-player-media-dock) — EXECUTING
-Plan: 3 of 3
-Status: Phase complete — ready for verification
+Phase: 18
+Plan: Not started
+Status: Ready to plan
 Last activity: 2026-12-08
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 29
+- Total plans completed: 32
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -63,6 +64,7 @@ Last activity: 2026-12-08
 | 13 | 0 | - | - |
 | 14 | 3 | - | - |
 | 15 | 4 | - | - |
+| 17 | 3 | - | - |
 
 **Recent Trend:**
 
