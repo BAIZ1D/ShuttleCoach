@@ -41,7 +41,7 @@
 - [x] **Phase 15: Authentic BWF Tournament Court & Visual Redesign** — Redesign the tactical SVG court to an authentic BWF emerald/teal tournament mat with crisp regulation lines, realistic net band, high-contrast coaching chrome, and 9 clearly labeled tactical zones. (completed 2026-12-04)
 - [x] **Phase 16: Intuitive Shot Visualization & Plain-Language Localized UX** — Add a distinct incoming shot arrow, numbered (`#1`/`#2`/`#3`) return arrows with tappable win-percentage pill badges, and a zero-dependency 4-language plain-language dictionary replacing all technical jargon. (completed 2026-12-04)
 - [x] **Phase 17: Persistent Collapsible Split / Mini-Player Media Dock** — Lift Live Camera and Video Analysis into a lazy-mounted collapsible dock that preserves active camera streams, calibration, and video timelines while updating the tactical court live. (completed 2026-12-08)
-- [ ] **Phase 18: Automated Multi-Viewport Playwright Suite & Real-Device Validation** — Add multi-viewport Playwright overflow/clipping and E2E dock-persistence tests, enforce the `<= 200 KB` gzipped main-shell guardrail, and document the real-device grassroots QA protocol.
+- [x] **Phase 18: Automated Multi-Viewport Playwright Suite & Real-Device Validation** — Add multi-viewport Playwright overflow/clipping and E2E dock-persistence tests, enforce the `<= 200 KB` gzipped main-shell guardrail, and document the real-device grassroots QA protocol. (completed 2026-12-08)
 
 ## Phase Details
 
@@ -132,4 +132,4 @@
 | 15. Authentic BWF Tournament Court & Visual Redesign | v2.1 | 4/4 | Complete    | 2026-12-04 |
 | 16. Intuitive Shot Visualization & Plain-Language Localized UX | v2.1 | 5/5 | Complete   | 2026-12-04 |
 | 17. Persistent Collapsible Split / Mini-Player Media Dock | v2.1 | 3/3 | Complete    | 2026-12-08 |
-| 18. Automated Multi-Viewport Playwright Suite & Real-Device Validation | v2.1 | 2/3 | In Progress|  |
+| 18. Automated Multi-Viewport Playwright Suite & Real-Device Validation | v2.1 | 3/3 | Complete   | 2026-12-08 |
