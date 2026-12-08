@@ -192,4 +192,57 @@ describe('App 4-row 100dvh mobile shell', () => {
       /Acting Score|Ball Round|DLT|homography|TTS|Tier-2|PII|\(v2/i
     );
   });
+
+  it('mounts PersistentMediaDockHost in Row 2 from SettingsDrawer, steps offline sample rally, keeps Reset Rally interactive, and has zero #FACC15', async () => {
+    const { container } = render(<App />);
+
+    // Open Match Video Analysis from SettingsDrawer
+    fireEvent.click(screen.getByLabelText(/open settings/i));
+    fireEvent.click(
+      screen.getByRole('button', { name: /analyze match video/i })
+    );
+
+    const mediaDockSlot = screen.getByTestId('media-dock-slot');
+    expect(mediaDockSlot.className).toContain('z-20');
+
+    const dockHost = await screen.findByTestId('media-dock-host');
+    expect(mediaDockSlot).toContainElement(dockHost);
+    expect(screen.getByTestId('video-analysis-dock')).toBeInTheDocument();
+
+    // Row 3 court-stage and Row 4 court-action-strip remain visible & interactive
+    expect(screen.getByTestId('court-stage')).toBeInTheDocument();
+    const actionStrip = screen.getByTestId('court-action-strip');
+    expect(actionStrip).toBeInTheDocument();
+    expect(container.innerHTML).not.toContain('#FACC15');
+
+    // Load offline sample rally -> auto-collapses into video-rally-stepper
+    fireEvent.click(
+      screen.getByRole('button', { name: /try offline sample rally/i })
+    );
+
+    const stepper = screen.getByTestId('video-rally-stepper');
+    expect(stepper).toBeInTheDocument();
+    expect(screen.getByTestId('stepper-label')).toHaveTextContent(/Shot 1\//);
+    expect(container.innerHTML).not.toContain('#FACC15');
+
+    // Step forward to Shot 2 without closing the dock
+    fireEvent.click(screen.getByTestId('stepper-next'));
+    expect(screen.getByTestId('video-rally-stepper')).toBeInTheDocument();
+    expect(screen.getByTestId('stepper-label')).toHaveTextContent(/Shot 2\//);
+
+    // Click Reset Rally in Row 4 -> works freely without closing or pausing video-rally-stepper
+    const resetBtn = within(actionStrip).getByRole('button', {
+      name: 'Reset Rally',
+    });
+    fireEvent.click(resetBtn);
+    expect(screen.getByTestId('video-rally-stepper')).toBeInTheDocument();
+    expect(screen.getByTestId('stepper-label')).toHaveTextContent(/Shot 2\//);
+
+    // SettingsDrawer shows active video badge while dock is running
+    fireEvent.click(screen.getByLabelText(/open settings/i));
+    expect(screen.getByTestId('video-dock-active-badge')).toHaveTextContent(
+      'Running'
+    );
+    expect(container.innerHTML).not.toContain('#FACC15');
+  });
 });

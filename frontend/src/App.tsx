@@ -1,5 +1,5 @@
 import { Suspense, lazy, useRef, useState } from 'react';
-import { Crosshair, RotateCcw } from 'lucide-react';
+import { Crosshair, Loader2, RotateCcw } from 'lucide-react';
 import { AudioCueBanner } from './components/AudioCueBanner';
 import { CoachingPeekBar } from './components/CoachingPeekBar';
 import { CourtCanvas } from './components/CourtCanvas';
@@ -8,10 +8,14 @@ import { RadialStrokeWheel } from './components/RadialStrokeWheel';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { TopCornerControls } from './components/TopCornerControls';
 import { useCourtPointers } from './hooks/useCourtPointers';
+import { useMediaDockController } from './hooks/useMediaDockController';
 import { useOfflineStatus } from './hooks/useOfflineStatus';
 import { useTacticalBoard } from './hooks/useTacticalBoard';
 import { getLocalizedStrokeName, t } from './i18n/translations';
-import { loadStoredHomography } from './perception/homography';
+import {
+  loadStoredHomography,
+  type HomographyMatrix,
+} from './perception/homography';
 import { getChromeTokens } from './utils/themeTokens';
 
 const CourtCalibrationModal = lazy(() =>
@@ -20,15 +24,9 @@ const CourtCalibrationModal = lazy(() =>
   }))
 );
 
-const LiveCameraModal = lazy(() =>
-  import('./components/LiveCameraModal').then((m) => ({
-    default: m.LiveCameraModal,
-  }))
-);
-
-const VideoAnalysisModal = lazy(() =>
-  import('./components/VideoAnalysisModal').then((m) => ({
-    default: m.VideoAnalysisModal,
+const PersistentMediaDockHost = lazy(() =>
+  import('./components/PersistentMediaDockHost').then((m) => ({
+    default: m.PersistentMediaDockHost,
   }))
 );
 
@@ -42,19 +40,13 @@ export default function App() {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const board = useTacticalBoard();
   const offline = useOfflineStatus(board.engineStatus);
+  const dock = useMediaDockController();
   const [isCalibrationOpen, setIsCalibrationOpen] = useState(false);
-  const [isLiveCameraOpen, setIsLiveCameraOpen] = useState(false);
-  const [isVideoAnalysisOpen, setIsVideoAnalysisOpen] = useState(false);
   const [isDrillPlanOpen, setIsDrillPlanOpen] = useState(false);
-  const [liveCameraInitialMode, setLiveCameraInitialMode] = useState<
-    'live' | 'drill'
-  >('live');
-  const [liveCameraInitialStroke, setLiveCameraInitialStroke] = useState<
-    number | undefined
-  >(undefined);
-  const [isCalibrated, setIsCalibrated] = useState(
-    () => loadStoredHomography() !== null
+  const [homography, setHomography] = useState<HomographyMatrix | null>(
+    () => loadStoredHomography()?.matrix ?? null
   );
+  const isCalibrated = homography !== null;
 
   const pointerHandlers = useCourtPointers({
     svgRef,
@@ -93,11 +85,53 @@ export default function App() {
         onOpenSettings={() => board.setIsSettingsOpen(true)}
       />
 
-      {/* Row 2: Reserved empty anchor for Phase 17 PersistentMediaDockHost */}
+      {/* Row 2: PersistentMediaDockHost slot */}
       <div
         data-testid="media-dock-slot"
-        className="shrink-0 z-10 w-full empty:hidden"
-      />
+        className="shrink-0 z-20 w-full empty:hidden"
+      >
+        {dock.activeMode !== 'none' && (
+          <Suspense
+            fallback={
+              <div
+                data-testid="media-dock-loading"
+                className={`min-h-[48px] w-full border-b px-3 py-2 flex items-center gap-2 ${chrome.surfaceBar}`}
+              >
+                <Loader2
+                  className="h-4 w-4 shrink-0 animate-spin text-emerald-600 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
+                <span className={`text-sm ${chrome.textSecondary}`}>
+                  {t('dock.loading', board.language)}
+                </span>
+              </div>
+            }
+          >
+            <PersistentMediaDockHost
+              activeMode={dock.activeMode}
+              dockState={dock.dockState}
+              cameraLaunch={dock.cameraLaunch}
+              homography={homography}
+              theme={board.theme}
+              language={board.language}
+              voiceEnabled={board.voiceEnabled}
+              voiceStatus={board.voiceStatus}
+              onToggleVoice={board.toggleVoice}
+              onTestVoice={board.testVoice}
+              onMinimize={dock.minimize}
+              onExpand={dock.expand}
+              onClose={dock.close}
+              onOpenCalibration={() => {
+                if (dock.activeMode === 'camera') {
+                  dock.minimize();
+                }
+                setIsCalibrationOpen(true);
+              }}
+              onRadarUpdate={board.applyRadarUpdate}
+            />
+          </Suspense>
+        )}
+      </div>
 
       <AudioCueBanner
         cue={board.activeAudioCue}
@@ -207,6 +241,7 @@ export default function App() {
         telemetryOptIn={board.telemetryOptIn}
         remoteModelVersion={board.remoteModelVersion}
         isCalibrated={isCalibrated}
+        activeDockMode={dock.activeMode}
         voiceEnabled={board.voiceEnabled}
         voiceStatus={board.voiceStatus}
         weaknessCount={board.weaknessProfile.totalLogged}
@@ -216,17 +251,18 @@ export default function App() {
         onSetTelemetryOptIn={board.setTelemetryOptIn}
         onOpenCalibration={() => {
           board.setIsSettingsOpen(false);
+          if (dock.activeMode === 'camera') {
+            dock.minimize();
+          }
           setIsCalibrationOpen(true);
         }}
         onOpenLiveCamera={() => {
           board.setIsSettingsOpen(false);
-          setLiveCameraInitialMode('live');
-          setLiveCameraInitialStroke(undefined);
-          setIsLiveCameraOpen(true);
+          dock.openCamera();
         }}
         onOpenVideoAnalysis={() => {
           board.setIsSettingsOpen(false);
-          setIsVideoAnalysisOpen(true);
+          dock.openVideo();
         }}
         onOpenDrillPlan={() => {
           board.setIsSettingsOpen(false);
@@ -250,52 +286,9 @@ export default function App() {
             isOpen={isCalibrationOpen}
             language={board.language}
             onClose={() => setIsCalibrationOpen(false)}
-            onCalibrated={(calibrated) => setIsCalibrated(calibrated)}
-          />
-        </Suspense>
-      )}
-
-      {isLiveCameraOpen && (
-        <Suspense fallback={null}>
-          <LiveCameraModal
-            isOpen={isLiveCameraOpen}
-            language={board.language}
-            onClose={() => setIsLiveCameraOpen(false)}
-            voiceEnabled={board.voiceEnabled}
-            voiceStatus={board.voiceStatus}
-            onToggleVoice={board.toggleVoice}
-            onTestVoice={board.testVoice}
-            initialMode={liveCameraInitialMode}
-            initialDrillStroke={liveCameraInitialStroke}
-            onOpenCalibration={() => {
-              setIsLiveCameraOpen(false);
-              setIsCalibrationOpen(true);
-            }}
-            onRadarUpdate={(update) => {
-              board.applyRadarUpdate(update);
-            }}
-          />
-        </Suspense>
-      )}
-
-      {isVideoAnalysisOpen && (
-        <Suspense fallback={null}>
-          <VideoAnalysisModal
-            isOpen={isVideoAnalysisOpen}
-            language={board.language}
-            onClose={() => setIsVideoAnalysisOpen(false)}
-            onLoadTimelineEvent={(event) => {
-              board.applyRadarUpdate({
-                playerX: event.player_x_m,
-                playerY: event.player_y_m,
-                shuttleX: event.incoming_landing_x_m,
-                shuttleY: event.incoming_landing_y_m,
-                opponentX: event.opponent_x_m,
-                opponentY: event.opponent_y_m,
-                incomingStrokeCode: event.incoming_core_type_code,
-                ballRound: event.ball_round,
-              });
-            }}
+            onCalibrated={() =>
+              setHomography(loadStoredHomography()?.matrix ?? null)
+            }
           />
         </Suspense>
       )}
@@ -313,9 +306,7 @@ export default function App() {
               if (!board.voiceEnabled) {
                 board.toggleVoice(true);
               }
-              setLiveCameraInitialMode('drill');
-              setLiveCameraInitialStroke(strokeCode);
-              setIsLiveCameraOpen(true);
+              dock.openCamera({ mode: 'drill', drillStroke: strokeCode });
             }}
           />
         </Suspense>
