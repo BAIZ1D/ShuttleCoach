@@ -23,7 +23,7 @@ import type {
 import { getLocalizedStrokeName, t } from '../i18n/translations';
 import type { HomographyMatrix } from '../perception/homography';
 import type { CourtTheme, Language } from '../types/tactical';
-import { getChromeTokens, type ChromeTokens } from '../utils/themeTokens';
+import { getChromeTokens } from '../utils/themeTokens';
 
 export interface LiveCameraDockProps {
   dockState: MediaDockState;
@@ -134,23 +134,38 @@ const LOCAL_CAMERA_COPY: Record<
   },
 };
 
-function getStatusBadgeClass(
+function getStatusTone(
   status: CameraStatus,
-  chrome: ChromeTokens
-): string {
+  isDark: boolean
+): { dotClass: string; textClass: string } {
   switch (status) {
     case 'active':
     case 'demo':
-      return chrome.accentSoft;
+      return {
+        dotClass: isDark ? 'bg-emerald-400' : 'bg-emerald-600',
+        textClass: isDark ? 'text-emerald-300' : 'text-emerald-800',
+      };
     case 'requesting':
-      return chrome.updateBanner;
+      return {
+        dotClass: isDark ? 'bg-sky-400' : 'bg-sky-600',
+        textClass: isDark ? 'text-sky-300' : 'text-sky-800',
+      };
     case 'denied':
-      return chrome.dangerSoft;
+      return {
+        dotClass: isDark ? 'bg-red-400' : 'bg-red-600',
+        textClass: isDark ? 'text-red-300' : 'text-red-700',
+      };
     case 'unavailable':
-      return chrome.warningBadge;
+      return {
+        dotClass: isDark ? 'bg-amber-400' : 'bg-amber-600',
+        textClass: isDark ? 'text-amber-300' : 'text-amber-800',
+      };
     case 'idle':
     default:
-      return chrome.surfaceControl;
+      return {
+        dotClass: isDark ? 'bg-slate-500' : 'bg-slate-400',
+        textClass: isDark ? 'text-slate-300' : 'text-slate-700',
+      };
   }
 }
 
@@ -233,7 +248,7 @@ export function LiveCameraDock({
   }, [cameraStatus]);
 
   const copy = LOCAL_CAMERA_COPY[language] ?? LOCAL_CAMERA_COPY.en;
-  const badgeClassName = getStatusBadgeClass(cameraStatus, chrome);
+  const statusTone = getStatusTone(cameraStatus, theme === 'dark');
   const badgeLabel = copy.statusLabels[cameraStatus];
   const isRunning =
     cameraStatus === 'active' ||
@@ -298,8 +313,12 @@ export function LiveCameraDock({
               </div>
               <div
                 data-testid="live-radar-status-pill"
-                className={`inline-flex flex-wrap items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-semibold tracking-wide ${badgeClassName}`}
+                className={`inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold ${statusTone.textClass}`}
               >
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${statusTone.dotClass}`}
+                />
                 <span>{badgeLabel}</span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">
@@ -587,11 +606,11 @@ export function LiveCameraDock({
               </span>
             </button>
             <div className="flex items-center gap-2">
-              <span className={`text-xs ${chrome.textMuted}`}>
-                {voiceStatus === 'ready'
-                  ? t('settings.voiceReady', language)
-                  : t('settings.voiceUnavailable', language)}
-              </span>
+              {voiceStatus !== 'ready' && (
+                <span className={`text-xs ${chrome.textMuted}`}>
+                  {t('settings.voiceUnavailable', language)}
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => onTestVoice?.()}

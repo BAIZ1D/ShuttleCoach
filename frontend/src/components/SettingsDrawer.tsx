@@ -10,7 +10,7 @@ import {
   t,
 } from '../i18n/translations';
 import type { CourtTheme, Language } from '../types/tactical';
-import { getChromeTokens, getOfflinePillClass } from '../utils/themeTokens';
+import { getChromeTokens } from '../utils/themeTokens';
 
 export interface SettingsDrawerProps {
   isOpen: boolean;
@@ -72,7 +72,6 @@ export function SettingsDrawer({
   theme,
   independentShuttle,
   offlineState = 'preview',
-  latencyMs = null,
   updateAvailable = false,
   telemetryOptIn = false,
   remoteModelVersion = null,
@@ -106,15 +105,8 @@ export function SettingsDrawer({
     return null;
   }
 
-  const hasLatency = latencyMs !== null && Number.isFinite(latencyMs);
   const chrome = getChromeTokens(theme);
   const isDark = theme === 'dark';
-  const readyBadgeClass = isDark
-    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-    : 'border-emerald-600/35 bg-emerald-50 text-emerald-800';
-  const neutralPillClass = isDark
-    ? 'border-slate-700 bg-slate-800 text-slate-200'
-    : 'border-stone-300 bg-stone-100 text-slate-800';
 
   return (
     <div
@@ -129,25 +121,19 @@ export function SettingsDrawer({
         className={`h-full w-full max-w-sm overflow-y-auto border-l p-5 shadow-2xl space-y-5 ${chrome.surfaceSheet}`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header + 4-State Engine Status & Latency Pills */}
+        {/* Clean Header: Title + Circular Close Button */}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+          <div>
             <h2 className={`text-lg font-semibold ${chrome.textPrimary}`}>
               {t('settings.title', language)}
             </h2>
-            <span
-              data-testid="engine-status-pill"
-              className={`rounded border px-2 py-0.5 text-xs font-semibold ${getOfflinePillClass(offlineState, theme)}`}
-            >
-              {getOfflineStatusLabel(offlineState, language)}
-            </span>
-            {hasLatency && (
-              <span
-                data-testid="settings-latency-pill"
-                className={`rounded border px-2 py-0.5 text-xs font-semibold tabular-nums ${neutralPillClass}`}
+            {offlineState === 'offline' && (
+              <p
+                data-testid="offline-mode-subtitle"
+                className={`text-xs ${chrome.textMuted}`}
               >
-                {Math.round(latencyMs)} ms
-              </span>
+                {getOfflineStatusLabel('offline', language)}
+              </p>
             )}
           </div>
           <button
@@ -393,34 +379,22 @@ export function SettingsDrawer({
             <span className={`text-xs font-semibold ${chrome.textSecondary}`}>
               {t('settings.voiceCoaching', language)}
             </span>
-            <span
-              data-testid="voice-status-pill"
-              className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
-                voiceStatus === 'ready'
-                  ? isDark
-                    ? 'text-emerald-300'
-                    : 'text-emerald-800'
-                  : isDark
-                    ? 'text-amber-300'
-                    : 'text-amber-800'
-              }`}
-            >
+            {voiceStatus !== 'ready' && (
               <span
-                aria-hidden="true"
-                className={`h-2 w-2 rounded-full ${
-                  voiceStatus === 'ready'
-                    ? isDark
-                      ? 'bg-emerald-400'
-                      : 'bg-emerald-600'
-                    : isDark
-                      ? 'bg-amber-400'
-                      : 'bg-amber-600'
+                data-testid="voice-status-pill"
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                  isDark ? 'text-amber-300' : 'text-amber-800'
                 }`}
-              />
-              {voiceStatus === 'ready'
-                ? t('settings.voiceReady', language)
-                : t('settings.voiceUnavailable', language)}
-            </span>
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${
+                    isDark ? 'bg-amber-400' : 'bg-amber-600'
+                  }`}
+                />
+                {t('settings.voiceUnavailable', language)}
+              </span>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -456,7 +430,9 @@ export function SettingsDrawer({
             </span>
             {remoteModelVersion && (
               <span
-                className={`rounded border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${readyBadgeClass}`}
+                className={`text-[11px] font-semibold tabular-nums ${
+                  isDark ? 'text-emerald-300' : 'text-emerald-800'
+                }`}
               >
                 {t('settings.syncVersion', language, {
                   version: remoteModelVersion,
@@ -491,8 +467,16 @@ export function SettingsDrawer({
               {activeDockMode === 'camera' && (
                 <span
                   data-testid="camera-dock-active-badge"
-                  className={`rounded border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${readyBadgeClass}`}
+                  className={`inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${
+                    isDark ? 'text-emerald-300' : 'text-emerald-800'
+                  }`}
                 >
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 rounded-full ${
+                      isDark ? 'bg-emerald-400' : 'bg-emerald-600'
+                    }`}
+                  />
                   {t('dock.activeBadge', language)}
                 </span>
               )}
@@ -554,7 +538,9 @@ export function SettingsDrawer({
             {weaknessCount > 0 && (
               <span
                 data-testid="settings-weakness-count-badge"
-                className={`rounded border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${chrome.goldBadge}`}
+                className={`text-[11px] font-semibold tabular-nums ${
+                  isDark ? 'text-amber-300' : 'text-amber-800'
+                }`}
               >
                 {t('settings.loggedCount', language, { count: weaknessCount })}
               </span>
@@ -582,8 +568,16 @@ export function SettingsDrawer({
               {activeDockMode === 'video' && (
                 <span
                   data-testid="video-dock-active-badge"
-                  className={`rounded border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${readyBadgeClass}`}
+                  className={`inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${
+                    isDark ? 'text-emerald-300' : 'text-emerald-800'
+                  }`}
                 >
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 rounded-full ${
+                      isDark ? 'bg-emerald-400' : 'bg-emerald-600'
+                    }`}
+                  />
                   {t('dock.activeBadge', language)}
                 </span>
               )}

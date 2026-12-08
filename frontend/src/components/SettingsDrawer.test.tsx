@@ -82,12 +82,12 @@ describe('SettingsDrawer', () => {
     }
   });
 
-  it('renders 4-state engine-status-pill, latency pill, update notice, and clamps score steppers to 0..30', () => {
+  it('keeps header free of Quick Coach / latency pills, shows quiet offline subtitle when offline, handles update notice, and clamps score steppers to 0..30', () => {
     const onSetActingScore = vi.fn();
     const onSetOpponentScore = vi.fn();
     const onApplyUpdate = vi.fn();
 
-    const { rerender } = render(
+    const { container, rerender } = render(
       <SettingsDrawer
         {...makeProps({
           actingScore: 30,
@@ -102,12 +102,15 @@ describe('SettingsDrawer', () => {
       />
     );
 
-    expect(screen.getByTestId('engine-status-pill')).toHaveTextContent(
-      'Quick Coach'
-    );
-    expect(screen.getByTestId('settings-latency-pill')).toHaveTextContent(
-      '25 ms'
-    );
+    expect(screen.queryByTestId('engine-status-pill')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('settings-latency-pill')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('offline-mode-subtitle')
+    ).not.toBeInTheDocument();
+    expect(container.textContent).not.toContain('Quick Coach');
+    expect(container.textContent).not.toContain('25 ms');
 
     const updateBanner = screen.getByTestId('sw-update-banner');
     expect(updateBanner).toBeInTheDocument();
@@ -127,39 +130,16 @@ describe('SettingsDrawer', () => {
     rerender(
       <SettingsDrawer
         {...makeProps({
-          offlineState: 'warming',
-          latencyMs: null,
-        })}
-      />
-    );
-    expect(screen.getByTestId('engine-status-pill')).toHaveTextContent(
-      'Loading Coach…'
-    );
-    expect(
-      screen.queryByTestId('settings-latency-pill')
-    ).not.toBeInTheDocument();
-
-    rerender(
-      <SettingsDrawer
-        {...makeProps({
-          offlineState: 'ready',
-          latencyMs: 12.1,
-        })}
-      />
-    );
-    expect(screen.getByTestId('engine-status-pill')).toHaveTextContent(
-      'Offline Ready'
-    );
-
-    rerender(
-      <SettingsDrawer
-        {...makeProps({
           offlineState: 'offline',
           latencyMs: 14.4,
         })}
       />
     );
-    expect(screen.getByTestId('engine-status-pill')).toHaveTextContent(
+    expect(screen.queryByTestId('engine-status-pill')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('settings-latency-pill')
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('offline-mode-subtitle')).toHaveTextContent(
       'Offline Mode'
     );
   });
@@ -290,11 +270,11 @@ describe('SettingsDrawer', () => {
     expect(screen.getByLabelText('ลูกที่พุ่งมา')).toHaveTextContent('หน้าเน็ต');
   });
 
-  it('displays voice coaching toggle (default OFF), Test Voice button, and localized voice status pill', () => {
+  it('displays voice coaching toggle (default OFF), Test Voice button, and hides Voice Ready clutter when voice is ready', () => {
     const onToggleVoice = vi.fn();
     const onTestVoice = vi.fn();
 
-    const { rerender } = render(
+    const { container, rerender } = render(
       <SettingsDrawer
         {...makeProps({
           voiceEnabled: false,
@@ -329,9 +309,8 @@ describe('SettingsDrawer', () => {
       />
     );
 
-    expect(screen.getByTestId('voice-status-pill')).toHaveTextContent(
-      'Voice Ready'
-    );
+    expect(screen.queryByTestId('voice-status-pill')).not.toBeInTheDocument();
+    expect(container.textContent).not.toContain('Voice Ready');
     expect(
       screen.getByRole('button', { name: /voice cues: on/i })
     ).toHaveAttribute('aria-pressed', 'true');
@@ -353,10 +332,6 @@ describe('SettingsDrawer', () => {
     const greenPanel = screen.getByTestId('settings-drawer-panel');
     expect(greenPanel.className).toContain('bg-stone-50/95');
     expect(greenPanel.className).toContain('text-slate-900');
-
-    const greenStatusPill = screen.getByTestId('engine-status-pill');
-    expect(greenStatusPill.className).toContain('bg-emerald-50');
-    expect(greenStatusPill.className).toContain('text-emerald-800');
     expect(container.innerHTML).not.toContain('#FACC15');
 
     rerender(
@@ -374,9 +349,6 @@ describe('SettingsDrawer', () => {
     const darkPanel = screen.getByTestId('settings-drawer-panel');
     expect(darkPanel.className).toContain('bg-slate-900');
     expect(darkPanel.className).toContain('text-slate-100');
-
-    const darkStatusPill = screen.getByTestId('engine-status-pill');
-    expect(darkStatusPill.className).toContain('text-emerald-300');
     expect(container.innerHTML).not.toContain('#FACC15');
   });
 

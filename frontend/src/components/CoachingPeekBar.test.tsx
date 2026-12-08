@@ -194,15 +194,15 @@ describe('CoachingPeekBar', () => {
     );
   });
 
-  it('displays compact latency pill and offline status in expanded drawer only', () => {
+  it('omits Quick Coach / latency pill clutter in both collapsed and expanded states and hides alert strip when no tactical notes exist', () => {
     const rec = makeRecommendation();
-    const { rerender } = render(
+    const { container, rerender } = render(
       <CoachingPeekBar
         recommendation={rec}
         activeRank={1}
         language="en"
         isExpanded={false}
-        offlineState="ready"
+        offlineState="preview"
         latencyMs={18.2}
         onToggleExpand={vi.fn()}
         onSelectRank={vi.fn()}
@@ -219,16 +219,47 @@ describe('CoachingPeekBar', () => {
         activeRank={1}
         language="en"
         isExpanded={true}
-        offlineState="ready"
+        offlineState="preview"
         latencyMs={18.2}
         onToggleExpand={vi.fn()}
         onSelectRank={vi.fn()}
       />
     );
 
-    const pill = screen.getByTestId('inference-latency-pill');
-    expect(pill).toHaveTextContent('Offline Ready');
-    expect(pill).toHaveTextContent('18 ms');
+    expect(
+      screen.queryByTestId('inference-latency-pill')
+    ).not.toBeInTheDocument();
+    expect(container.textContent).not.toContain('Quick Coach');
+    expect(container.textContent).not.toContain('18 ms');
+    expect(screen.getByTestId('tactical-alert-strip')).toBeInTheDocument();
+
+    const plainRec: TacticalRecommendation = {
+      ...rec,
+      primary: {
+        ...rec.primary,
+        has_margin_warning: false,
+        is_defensive_recovery: false,
+      },
+      differential_badge: null,
+      differential_meta: null,
+    };
+
+    rerender(
+      <CoachingPeekBar
+        recommendation={plainRec}
+        activeRank={1}
+        language="en"
+        isExpanded={true}
+        offlineState="ready"
+        latencyMs={12.0}
+        onToggleExpand={vi.fn()}
+        onSelectRank={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByTestId('tactical-alert-strip')
+    ).not.toBeInTheDocument();
   });
 
   it('renders empty and collapsed states in Row 4 normal flex flow with safe-area bottom padding', () => {
@@ -429,9 +460,9 @@ describe('CoachingPeekBar', () => {
       'Back Center'
     );
     expect(screen.queryByText(/Zone \d/)).not.toBeInTheDocument();
-    expect(screen.getByTestId('inference-latency-pill').className).toContain(
-      'text-emerald-800'
-    );
+    expect(
+      screen.queryByTestId('inference-latency-pill')
+    ).not.toBeInTheDocument();
     expect(container.innerHTML).not.toContain('#FACC15');
 
     rerender(

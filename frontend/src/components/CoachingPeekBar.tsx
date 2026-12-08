@@ -6,14 +6,10 @@ import {
   Navigation,
 } from 'lucide-react';
 import type { ActiveRank } from '../hooks/useTacticalBoard';
-import {
-  OFFLINE_STATUS_META,
-  type OfflineStatusState,
-} from '../hooks/useOfflineStatus';
+import type { OfflineStatusState } from '../hooks/useOfflineStatus';
 import {
   formatDifferentialBadge,
   getLocalizedStrokeName,
-  getOfflineStatusLabel,
   t,
 } from '../i18n/translations';
 import type {
@@ -22,7 +18,7 @@ import type {
   TacticalRecommendation,
 } from '../types/tactical';
 import { getConfidenceColor } from '../utils/bezierPath';
-import { getChromeTokens, getOfflinePillClass } from '../utils/themeTokens';
+import { getChromeTokens } from '../utils/themeTokens';
 import { getZoneLabel } from '../utils/zoneLabels';
 
 export interface CoachingPeekBarProps {
@@ -42,8 +38,6 @@ export function CoachingPeekBar({
   activeRank,
   language,
   isExpanded,
-  offlineState = 'preview',
-  latencyMs = null,
   theme = 'green',
   onToggleExpand,
   onSelectRank,
@@ -94,11 +88,14 @@ export function CoachingPeekBar({
   const activeWinPct = Math.round(activeCandidate.win_prob * 100);
   const activeCue =
     activeCandidate.tactical_cue[language] ?? activeCandidate.tactical_cue.en;
-  const statusMeta = OFFLINE_STATUS_META[offlineState];
-  const hasLatency = latencyMs !== null && Number.isFinite(latencyMs);
   const differentialBadgeText = recommendation.differential_meta
     ? formatDifferentialBadge(recommendation.differential_meta, language)
     : recommendation.differential_badge;
+  const hasTacticalNotes = Boolean(
+    differentialBadgeText ||
+      activeCandidate.has_margin_warning ||
+      activeCandidate.is_defensive_recovery
+  );
 
   const renderPeekHeaderButton = (expandedView: boolean) => (
     <button
@@ -125,7 +122,7 @@ export function CoachingPeekBar({
             {getLocalizedStrokeName(activeCandidate.stroke_code, language)}
           </span>
           <span
-            className={`rounded px-1.5 py-0.5 text-xs font-semibold ${chrome.surfaceSubtle}`}
+            className={`rounded-lg px-2 py-0.5 text-xs font-semibold ${chrome.surfaceSubtle}`}
           >
             {getZoneLabel(activeCandidate.landing_zone, language)}
           </span>
@@ -211,46 +208,40 @@ export function CoachingPeekBar({
               data-testid="coaching-drawer-content"
               className={`max-h-[65dvh] overflow-y-auto border-t px-4 py-3 space-y-3 ${chrome.divider}`}
             >
-              {/* Tactical & Engine Status Badges */}
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  data-testid="inference-latency-pill"
-                  className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-semibold tabular-nums ${getOfflinePillClass(
-                    offlineState,
-                    theme
-                  )}`}
+              {/* Tactical Alert Strip (only shown when tactical notes exist) */}
+              {hasTacticalNotes && (
+                <div
+                  data-testid="tactical-alert-strip"
+                  className="flex flex-wrap items-center gap-2"
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`h-2 w-2 rounded-full ${statusMeta.dotClass}`}
-                  />
-                  <span>{getOfflineStatusLabel(offlineState, language)}</span>
-                  {hasLatency && <span>· {Math.round(latencyMs)} ms</span>}
-                </span>
-                {differentialBadgeText && (
-                  <span
-                    className={`inline-flex items-center rounded border px-2 py-0.5 text-xs font-semibold ${chrome.goldBadge}`}
-                  >
-                    {differentialBadgeText}
-                  </span>
-                )}
-                {activeCandidate.has_margin_warning && (
-                  <span
-                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold ${chrome.warningBadge}`}
-                  >
-                    <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t('coaching.tightLineMargin', language)}
-                  </span>
-                )}
-                {activeCandidate.is_defensive_recovery && (
-                  <span
-                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold ${chrome.recoveryBadge}`}
-                  >
-                    <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t('coaching.recoverToTPoint', language)}
-                  </span>
-                )}
-              </div>
+                  {differentialBadgeText && (
+                    <span
+                      className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-xs font-semibold ${chrome.goldBadge}`}
+                    >
+                      {differentialBadgeText}
+                    </span>
+                  )}
+                  {activeCandidate.has_margin_warning && (
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-semibold ${chrome.warningBadge}`}
+                    >
+                      <AlertTriangle
+                        className="h-3.5 w-3.5"
+                        aria-hidden="true"
+                      />
+                      {t('coaching.tightLineMargin', language)}
+                    </span>
+                  )}
+                  {activeCandidate.is_defensive_recovery && (
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-semibold ${chrome.recoveryBadge}`}
+                    >
+                      <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t('coaching.recoverToTPoint', language)}
+                    </span>
+                  )}
+                </div>
+              )}
 
               {/* Top-3 Ranked Candidate Cards */}
               <div className="space-y-2">
@@ -298,7 +289,7 @@ export function CoachingPeekBar({
                             {t('coaching.proPick', language, { pct: shotPct })}
                           </span>
                           <span
-                            className="rounded px-2 py-0.5 text-slate-950"
+                            className="rounded-lg px-2 py-0.5 text-slate-950"
                             style={{ backgroundColor: badgeColor }}
                           >
                             {t('coaching.winPct', language, { pct: winPct })}

@@ -77,7 +77,7 @@ export function DrillPlanModal({
               </span>
               <span
                 data-testid="weakness-total-badge"
-                className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-xs font-semibold tabular-nums text-amber-300"
+                className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-amber-300"
               >
                 {t('settings.loggedCount', language, {
                   count: profile.totalLogged,
@@ -98,7 +98,7 @@ export function DrillPlanModal({
             {plan.hotspots.map((spot) => (
               <span
                 key={`${spot.strokeCode}:${spot.zone}`}
-                className="rounded-md border border-slate-700 bg-slate-800/90 px-2.5 py-1 text-xs font-medium text-slate-200"
+                className="rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1 text-xs font-medium text-slate-200"
               >
                 {getLocalizedStrokeName(spot.strokeCode, language)} ·{' '}
                 {getZoneLabel(spot.zone, language)}
@@ -162,7 +162,7 @@ export function DrillPlanModal({
                         )}{' '}
                         · {getZoneLabel(session.targetZone, language)}
                       </div>
-                      <span className="rounded border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-sky-300">
+                      <span className="text-xs font-semibold tabular-nums text-sky-300">
                         {t('drills.volumeSets', language, {
                           volume: session.shuttleVolume,
                           sets: session.sets,

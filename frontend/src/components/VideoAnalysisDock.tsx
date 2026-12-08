@@ -183,7 +183,7 @@ export function VideoAnalysisDock({
             </h2>
             {analysis.isSampleMode && (
               <span
-                className={`rounded border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${chrome.goldBadge}`}
+                className={`rounded-lg border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${chrome.goldBadge}`}
               >
                 {t('video.sampleModeBadge', language)}
               </span>

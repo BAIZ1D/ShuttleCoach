@@ -175,7 +175,7 @@ describe('LiveCameraDock', () => {
     expect(onMinimize).toHaveBeenCalledTimes(1);
   });
 
-  it('renders Voice Ready (no TTS jargon) and localizes Drill Feed options in Indonesian', () => {
+  it('omits Voice Ready clutter when voice is ready and localizes Drill Feed options in Indonesian', () => {
     const onToggleVoice = vi.fn();
     const onTestVoice = vi.fn();
 
@@ -200,8 +200,10 @@ describe('LiveCameraDock', () => {
       name: /kamera pelatih langsung/i,
     });
     expect(screen.getByText('Kamera Pelatih Langsung')).toBeInTheDocument();
-    expect(screen.getByText('Suara Siap')).toBeInTheDocument();
-    expect(region.textContent).not.toMatch(/DLT|homography|TTS|\(v2\)/i);
+    expect(screen.queryByText('Suara Siap')).not.toBeInTheDocument();
+    expect(region.textContent).not.toMatch(
+      /Voice Ready|Suara Siap|DLT|homography|TTS|\(v2\)/i
+    );
 
     const toggleBtn = screen.getByRole('button', {
       name: /arahan suara: mati/i,
