@@ -21,12 +21,21 @@ export interface AnonymousTelemetryEvent {
   offline_mode: boolean;
 }
 
+export type VideoCameraAngle = 'court_level' | 'high_angle';
+
+export type VideoFailureReason =
+  | 'offline'
+  | 'server_unreachable'
+  | 'invalid_file'
+  | 'processing_failed';
+
 export interface VideoUploadSessionRequest {
   filename: string;
   content_type: 'video/mp4' | 'video/quicktime';
   file_size_bytes: number;
   chunk_size_bytes?: number;
   court_calibration_points?: Array<[number, number]>;
+  camera_angle?: VideoCameraAngle;
 }
 
 export interface PipelineStage {
@@ -152,6 +161,28 @@ export const SAMPLE_MATCH_TIMELINE: VideoTimelineEvent[] = [
 ];
 
 let telemetryQueue: AnonymousTelemetryEvent[] = [];
+let lastVideoFailureReason: VideoFailureReason | null = null;
+
+export function getLastVideoFailureReason(): VideoFailureReason | null {
+  return lastVideoFailureReason;
+}
+
+export function isDeviceOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+function classifyHttpFailure(status: number): VideoFailureReason {
+  if (status === 400 || status === 413 || status === 415 || status === 422) {
+    return 'invalid_file';
+  }
+  if (status === 404 || status === 502 || status === 503 || status === 504) {
+    return 'server_unreachable';
+  }
+  if (status >= 500) {
+    return 'processing_failed';
+  }
+  return 'server_unreachable';
+}
 
 function resolveBaseUrl(baseUrl?: string): string {
   const raw =
@@ -162,14 +193,17 @@ function resolveBaseUrl(baseUrl?: string): string {
 }
 
 export function isTier2Configured(baseUrl?: string): boolean {
-  return resolveBaseUrl(baseUrl).length > 0;
+  if (baseUrl !== undefined && baseUrl.trim().length === 0) {
+    return false;
+  }
+  return true;
 }
 
 export function canAttemptNetwork(baseUrl?: string): boolean {
-  if (!isTier2Configured(baseUrl)) {
+  if (isDeviceOffline()) {
     return false;
   }
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  if (baseUrl !== undefined && baseUrl.trim().length === 0) {
     return false;
   }
   return true;
@@ -248,13 +282,18 @@ export async function requestVideoUploadSession(
   payload: VideoUploadSessionRequest,
   baseUrl?: string
 ): Promise<VideoUploadSessionResponse | null> {
+  lastVideoFailureReason = null;
   if (
     payload.file_size_bytes <= 0 ||
     payload.file_size_bytes > MAX_VIDEO_SIZE_BYTES
   ) {
+    lastVideoFailureReason = 'invalid_file';
     return null;
   }
   if (!canAttemptNetwork(baseUrl)) {
+    lastVideoFailureReason = isDeviceOffline()
+      ? 'offline'
+      : 'server_unreachable';
     return null;
   }
   const url = `${resolveBaseUrl(baseUrl)}/api/v1/video/upload-session`;
@@ -263,13 +302,17 @@ export async function requestVideoUploadSession(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) {
+      lastVideoFailureReason = classifyHttpFailure(response.status);
       return null;
     }
     return (await response.json()) as VideoUploadSessionResponse;
   } catch {
+    lastVideoFailureReason = isDeviceOffline()
+      ? 'offline'
+      : 'server_unreachable';
     return null;
   }
 }
@@ -280,7 +323,11 @@ export async function uploadVideoChunk(
   chunkBlob: Blob,
   baseUrl?: string
 ): Promise<VideoChunkUploadResponse | null> {
+  lastVideoFailureReason = null;
   if (!canAttemptNetwork(baseUrl)) {
+    lastVideoFailureReason = isDeviceOffline()
+      ? 'offline'
+      : 'server_unreachable';
     return null;
   }
   const url = `${resolveBaseUrl(baseUrl)}/api/v1/video/upload-session/${encodeURIComponent(sessionId)}/chunks/${chunkIdx}`;
@@ -289,13 +336,17 @@ export async function uploadVideoChunk(
       method: 'PUT',
       headers: { 'Content-Type': 'application/octet-stream' },
       body: chunkBlob,
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) {
+      lastVideoFailureReason = classifyHttpFailure(response.status);
       return null;
     }
     return (await response.json()) as VideoChunkUploadResponse;
   } catch {
+    lastVideoFailureReason = isDeviceOffline()
+      ? 'offline'
+      : 'server_unreachable';
     return null;
   }
 }
@@ -304,7 +355,11 @@ export async function finalizeVideoUpload(
   sessionId: string,
   baseUrl?: string
 ): Promise<VideoFinalizeResponse | null> {
+  lastVideoFailureReason = null;
   if (!canAttemptNetwork(baseUrl)) {
+    lastVideoFailureReason = isDeviceOffline()
+      ? 'offline'
+      : 'server_unreachable';
     return null;
   }
   const url = `${resolveBaseUrl(baseUrl)}/api/v1/video/upload-session/${encodeURIComponent(sessionId)}/finalize`;
@@ -314,10 +369,14 @@ export async function finalizeVideoUpload(
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) {
+      lastVideoFailureReason = classifyHttpFailure(response.status);
       return null;
     }
     return (await response.json()) as VideoFinalizeResponse;
   } catch {
+    lastVideoFailureReason = isDeviceOffline()
+      ? 'offline'
+      : 'server_unreachable';
     return null;
   }
 }
@@ -326,7 +385,11 @@ export async function pollVideoSession(
   sessionId: string,
   baseUrl?: string
 ): Promise<VideoSessionStatusResponse | null> {
+  lastVideoFailureReason = null;
   if (!canAttemptNetwork(baseUrl)) {
+    lastVideoFailureReason = isDeviceOffline()
+      ? 'offline'
+      : 'server_unreachable';
     return null;
   }
   const url = `${resolveBaseUrl(baseUrl)}/api/v1/video/sessions/${encodeURIComponent(sessionId)}`;
@@ -336,10 +399,18 @@ export async function pollVideoSession(
       signal: AbortSignal.timeout(3000),
     });
     if (!response.ok) {
+      lastVideoFailureReason = classifyHttpFailure(response.status);
       return null;
     }
-    return (await response.json()) as VideoSessionStatusResponse;
+    const data = (await response.json()) as VideoSessionStatusResponse;
+    if (data.status === 'failed') {
+      lastVideoFailureReason = 'processing_failed';
+    }
+    return data;
   } catch {
+    lastVideoFailureReason = isDeviceOffline()
+      ? 'offline'
+      : 'server_unreachable';
     return null;
   }
 }

@@ -2,6 +2,13 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const apiProxy = {
+  '/api': {
+    target: process.env.VITE_PROXY_TARGET || 'http://127.0.0.1:8000',
+    changeOrigin: true,
+  },
+};
+
 export default defineConfig({
   plugins: [
     react(),
@@ -41,6 +48,13 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm,mjs,onnx,json}'],
         globIgnores: ['**/ort-wasm-simd-threaded.jsep-*.wasm'],
+        navigateFallbackDenylist: [/^\/api\//],
+        runtimeCaching: [
+          {
+            urlPattern: /^\/api\/.*$/i,
+            handler: 'NetworkOnly',
+          },
+        ],
       },
     }),
   ],
@@ -48,6 +62,10 @@ export default defineConfig({
     fs: {
       allow: ['..'],
     },
+    proxy: apiProxy,
+  },
+  preview: {
+    proxy: apiProxy,
   },
   test: {
     environment: 'jsdom',

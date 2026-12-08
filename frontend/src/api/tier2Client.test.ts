@@ -2,11 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   MAX_TELEMETRY_BATCH,
   MAX_VIDEO_SIZE_BYTES,
+  canAttemptNetwork,
   checkLatestModel,
   clearTelemetryQueue,
   finalizeVideoUpload,
   flushTelemetryBeacon,
+  getLastVideoFailureReason,
   getQueuedTelemetryCount,
+  isDeviceOffline,
+  isTier2Configured,
   pollVideoSession,
   queueTelemetryEvent,
   requestVideoUploadSession,
@@ -374,5 +378,138 @@ describe('tier2Client', () => {
       expect(ev.confidence).toBeGreaterThan(0);
       expect(ev.confidence).toBeLessThanOrEqual(1);
     }
+  });
+
+  it('allows same-origin /api/v1/... fallback online when baseUrl is undefined and forwards camera_angle', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        session_id: 'same-origin-1',
+        status: 'staged_v2_preview',
+        max_size_bytes: MAX_VIDEO_SIZE_BYTES,
+        chunk_count: 1,
+        supported_codecs: ['H.264/MP4'],
+        pipeline_roadmap: [],
+      }),
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
+
+    expect(isDeviceOffline()).toBe(false);
+    expect(isTier2Configured()).toBe(true);
+    expect(canAttemptNetwork()).toBe(true);
+    expect(isTier2Configured('')).toBe(false);
+    expect(canAttemptNetwork('')).toBe(false);
+
+    const res = await requestVideoUploadSession({
+      filename: 'court-level.mp4',
+      content_type: 'video/mp4',
+      file_size_bytes: 2048,
+      camera_angle: 'high_angle',
+    });
+
+    expect(res?.session_id).toBe('same-origin-1');
+    expect(getLastVideoFailureReason()).toBeNull();
+    expect(timeoutSpy).toHaveBeenCalledWith(5000);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/video/upload-session',
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.stringContaining('"camera_angle":"high_angle"'),
+      })
+    );
+  });
+
+  it('classifies structured VideoFailureReason across offline, invalid_file, server_unreachable, and processing_failed', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    // 1. Offline
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      value: false,
+    });
+    expect(isDeviceOffline()).toBe(true);
+    expect(canAttemptNetwork()).toBe(false);
+    await expect(
+      requestVideoUploadSession({
+        filename: 'offline.mp4',
+        content_type: 'video/mp4',
+        file_size_bytes: 1024,
+      })
+    ).resolves.toBeNull();
+    expect(getLastVideoFailureReason()).toBe('offline');
+
+    // Back online
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      value: true,
+    });
+
+    // 2. invalid_file (size violation + HTTP 413/415/422/400)
+    await expect(
+      requestVideoUploadSession({
+        filename: 'huge.mp4',
+        content_type: 'video/mp4',
+        file_size_bytes: MAX_VIDEO_SIZE_BYTES + 10,
+      })
+    ).resolves.toBeNull();
+    expect(getLastVideoFailureReason()).toBe('invalid_file');
+
+    for (const status of [400, 413, 415, 422]) {
+      fetchMock.mockResolvedValueOnce({ ok: false, status });
+      await expect(
+        requestVideoUploadSession({
+          filename: 'bad.mp4',
+          content_type: 'video/mp4',
+          file_size_bytes: 1024,
+        })
+      ).resolves.toBeNull();
+      expect(getLastVideoFailureReason()).toBe('invalid_file');
+    }
+
+    // 3. server_unreachable (fetch throw + HTTP 404/502/503/504)
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await expect(
+      requestVideoUploadSession({
+        filename: 'net.mp4',
+        content_type: 'video/mp4',
+        file_size_bytes: 1024,
+      })
+    ).resolves.toBeNull();
+    expect(getLastVideoFailureReason()).toBe('server_unreachable');
+
+    for (const status of [404, 502, 503, 504]) {
+      fetchMock.mockResolvedValueOnce({ ok: false, status });
+      await expect(finalizeVideoUpload('sess-1')).resolves.toBeNull();
+      expect(getLastVideoFailureReason()).toBe('server_unreachable');
+    }
+
+    // 4. processing_failed (HTTP 500 + poll status === 'failed')
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500 });
+    await expect(
+      uploadVideoChunk(
+        'sess-1',
+        0,
+        new Blob([new Uint8Array([1, 2])], { type: 'application/octet-stream' })
+      )
+    ).resolves.toBeNull();
+    expect(getLastVideoFailureReason()).toBe('processing_failed');
+
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        session_id: 'sess-1',
+        status: 'failed',
+        progress_pct: 100,
+        received_chunks: 1,
+        total_chunks: 1,
+        events: [],
+        error: 'decode error',
+      }),
+    });
+    const failedPoll = await pollVideoSession('sess-1');
+    expect(failedPoll?.status).toBe('failed');
+    expect(getLastVideoFailureReason()).toBe('processing_failed');
   });
 });
