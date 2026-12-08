@@ -40,7 +40,7 @@ export function TopCornerControls({
       <div
         role="group"
         aria-label={t('header.playstyleGroupAria', language)}
-        className={`inline-flex min-w-0 min-h-[48px] items-center gap-1 rounded-lg border p-1 shadow-sm backdrop-blur ${chrome.surfacePill}`}
+        className={`inline-flex min-w-0 min-h-[48px] items-center gap-1 rounded-full border p-1 shadow-sm backdrop-blur ${chrome.surfacePill}`}
       >
         {PERSONAS.map((item) => {
           const isSelected = persona === item;
@@ -51,7 +51,7 @@ export function TopCornerControls({
               data-testid={`persona-pill-${item}`}
               aria-pressed={isSelected}
               onClick={() => onSelectPersona(item)}
-              className={`min-h-[40px] whitespace-nowrap rounded-md px-2 sm:px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
+              className={`min-h-[40px] whitespace-nowrap rounded-full px-2 sm:px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
                 isSelected
                   ? chrome.accentSolid
                   : isDark
@@ -70,7 +70,7 @@ export function TopCornerControls({
         type="button"
         aria-label={t('header.openSettings', language)}
         onClick={onOpenSettings}
-        className={`relative flex shrink-0 min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border shadow-sm backdrop-blur transition focus:outline-none focus-visible:ring-2 ${chrome.surfacePill} ${chrome.focusRing} ${
+        className={`relative flex shrink-0 min-h-[48px] min-w-[48px] items-center justify-center rounded-full border shadow-sm backdrop-blur transition focus:outline-none focus-visible:ring-2 ${chrome.surfacePill} ${chrome.focusRing} ${
           isDark ? 'hover:bg-slate-800' : 'hover:bg-stone-200/80'
         }`}
       >

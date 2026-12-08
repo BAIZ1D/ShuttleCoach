@@ -81,7 +81,7 @@ export function RadialStrokeWheel({
             type="button"
             onClick={onClose}
             aria-label={t('wheel.closeAria', language)}
-            className={`flex min-w-[48px] min-h-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
+            className={`flex min-w-[48px] min-h-[48px] items-center justify-center rounded-full border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

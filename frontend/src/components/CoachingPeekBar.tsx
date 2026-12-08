@@ -136,7 +136,7 @@ export function CoachingPeekBar({
       </div>
 
       <span
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${chrome.surfaceSubtle}`}
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${chrome.surfaceSubtle}`}
       >
         {expandedView ? (
           <ChevronDown className="h-5 w-5" aria-hidden="true" />

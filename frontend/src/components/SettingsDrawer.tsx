@@ -154,7 +154,7 @@ export function SettingsDrawer({
             type="button"
             aria-label={t('settings.closeAria', language)}
             onClick={onClose}
-            className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg transition focus:outline-none focus-visible:ring-2 ${chrome.textSecondary} ${chrome.surfaceCardHover} ${chrome.focusRing}`}
+            className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full transition focus:outline-none focus-visible:ring-2 ${chrome.textSecondary} ${chrome.surfaceCardHover} ${chrome.focusRing}`}
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

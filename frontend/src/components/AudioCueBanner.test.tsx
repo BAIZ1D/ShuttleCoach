@@ -24,8 +24,8 @@ describe('AudioCueBanner', () => {
     expect(banner.className).toContain('z-[70]');
     expect(banner.className).toContain('max-w-safe-toast');
     expect(banner.className).toContain('top-safe-toast');
-    expect(banner.className).toContain('rounded-xl');
-    expect(banner.className).toContain('border-l-4');
+    expect(banner.className).toContain('rounded-2xl');
+    expect(banner.className).not.toContain('border-l-4');
 
     const cueText = screen.getByText('Cross drop');
     expect(cueText.className).toContain('line-clamp-2');
