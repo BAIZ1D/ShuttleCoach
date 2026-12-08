@@ -200,4 +200,31 @@ describe('translations', () => {
       expect(getOfflineStatusLabel('preview', lang).length).toBeGreaterThan(0);
     }
   });
+
+  it('interpolates all dock.* keys cleanly across EN, ID, MS, and TH with zero leftover tokens or jargon', () => {
+    for (const lang of LANGUAGES) {
+      const shotProgress = t('dock.shotProgress', lang, {
+        current: 2,
+        total: 4,
+      });
+      const drillSummary = t('dock.drillFeedSummary', lang, {
+        stroke: 'Smash',
+      });
+      const hitsCount = t('dock.hitsCount', lang, { count: 3 });
+      const activeBadge = t('dock.activeBadge', lang);
+
+      for (const value of [shotProgress, drillSummary, hitsCount, activeBadge]) {
+        expect(value.trim().length).toBeGreaterThan(0);
+        expect(value).not.toMatch(/\{[^}]+\}/);
+        const lower = value.toLowerCase();
+        for (const forbidden of FORBIDDEN_JARGON) {
+          expect(lower.includes(forbidden.toLowerCase())).toBe(false);
+        }
+      }
+
+      expect(shotProgress).toContain('2/4');
+      expect(drillSummary).toContain('Smash');
+      expect(hitsCount).toContain('3');
+    }
+  });
 });

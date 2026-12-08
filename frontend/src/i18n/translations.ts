@@ -187,6 +187,20 @@ const EN_MESSAGES = {
     'Play rallies on the court to track your toughest shots and court zones.',
   'drills.focusLabel': 'Focus',
   'drills.targetZoneLabel': 'Target Zone',
+
+  // PersistentMediaDock
+  'dock.loading': 'Loading media tools…',
+  'dock.minimizeAria': 'Minimize media dock',
+  'dock.expandAria': 'Expand media dock',
+  'dock.stopAria': 'Stop live session',
+  'dock.closeAria': 'Close media dock',
+  'dock.prevShotAria': 'Previous rally shot',
+  'dock.nextShotAria': 'Next rally shot',
+  'dock.shotProgress': 'Shot {current}/{total}',
+  'dock.activeBadge': 'Running',
+  'dock.practiceDemo': 'Practice Demo',
+  'dock.drillFeedSummary': 'Drill: {stroke}',
+  'dock.hitsCount': '{count} hits',
 } as const;
 
 export type TranslationKey = keyof typeof EN_MESSAGES;
@@ -371,6 +385,20 @@ const ID_MESSAGES: Record<TranslationKey, string> = {
     'Mainkan reli di papan untuk mencatat pukulan dan zona tersulit Anda.',
   'drills.focusLabel': 'Fokus',
   'drills.targetZoneLabel': 'Zona Target',
+
+  // PersistentMediaDock
+  'dock.loading': 'Memuat alat media…',
+  'dock.minimizeAria': 'Kecilkan panel media',
+  'dock.expandAria': 'Perluas panel media',
+  'dock.stopAria': 'Hentikan sesi langsung',
+  'dock.closeAria': 'Tutup panel media',
+  'dock.prevShotAria': 'Pukulan reli sebelumnya',
+  'dock.nextShotAria': 'Pukulan reli berikutnya',
+  'dock.shotProgress': 'Pukulan {current}/{total}',
+  'dock.activeBadge': 'Aktif',
+  'dock.practiceDemo': 'Demo Latihan',
+  'dock.drillFeedSummary': 'Latihan: {stroke}',
+  'dock.hitsCount': '{count} pukulan',
 };
 
 const MS_MESSAGES: Record<TranslationKey, string> = {
@@ -553,6 +581,20 @@ const MS_MESSAGES: Record<TranslationKey, string> = {
     'Mainkan rali di gelanggang untuk menjejak pukulan dan zon paling sukar anda.',
   'drills.focusLabel': 'Fokus',
   'drills.targetZoneLabel': 'Zon Sasaran',
+
+  // PersistentMediaDock
+  'dock.loading': 'Memuatkan alat media…',
+  'dock.minimizeAria': 'Kecilkan panel media',
+  'dock.expandAria': 'Luaskan panel media',
+  'dock.stopAria': 'Hentikan sesi langsung',
+  'dock.closeAria': 'Tutup panel media',
+  'dock.prevShotAria': 'Pukulan rali sebelumnya',
+  'dock.nextShotAria': 'Pukulan rali seterusnya',
+  'dock.shotProgress': 'Pukulan {current}/{total}',
+  'dock.activeBadge': 'Aktif',
+  'dock.practiceDemo': 'Demo Latihan',
+  'dock.drillFeedSummary': 'Latihan: {stroke}',
+  'dock.hitsCount': '{count} pukulan',
 };
 
 const TH_MESSAGES: Record<TranslationKey, string> = {
@@ -734,6 +776,20 @@ const TH_MESSAGES: Record<TranslationKey, string> = {
     'ลองวางลูกแรลลี่บนสนามเพื่อเก็บข้อมูลลูกและโซนที่รับยากที่สุด',
   'drills.focusLabel': 'จุดเน้น',
   'drills.targetZoneLabel': 'โซนเป้าหมาย',
+
+  // PersistentMediaDock
+  'dock.loading': 'กำลังโหลดเครื่องมือสื่อ…',
+  'dock.minimizeAria': 'ย่อแถบสื่อ',
+  'dock.expandAria': 'ขยายแถบสื่อ',
+  'dock.stopAria': 'หยุดการติดตามสด',
+  'dock.closeAria': 'ปิดแถบสื่อ',
+  'dock.prevShotAria': 'ลูกก่อนหน้าในแรลลี่',
+  'dock.nextShotAria': 'ลูกถัดไปในแรลลี่',
+  'dock.shotProgress': 'ลูกที่ {current}/{total}',
+  'dock.activeBadge': 'กำลังทำงาน',
+  'dock.practiceDemo': 'เดโมฝึกซ้อม',
+  'dock.drillFeedSummary': 'ฝึกซ้อม: {stroke}',
+  'dock.hitsCount': '{count} ครั้ง',
 };
 
 const TRANSLATIONS: Record<Language, Record<TranslationKey, string>> = {
