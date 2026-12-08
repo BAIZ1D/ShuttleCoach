@@ -42,6 +42,7 @@
 - [x] **Phase 16: Intuitive Shot Visualization & Plain-Language Localized UX** — Add a distinct incoming shot arrow, numbered (`#1`/`#2`/`#3`) return arrows with tappable win-percentage pill badges, and a zero-dependency 4-language plain-language dictionary replacing all technical jargon. (completed 2026-12-04)
 - [x] **Phase 17: Persistent Collapsible Split / Mini-Player Media Dock** — Lift Live Camera and Video Analysis into a lazy-mounted collapsible dock that preserves active camera streams, calibration, and video timelines while updating the tactical court live. (completed 2026-12-08)
 - [x] **Phase 18: Automated Multi-Viewport Playwright Suite & Real-Device Validation** — Add multi-viewport Playwright overflow/clipping and E2E dock-persistence tests, enforce the `<= 200 KB` gzipped main-shell guardrail, and document the real-device grassroots QA protocol. (completed 2026-12-08)
+- [ ] **Phase 19: Inline Quick Shot Selector, Video Upload Wi-Fi Fix & Low-Angle CV Projection** — Add fast one-tap inline incoming shot selection on the main screen, fix false Wi-Fi-unavailable errors in `tier2Client.ts` video uploads, fix head-height/low-angle server-side video CV court projection near the net, and resolve the 2 non-blocking Phase 18 review warnings.
 
 ## Phase Details
 
@@ -133,3 +134,21 @@
 | 16. Intuitive Shot Visualization & Plain-Language Localized UX | v2.1 | 5/5 | Complete   | 2026-12-04 |
 | 17. Persistent Collapsible Split / Mini-Player Media Dock | v2.1 | 3/3 | Complete    | 2026-12-08 |
 | 18. Automated Multi-Viewport Playwright Suite & Real-Device Validation | v2.1 | 3/3 | Complete    | 2026-12-08 |
+| 19. Inline Quick Shot Selector, Video Upload Wi-Fi Fix & Low-Angle CV Projection | v2.1 | 0/TBD | Not started | - |
+
+### Phase 19: Inline Quick Shot Selector, Video Upload Wi-Fi Fix & Low-Angle CV Projection
+
+**Goal:** Deliver the deferred live-match UX and video-analysis fixes before closing v2.1: one-tap inline incoming shot selection on the main court screen, reliable online video upload detection in `tier2Client.ts`, accurate court projection for head-height/low-angle match videos in the server CV pipeline, plus the 2 minor Phase 18 review fixes.
+**Depends on:** Phase 18
+**Requirements**: `UX-19-01`, `CV-19-01`, `CV-19-02`, `QA-19-01`
+**Success Criteria** (what must be TRUE):
+
+  1. Players and coaches can select the incoming shot with a single thumb-tap directly on the main court screen without opening/closing `RadialStrokeWheel`, while keeping zero overflow/clipping across all 256 Full Cartesian Playwright layout states and `<= 200 KB` gzipped main-shell budget.
+  2. Uploading a match video in `VideoAnalysisDock` when online succeeds against a reachable FastAPI backend (or reports the exact actionable backend-unreachable error rather than falsely claiming Wi-Fi is unavailable).
+  3. Server-side video CV analysis on head-height / low-angle match footage projects players across the full court depth (front, mid, and back court) instead of collapsing both players near the net.
+  4. The 2 advisory warnings from `18-REVIEW.md` (`check-bundle-budget.mjs` `modulepreload`/empty-entry guard and `max-h-full` in `CourtCalibrationModal` & `DrillPlanModal`) are resolved and all Vitest + Playwright + pytest suites pass.
+
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 19 to break down)

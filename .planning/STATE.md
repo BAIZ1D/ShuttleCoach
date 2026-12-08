@@ -112,6 +112,10 @@ Recent decisions affecting current work:
 
 None currently.
 
+### Roadmap Evolution
+
+- Phase 19 added: Inline Quick Shot Selector, Video Upload Wi-Fi Fix & Low-Angle CV Projection
+
 ### Blockers and Risks
 
 None currently blocking.
