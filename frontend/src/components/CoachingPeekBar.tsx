@@ -4,7 +4,6 @@ import {
   ChevronDown,
   ChevronUp,
   Navigation,
-  Sparkles,
 } from 'lucide-react';
 import type { ActiveRank } from '../hooks/useTacticalBoard';
 import {
@@ -137,7 +136,7 @@ export function CoachingPeekBar({
       </div>
 
       <span
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${chrome.surfaceSubtle}`}
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${chrome.surfaceSubtle}`}
       >
         {expandedView ? (
           <ChevronDown className="h-5 w-5" aria-hidden="true" />
@@ -216,7 +215,7 @@ export function CoachingPeekBar({
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   data-testid="inference-latency-pill"
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums ${getOfflinePillClass(
+                  className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-semibold tabular-nums ${getOfflinePillClass(
                     offlineState,
                     theme
                   )}`}
@@ -230,15 +229,14 @@ export function CoachingPeekBar({
                 </span>
                 {differentialBadgeText && (
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${chrome.goldBadge}`}
+                    className={`inline-flex items-center rounded border px-2 py-0.5 text-xs font-semibold ${chrome.goldBadge}`}
                   >
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     {differentialBadgeText}
                   </span>
                 )}
                 {activeCandidate.has_margin_warning && (
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${chrome.warningBadge}`}
+                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold ${chrome.warningBadge}`}
                   >
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                     {t('coaching.tightLineMargin', language)}
@@ -246,7 +244,7 @@ export function CoachingPeekBar({
                 )}
                 {activeCandidate.is_defensive_recovery && (
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${chrome.recoveryBadge}`}
+                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold ${chrome.recoveryBadge}`}
                   >
                     <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
                     {t('coaching.recoverToTPoint', language)}

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { X, Zap } from 'lucide-react';
+import { X } from 'lucide-react';
 import { STROKE_OPTIONS } from '../config/policyConfig';
 import { getLocalizedStrokeName, t } from '../i18n/translations';
 import type { CourtTheme, Language } from '../types/tactical';
@@ -81,7 +81,7 @@ export function RadialStrokeWheel({
             type="button"
             onClick={onClose}
             aria-label={t('wheel.closeAria', language)}
-            className={`flex min-w-[48px] min-h-[48px] items-center justify-center rounded-full border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
+            className={`flex min-w-[48px] min-h-[48px] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 ${chrome.surfaceControl} ${chrome.focusRing}`}
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -117,13 +117,12 @@ export function RadialStrokeWheel({
             data-testid="stroke-option-10"
             aria-pressed={selectedCode === 10}
             onClick={() => handleSelect(10)}
-            className={`w-full min-h-[48px] min-w-[48px] rounded-xl border-2 px-4 py-2 text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
+            className={`w-full min-h-[48px] min-w-[48px] rounded-xl border-2 px-4 py-2 text-xs font-semibold flex items-center justify-center shadow-sm transition focus:outline-none focus-visible:ring-2 ${chrome.focusRing} ${
               selectedCode === 10
                 ? `border-transparent ${chrome.accentSolid}`
                 : chrome.goldSoft
             }`}
           >
-            <Zap className="h-4 w-4" aria-hidden="true" />
             <span>{getLocalizedStrokeName(serveStartOption.code, language)}</span>
           </button>
         )}

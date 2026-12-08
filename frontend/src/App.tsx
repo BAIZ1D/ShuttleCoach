@@ -177,7 +177,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => board.setIsWheelOpen(true)}
-          className={`flex min-h-[48px] min-w-0 flex-1 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-lg backdrop-blur transition focus:outline-none focus-visible:ring-2 ${chrome.surfacePill} ${actionPillHover} ${chrome.focusRing}`}
+          className={`flex min-h-[48px] min-w-0 flex-1 items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold shadow-sm backdrop-blur transition focus:outline-none focus-visible:ring-2 ${chrome.surfacePill} ${actionPillHover} ${chrome.focusRing}`}
         >
           <Crosshair
             className={`h-4 w-4 shrink-0 ${
@@ -194,7 +194,7 @@ export default function App() {
           type="button"
           onClick={board.resetRally}
           aria-label={t('action.resetRally', board.language)}
-          className={`flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold shadow-lg backdrop-blur transition focus:outline-none focus-visible:ring-2 ${chrome.surfacePill} ${actionPillHover} ${chrome.focusRing}`}
+          className={`flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold shadow-sm backdrop-blur transition focus:outline-none focus-visible:ring-2 ${chrome.surfacePill} ${actionPillHover} ${chrome.focusRing}`}
         >
           <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="hidden sm:inline">
