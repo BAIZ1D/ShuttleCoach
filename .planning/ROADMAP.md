@@ -134,7 +134,7 @@
 | 16. Intuitive Shot Visualization & Plain-Language Localized UX | v2.1 | 5/5 | Complete   | 2026-12-04 |
 | 17. Persistent Collapsible Split / Mini-Player Media Dock | v2.1 | 3/3 | Complete    | 2026-12-08 |
 | 18. Automated Multi-Viewport Playwright Suite & Real-Device Validation | v2.1 | 3/3 | Complete    | 2026-12-08 |
-| 19. Inline Quick Shot Selector, Video Upload Wi-Fi Fix & Low-Angle CV Projection | v2.1 | 2/4 | In Progress|  |
+| 19. Inline Quick Shot Selector, Video Upload Wi-Fi Fix & Low-Angle CV Projection | v2.1 | 3/4 | In Progress|  |
 
 ### Phase 19: Inline Quick Shot Selector, Video Upload Wi-Fi Fix & Low-Angle CV Projection
 
@@ -148,7 +148,7 @@
   3. Server-side video CV analysis on head-height / low-angle match footage projects players across the full court depth (front, mid, and back court) instead of collapsing both players near the net.
   4. The 2 advisory warnings from `18-REVIEW.md` (`check-bundle-budget.mjs` `modulepreload`/empty-entry guard and `max-h-full` in `CourtCalibrationModal` & `DrillPlanModal`) are resolved and all Vitest + Playwright + pytest suites pass.
 
-**Plans:** 2/4 plans executed
+**Plans:** 3/4 plans executed
 
 Plans:
 - [ ] TBD (run /gsd-plan-phase 19 to break down)
