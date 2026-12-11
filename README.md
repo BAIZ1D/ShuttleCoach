@@ -8,7 +8,7 @@
 
 **Offline-first AI badminton tactical coaching Progressive Web App (PWA) for grassroots players and school coaches across Southeast Asia.**
 
-- **Live Offline-First PWA:** [https://baiz1d.github.io/ShuttleCoach/](https://baiz1d.github.io/ShuttleCoach/)
+- **Live Offline-First PWA:** [https://baizidalhamid.dpdns.org/ShuttleCoach/](https://baizidalhamid.dpdns.org/ShuttleCoach/)
 - **Tier-2 Cloud API Space:** [https://huggingface.co/spaces/BA1Z1D/shuttlecoach-api](https://huggingface.co/spaces/BA1Z1D/shuttlecoach-api)
 - **Interactive API Docs (Swagger):** [https://ba1z1d-shuttlecoach-api.hf.space/docs](https://ba1z1d-shuttlecoach-api.hf.space/docs)
 - **Deployment & Self-Hosting Runbook:** [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md)
