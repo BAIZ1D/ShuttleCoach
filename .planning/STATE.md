@@ -121,6 +121,7 @@ None currently.
 ### Roadmap Evolution
 
 - Phase 19 added: Inline Quick Shot Selector, Video Upload Wi-Fi Fix & Low-Angle CV Projection
+- Phase 20 added: GitHub Repository Hygiene, PWA GitHub Pages Deployment & Cloud Backend Hosting
 
 ### Blockers and Risks
 

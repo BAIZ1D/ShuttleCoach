@@ -152,3 +152,13 @@
 
 Plans:
 - [x] TBD (run /gsd-plan-phase 19 to break down) (completed 2026-12-08)
+
+### Phase 20: GitHub Repository Hygiene, PWA GitHub Pages Deployment & Cloud Backend Hosting
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 19
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 20 to break down)
