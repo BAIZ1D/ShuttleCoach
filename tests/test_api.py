@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from src.api.main import app, create_app
+from src.api.main import DEFAULT_API_PORT, app, create_app, get_allowed_origins
 from src.api.routes.telemetry import TELEMETRY_BUFFER
 
 MANIFEST_FILE = Path(__file__).resolve().parents[1] / "models" / "onnx" / "manifest.json"
@@ -158,6 +158,46 @@ def test_cors_allows_configured_origin_and_blocks_untrusted():
 
     assert allowed_preflight.headers.get("access-control-allow-origin") == "http://localhost:5173"
     assert "access-control-allow-origin" not in blocked_preflight.headers
+
+
+def test_cors_allows_github_pages_origin_and_blocks_untrusted():
+    """CORS allows https://baiz1d.github.io on OPTIONS and GET, and blocks untrusted origins."""
+    gh_pages_origin = "https://baiz1d.github.io"
+    with TestClient(app) as client:
+        preflight = client.options(
+            "/api/v1/health",
+            headers={
+                "Origin": gh_pages_origin,
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        get_resp = client.get(
+            "/api/v1/health",
+            headers={"Origin": gh_pages_origin},
+        )
+        blocked_preflight = client.options(
+            "/api/v1/health",
+            headers={
+                "Origin": "https://evil.example.com",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+
+    assert preflight.status_code == 200
+    assert preflight.headers.get("access-control-allow-origin") == gh_pages_origin
+    assert get_resp.status_code == 200
+    assert get_resp.headers.get("access-control-allow-origin") == gh_pages_origin
+    assert "access-control-allow-origin" not in blocked_preflight.headers
+
+
+def test_allowed_origins_rejects_wildcard_and_port_pinned_6251(monkeypatch):
+    """ALLOWED_ORIGINS=* is rejected by get_allowed_origins() and DEFAULT_API_PORT stays 6251."""
+    monkeypatch.setenv("ALLOWED_ORIGINS", "*, https://extra.example.org")
+    origins = get_allowed_origins()
+    assert "*" not in origins
+    assert "https://baiz1d.github.io" in origins
+    assert "https://extra.example.org" in origins
+    assert DEFAULT_API_PORT == 6251
 
 
 @pytest.mark.parametrize(
