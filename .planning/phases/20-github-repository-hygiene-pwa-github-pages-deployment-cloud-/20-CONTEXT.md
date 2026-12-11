@@ -20,7 +20,9 @@ created: 2026-12-11
    - PWA installability, Service Worker offline caching, ONNX Runtime Web Wasm, MediaPipe Live Camera, Voice Coaching, and Drill Generator work 100% client-side over HTTPS.
 
 3. **Tier-2 FastAPI + OpenCV Video Analysis Backend → Hugging Face Spaces (Free Gradio SDK)**
-   - Free tier **Gradio SDK** on **CPU basic (2 vCPU, 16 GB RAM)** — no Docker / no PRO plan required.
+   - Space repo: `BA1Z1D/shuttlecoach-api` (`https://huggingface.co/spaces/BA1Z1D/shuttlecoach-api`)
+   - Live API base URL: `https://ba1z1d-shuttlecoach-api.hf.space` *(note: HF username is `BA1Z1D` with `1`; GitHub username is `BAIZ1D` with `I`)*
+   - Free tier **Gradio SDK** (ZeroGPU / CPU basic) — no Docker / no PRO plan required.
    - `app.py` at the Space root mounts our existing FastAPI app (`src.api.main:app`, exposing `/api/v1/health`, `/api/v1/video/*`, `/api/v1/model/*`, `/api/v1/telemetry/*`) onto a lightweight Gradio status page via `gr.mount_gradio_app(app, demo, path="/")` and serves on port `7860` (`0.0.0.0:7860`), while **local development remains permanently pinned to port `6251`** (`127.0.0.1:6251`, never `8000`).
    - Slim `requirements.txt` for the Space (`fastapi`, `uvicorn[standard]`, `pydantic`, `numpy`, `opencv-python-headless`, `gradio`) — no PyTorch/LightGBM needed at API runtime.
    - CORS: `src/api/main.py` allows `https://baiz1d.github.io` (and `ALLOWED_ORIGINS` env override).
