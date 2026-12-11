@@ -396,29 +396,34 @@ describe('tier2Client', () => {
     globalThis.fetch = fetchMock as unknown as typeof fetch;
     const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
 
-    expect(isDeviceOffline()).toBe(false);
-    expect(isTier2Configured()).toBe(true);
-    expect(canAttemptNetwork()).toBe(true);
-    expect(isTier2Configured('')).toBe(false);
-    expect(canAttemptNetwork('')).toBe(false);
+    vi.stubEnv('VITE_API_BASE_URL', '');
+    try {
+      expect(isDeviceOffline()).toBe(false);
+      expect(isTier2Configured()).toBe(true);
+      expect(canAttemptNetwork()).toBe(true);
+      expect(isTier2Configured('')).toBe(false);
+      expect(canAttemptNetwork('')).toBe(false);
 
-    const res = await requestVideoUploadSession({
-      filename: 'court-level.mp4',
-      content_type: 'video/mp4',
-      file_size_bytes: 2048,
-      camera_angle: 'high_angle',
-    });
+      const res = await requestVideoUploadSession({
+        filename: 'court-level.mp4',
+        content_type: 'video/mp4',
+        file_size_bytes: 2048,
+        camera_angle: 'high_angle',
+      });
 
-    expect(res?.session_id).toBe('same-origin-1');
-    expect(getLastVideoFailureReason()).toBeNull();
-    expect(timeoutSpy).toHaveBeenCalledWith(8000);
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/v1/video/upload-session',
-      expect.objectContaining({
-        method: 'POST',
-        body: expect.stringContaining('"camera_angle":"high_angle"'),
-      })
-    );
+      expect(res?.session_id).toBe('same-origin-1');
+      expect(getLastVideoFailureReason()).toBeNull();
+      expect(timeoutSpy).toHaveBeenCalledWith(8000);
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/v1/video/upload-session',
+        expect.objectContaining({
+          method: 'POST',
+          body: expect.stringContaining('"camera_angle":"high_angle"'),
+        })
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('classifies structured VideoFailureReason across offline, invalid_file, server_unreachable, and processing_failed', async () => {

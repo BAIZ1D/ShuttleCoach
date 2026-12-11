@@ -111,8 +111,9 @@ describe('PoseTracker', () => {
     const tracker = new PoseTracker();
     await tracker.init('live');
 
+    const base = import.meta.env.BASE_URL;
     expect(tracker.isInitialized()).toBe(true);
-    expect(mockForVisionTasks).toHaveBeenCalledWith('/mediapipe/wasm');
+    expect(mockForVisionTasks).toHaveBeenCalledWith(`${base}mediapipe/wasm`);
     expect(mockCreateFromOptions).toHaveBeenCalledWith(
       { wasm: 'mock-fileset' },
       expect.objectContaining({
@@ -120,7 +121,7 @@ describe('PoseTracker', () => {
         numPoses: 2,
         baseOptions: expect.objectContaining({
           delegate: 'GPU',
-          modelAssetPath: '/models/pose_landmarker_lite.task',
+          modelAssetPath: `${base}models/pose_landmarker_lite.task`,
         }),
       })
     );
