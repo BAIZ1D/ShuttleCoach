@@ -5,6 +5,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 .ipynb_checkpoints/
+*.egg-info/
 
 # Node / JS
 node_modules/
@@ -12,7 +13,14 @@ dist/
 build/
 .next/
 
-# External references & datasets
+# Testing & Playwright reports
+playwright-report/
+test-results/
+
+# Internal planning artifacts (kept locally, excluded from public repo)
+.planning/
+
+# External references & raw datasets (models/ and data/processed/ remain tracked)
 external/
 data/raw/
 *.csv.gz
