@@ -2,7 +2,7 @@
 title: ShuttleCoach SEA API
 emoji: 🏸
 colorFrom: green
-colorTo: teal
+colorTo: blue
 sdk: gradio
 sdk_version: 5.29.1
 app_file: app.py

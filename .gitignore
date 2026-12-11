@@ -17,8 +17,13 @@ build/
 playwright-report/
 test-results/
 
-# Internal planning artifacts (kept locally, excluded from public repo)
+# Internal planning & agent instruction files (kept locally, excluded from public repo)
 .planning/
+GEMINI.md
+CLAUDE.md
+.gemini/
+.claude/
+.agent/
 
 # External references & raw datasets (models/ and data/processed/ remain tracked)
 external/
