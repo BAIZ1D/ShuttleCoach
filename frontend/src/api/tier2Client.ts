@@ -2,6 +2,17 @@ import type { Persona } from '../types/tactical';
 
 export const MAX_TELEMETRY_BATCH = 50;
 export const MAX_VIDEO_SIZE_BYTES = 52_428_800;
+export const DEFAULT_WAKE_BUDGET_MS = 45_000;
+export const DEFAULT_WAKE_RETRY_DELAY_MS = 3_000;
+export const DEFAULT_UPLOAD_SESSION_TIMEOUT_MS = 8_000;
+
+export interface VideoWakeRetryOptions {
+  onWakingUp?: () => void;
+  wakeBudgetMs?: number;
+  retryDelayMs?: number;
+  attemptTimeoutMs?: number;
+  signal?: AbortSignal;
+}
 
 export interface ModelLatestMeta {
   model_version: string;
@@ -278,9 +289,65 @@ export function flushTelemetryBeacon(baseUrl?: string): boolean {
   }
 }
 
+function isColdStartStatus(status: number): boolean {
+  return status === 502 || status === 503 || status === 504;
+}
+
+function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<boolean> {
+  if (signal?.aborted) {
+    return Promise.resolve(false);
+  }
+  if (ms <= 0) {
+    return Promise.resolve(true);
+  }
+  return new Promise<boolean>((resolve) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve(false);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve(true);
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+function createAttemptSignal(
+  timeoutMs: number,
+  externalSignal?: AbortSignal
+): { signal: AbortSignal; cleanup: () => void } {
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  if (!externalSignal) {
+    return { signal: timeoutSignal, cleanup: () => {} };
+  }
+  if (typeof AbortSignal.any === 'function') {
+    return {
+      signal: AbortSignal.any([timeoutSignal, externalSignal]),
+      cleanup: () => {},
+    };
+  }
+  const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  if (timeoutSignal.aborted || externalSignal.aborted) {
+    controller.abort();
+    return { signal: controller.signal, cleanup: () => {} };
+  }
+  timeoutSignal.addEventListener('abort', onAbort, { once: true });
+  externalSignal.addEventListener('abort', onAbort, { once: true });
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      timeoutSignal.removeEventListener('abort', onAbort);
+      externalSignal.removeEventListener('abort', onAbort);
+    },
+  };
+}
+
 export async function requestVideoUploadSession(
   payload: VideoUploadSessionRequest,
-  baseUrl?: string
+  baseUrl?: string,
+  options?: VideoWakeRetryOptions
 ): Promise<VideoUploadSessionResponse | null> {
   lastVideoFailureReason = null;
   if (
@@ -296,24 +363,94 @@ export async function requestVideoUploadSession(
       : 'server_unreachable';
     return null;
   }
+  if (options?.signal?.aborted) {
+    lastVideoFailureReason = 'server_unreachable';
+    return null;
+  }
+
   const url = `${resolveBaseUrl(baseUrl)}/api/v1/video/upload-session`;
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) {
-      lastVideoFailureReason = classifyHttpFailure(response.status);
+  const wakeBudgetMs = Math.max(
+    0,
+    options?.wakeBudgetMs ?? DEFAULT_WAKE_BUDGET_MS
+  );
+  const retryDelayMs = Math.max(
+    0,
+    options?.retryDelayMs ?? DEFAULT_WAKE_RETRY_DELAY_MS
+  );
+  const attemptTimeoutMs = Math.max(
+    1,
+    options?.attemptTimeoutMs ?? DEFAULT_UPLOAD_SESSION_TIMEOUT_MS
+  );
+  const startedAt = Date.now();
+  let notifiedWaking = false;
+
+  while (true) {
+    if (options?.signal?.aborted) {
+      lastVideoFailureReason = 'server_unreachable';
       return null;
     }
-    return (await response.json()) as VideoUploadSessionResponse;
-  } catch {
-    lastVideoFailureReason = isDeviceOffline()
-      ? 'offline'
-      : 'server_unreachable';
-    return null;
+    if (isDeviceOffline()) {
+      lastVideoFailureReason = 'offline';
+      return null;
+    }
+
+    const attempt = createAttemptSignal(attemptTimeoutMs, options?.signal);
+    let shouldRetry = false;
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: attempt.signal,
+      });
+      if (response.ok) {
+        lastVideoFailureReason = null;
+        return (await response.json()) as VideoUploadSessionResponse;
+      }
+      lastVideoFailureReason = classifyHttpFailure(response.status);
+      if (!isColdStartStatus(response.status)) {
+        return null;
+      }
+      shouldRetry = true;
+    } catch {
+      if (options?.signal?.aborted) {
+        lastVideoFailureReason = 'server_unreachable';
+        return null;
+      }
+      if (isDeviceOffline()) {
+        lastVideoFailureReason = 'offline';
+        return null;
+      }
+      lastVideoFailureReason = 'server_unreachable';
+      shouldRetry = true;
+    } finally {
+      attempt.cleanup();
+    }
+
+    if (!shouldRetry || options?.signal?.aborted || isDeviceOffline()) {
+      return null;
+    }
+
+    const remainingMs = wakeBudgetMs - (Date.now() - startedAt);
+    if (remainingMs <= 0) {
+      return null;
+    }
+
+    if (!notifiedWaking) {
+      notifiedWaking = true;
+      options?.onWakingUp?.();
+      if (options?.signal?.aborted) {
+        return null;
+      }
+    }
+
+    const slept = await sleepWithAbort(
+      Math.min(retryDelayMs, remainingMs),
+      options?.signal
+    );
+    if (!slept) {
+      return null;
+    }
   }
 }
 

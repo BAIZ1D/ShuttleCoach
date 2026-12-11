@@ -371,6 +371,11 @@ describe('useVideoAnalysis', () => {
           [610, 340],
           [30, 340],
         ],
+      }),
+      undefined,
+      expect.objectContaining({
+        signal: expect.any(AbortSignal),
+        onWakingUp: expect.any(Function),
       })
     );
     expect(result.current.phase).toBe('failed');
@@ -407,5 +412,76 @@ describe('useVideoAnalysis', () => {
       window.dispatchEvent(new Event('online'));
     });
     expect(result.current.isOffline).toBe(false);
+  });
+
+  it('updates statusMessage to localized video.wakingUp via onWakingUp and aborts signal on cancelAndReset and unmount', async () => {
+    let capturedOptions: tier2Client.VideoWakeRetryOptions | undefined;
+    const resolvers: Array<
+      (value: tier2Client.VideoUploadSessionResponse | null) => void
+    > = [];
+
+    vi.spyOn(tier2Client, 'requestVideoUploadSession').mockImplementation(
+      (_payload, _baseUrl, options) => {
+        capturedOptions = options;
+        return new Promise((resolve) => {
+          resolvers.push(resolve);
+        });
+      }
+    );
+
+    const { result, unmount } = renderHook(() =>
+      useVideoAnalysis({
+        onLoadTimelineEvent: vi.fn(),
+        language: 'id',
+      })
+    );
+
+    act(() => {
+      result.current.selectFile(
+        new File([new Uint8Array(1024)], 'wake.mp4', { type: 'video/mp4' })
+      );
+    });
+
+    let uploadPromise: Promise<void>;
+    act(() => {
+      uploadPromise = result.current.uploadAndAnalyze();
+    });
+
+    await waitFor(() => {
+      expect(capturedOptions?.onWakingUp).toBeDefined();
+      expect(capturedOptions?.signal).toBeInstanceOf(AbortSignal);
+    });
+
+    act(() => {
+      capturedOptions?.onWakingUp?.();
+    });
+    expect(result.current.statusMessage).toBe(t('video.wakingUp', 'id'));
+    expect(capturedOptions?.signal?.aborted).toBe(false);
+
+    // Cancel aborts in-flight wake-up signal
+    act(() => {
+      result.current.cancelAndReset();
+    });
+    expect(capturedOptions?.signal?.aborted).toBe(true);
+
+    resolvers.shift()?.(null);
+    await act(async () => {
+      await uploadPromise!;
+    });
+
+    // Start a second upload and verify unmount also aborts the signal
+    capturedOptions = undefined;
+    act(() => {
+      uploadPromise = result.current.uploadAndAnalyze();
+    });
+    await waitFor(() => {
+      expect(capturedOptions?.signal).toBeInstanceOf(AbortSignal);
+    });
+    const secondSignal = capturedOptions!.signal!;
+    expect(secondSignal.aborted).toBe(false);
+
+    unmount();
+    expect(secondSignal.aborted).toBe(true);
+    resolvers.shift()?.(null);
   });
 });

@@ -156,6 +156,14 @@ export function useVideoAnalysis({
   const cancelledRef = useRef(false);
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pollResolveRef = useRef<(() => void) | null>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
+
+  const abortUploadRequest = useCallback(() => {
+    if (uploadAbortRef.current !== null) {
+      uploadAbortRef.current.abort();
+      uploadAbortRef.current = null;
+    }
+  }, []);
 
   const clearPendingPollTimer = useCallback(() => {
     if (pollTimerRef.current !== null) {
@@ -173,9 +181,10 @@ export function useVideoAnalysis({
   useEffect(() => {
     return () => {
       cancelledRef.current = true;
+      abortUploadRequest();
       clearPendingPollTimer();
     };
-  }, [clearPendingPollTimer]);
+  }, [abortUploadRequest, clearPendingPollTimer]);
 
   const copy = LOCAL_VIDEO_COPY[language] ?? LOCAL_VIDEO_COPY.en;
   const isBusy =
@@ -269,16 +278,34 @@ export function useVideoAnalysis({
           )
         : undefined;
 
-    const session = await requestVideoUploadSession({
-      filename: selectedFile.name,
-      content_type: getContentType(selectedFile),
-      file_size_bytes: selectedFile.size,
-      chunk_size_bytes: DEFAULT_CHUNK_SIZE_BYTES,
-      camera_angle: cameraAngle,
-      ...(courtCalibrationPoints
-        ? { court_calibration_points: courtCalibrationPoints }
-        : {}),
-    });
+    abortUploadRequest();
+    const uploadController = new AbortController();
+    uploadAbortRef.current = uploadController;
+
+    const session = await requestVideoUploadSession(
+      {
+        filename: selectedFile.name,
+        content_type: getContentType(selectedFile),
+        file_size_bytes: selectedFile.size,
+        chunk_size_bytes: DEFAULT_CHUNK_SIZE_BYTES,
+        camera_angle: cameraAngle,
+        ...(courtCalibrationPoints
+          ? { court_calibration_points: courtCalibrationPoints }
+          : {}),
+      },
+      undefined,
+      {
+        signal: uploadController.signal,
+        onWakingUp: () => {
+          if (!cancelledRef.current) {
+            setStatusMessage(t('video.wakingUp', language));
+          }
+        },
+      }
+    );
+    if (uploadAbortRef.current === uploadController) {
+      uploadAbortRef.current = null;
+    }
 
     if (cancelledRef.current) return;
     if (!session) {
@@ -382,6 +409,7 @@ export function useVideoAnalysis({
       setErrorMessage(t('video.errorProcessingFailed', language));
     }
   }, [
+    abortUploadRequest,
     cameraAngle,
     copy,
     isBusy,
@@ -430,12 +458,13 @@ export function useVideoAnalysis({
 
   const cancelAndReset = useCallback(() => {
     cancelledRef.current = true;
+    abortUploadRequest();
     clearPendingPollTimer();
     setPhase('idle');
     setProgressPct(0);
     setStatusMessage(null);
     setErrorMessage(null);
-  }, [clearPendingPollTimer]);
+  }, [abortUploadRequest, clearPendingPollTimer]);
 
   return {
     selectedFile,

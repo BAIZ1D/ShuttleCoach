@@ -230,7 +230,8 @@ describe('tier2Client', () => {
           content_type: 'video/mp4',
           file_size_bytes: 12_582_912,
         },
-        'https://api.example.com'
+        'https://api.example.com',
+        { wakeBudgetMs: 0 }
       )
     ).resolves.toBeNull();
   });
@@ -410,7 +411,7 @@ describe('tier2Client', () => {
 
     expect(res?.session_id).toBe('same-origin-1');
     expect(getLastVideoFailureReason()).toBeNull();
-    expect(timeoutSpy).toHaveBeenCalledWith(5000);
+    expect(timeoutSpy).toHaveBeenCalledWith(8000);
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/v1/video/upload-session',
       expect.objectContaining({
@@ -471,11 +472,15 @@ describe('tier2Client', () => {
     // 3. server_unreachable (fetch throw + HTTP 404/502/503/504)
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await expect(
-      requestVideoUploadSession({
-        filename: 'net.mp4',
-        content_type: 'video/mp4',
-        file_size_bytes: 1024,
-      })
+      requestVideoUploadSession(
+        {
+          filename: 'net.mp4',
+          content_type: 'video/mp4',
+          file_size_bytes: 1024,
+        },
+        undefined,
+        { wakeBudgetMs: 0 }
+      )
     ).resolves.toBeNull();
     expect(getLastVideoFailureReason()).toBe('server_unreachable');
 
@@ -511,5 +516,133 @@ describe('tier2Client', () => {
     const failedPoll = await pollVideoSession('sess-1');
     expect(failedPoll?.status).toBe('failed');
     expect(getLastVideoFailureReason()).toBe('processing_failed');
+  });
+
+  it('retries on 502/503/504 and transient network errors while online, calls onWakingUp once, and resolves on 201', async () => {
+    const staged = {
+      session_id: 'cold-start-ok',
+      status: 'staged_v2_preview' as const,
+      max_size_bytes: MAX_VIDEO_SIZE_BYTES,
+      chunk_count: 1,
+      supported_codecs: ['H.264/MP4'],
+      pipeline_roadmap: [],
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 503 })
+      .mockRejectedValueOnce(new TypeError('Network timeout'))
+      .mockResolvedValueOnce({ ok: false, status: 502 })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 201,
+        json: async () => staged,
+      });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const onWakingUp = vi.fn();
+    const result = await requestVideoUploadSession(
+      {
+        filename: 'cold-start.mp4',
+        content_type: 'video/mp4',
+        file_size_bytes: 2048,
+      },
+      'https://ba1z1d-shuttlecoach-api.hf.space',
+      {
+        onWakingUp,
+        wakeBudgetMs: 2_000,
+        retryDelayMs: 5,
+        attemptTimeoutMs: 500,
+      }
+    );
+
+    expect(result).toEqual(staged);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(onWakingUp).toHaveBeenCalledTimes(1);
+    expect(getLastVideoFailureReason()).toBeNull();
+  });
+
+  it('never retries on 4xx validation errors or offline state', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    for (const status of [400, 413, 415, 422]) {
+      fetchMock.mockReset();
+      fetchMock.mockResolvedValueOnce({ ok: false, status });
+      const onWakingUp = vi.fn();
+      const res = await requestVideoUploadSession(
+        {
+          filename: 'bad.mp4',
+          content_type: 'video/mp4',
+          file_size_bytes: 1024,
+        },
+        'https://ba1z1d-shuttlecoach-api.hf.space',
+        { onWakingUp, wakeBudgetMs: 1_000, retryDelayMs: 5 }
+      );
+      expect(res).toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(onWakingUp).not.toHaveBeenCalled();
+      expect(getLastVideoFailureReason()).toBe('invalid_file');
+    }
+
+    fetchMock.mockReset();
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      value: false,
+    });
+    const onWakingUpOffline = vi.fn();
+    const offlineRes = await requestVideoUploadSession(
+      {
+        filename: 'offline.mp4',
+        content_type: 'video/mp4',
+        file_size_bytes: 1024,
+      },
+      'https://ba1z1d-shuttlecoach-api.hf.space',
+      { onWakingUp: onWakingUpOffline, wakeBudgetMs: 1_000, retryDelayMs: 5 }
+    );
+    expect(offlineRes).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(onWakingUpOffline).not.toHaveBeenCalled();
+    expect(getLastVideoFailureReason()).toBe('offline');
+  });
+
+  it('stops retrying when wakeBudgetMs is exhausted or AbortSignal is aborted', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 503 });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const onWakingUp = vi.fn();
+    const budgetRes = await requestVideoUploadSession(
+      {
+        filename: 'budget.mp4',
+        content_type: 'video/mp4',
+        file_size_bytes: 1024,
+      },
+      'https://ba1z1d-shuttlecoach-api.hf.space',
+      { onWakingUp, wakeBudgetMs: 30, retryDelayMs: 15 }
+    );
+    expect(budgetRes).toBeNull();
+    expect(onWakingUp).toHaveBeenCalledTimes(1);
+    expect(getLastVideoFailureReason()).toBe('server_unreachable');
+
+    // Abort mid-sleep
+    fetchMock.mockClear();
+    const controller = new AbortController();
+    const abortPromise = requestVideoUploadSession(
+      {
+        filename: 'abort.mp4',
+        content_type: 'video/mp4',
+        file_size_bytes: 1024,
+      },
+      'https://ba1z1d-shuttlecoach-api.hf.space',
+      {
+        wakeBudgetMs: 5_000,
+        retryDelayMs: 2_000,
+        signal: controller.signal,
+        onWakingUp: () => {
+          controller.abort();
+        },
+      }
+    );
+    await expect(abortPromise).resolves.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

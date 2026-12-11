@@ -484,7 +484,12 @@ describe('VideoAnalysisDock', () => {
       );
     });
     expect(sessionSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ camera_angle: 'high_angle' })
+      expect.objectContaining({ camera_angle: 'high_angle' }),
+      undefined,
+      expect.objectContaining({
+        signal: expect.any(AbortSignal),
+        onWakingUp: expect.any(Function),
+      })
     );
   });
 

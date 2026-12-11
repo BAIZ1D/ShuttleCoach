@@ -164,6 +164,7 @@ const EN_MESSAGES = {
     'Upload a short MP4 or MOV clip (under 50 MB) to inspect shots on the tactical court.',
   'video.chooseVideo': 'Choose Video',
   'video.analyzing': 'Analyzing rally shots…',
+  'video.wakingUp': 'Waking up cloud analyzer…',
   'video.uploadFailed':
     'Could not analyze video. Check your connection and use an MP4 or MOV clip under 50 MB.',
   'video.trySample': 'Try Offline Sample Rally',
@@ -375,6 +376,7 @@ const ID_MESSAGES: Record<TranslationKey, string> = {
     'Unggah klip MP4 atau MOV singkat (di bawah 50 MB) untuk melihat pukulan di papan taktik.',
   'video.chooseVideo': 'Pilih Video',
   'video.analyzing': 'Menganalisis pukulan reli…',
+  'video.wakingUp': 'Menyiapkan penganalisis video…',
   'video.uploadFailed':
     'Gagal menganalisis video. Periksa koneksi Anda dan gunakan klip MP4 atau MOV di bawah 50 MB.',
   'video.trySample': 'Coba Contoh Reli Offline',
@@ -584,6 +586,7 @@ const MS_MESSAGES: Record<TranslationKey, string> = {
     'Muat naik klip MP4 atau MOV pendek (bawah 50 MB) untuk menyemak pukulan di gelanggang taktikal.',
   'video.chooseVideo': 'Pilih Video',
   'video.analyzing': 'Menganalisis pukulan rali…',
+  'video.wakingUp': 'Menyediakan penganalisis video…',
   'video.uploadFailed':
     'Tidak dapat menganalisis video. Semak sambungan anda dan gunakan klip MP4 atau MOV bawah 50 MB.',
   'video.trySample': 'Cuba Contoh Rali Luar Talian',
@@ -792,6 +795,7 @@ const TH_MESSAGES: Record<TranslationKey, string> = {
     'อัปโหลดคลิป MP4 หรือ MOV สั้นๆ (ไม่เกิน 50 MB) เพื่อดูลำดับลูกตีบนสนามแท็กติก',
   'video.chooseVideo': 'เลือกวิดีโอ',
   'video.analyzing': 'กำลังวิเคราะห์ลูกตีในแรลลี่…',
+  'video.wakingUp': 'กำลังเปิดระบบวิเคราะห์วิดีโอ…',
   'video.uploadFailed':
     'ไม่สามารถวิเคราะห์วิดีโอได้ ตรวจสอบการเชื่อมต่อและใช้คลิป MP4 หรือ MOV ขนาดไม่เกิน 50 MB',
   'video.trySample': 'ลองคลิปตัวอย่างออฟไลน์',

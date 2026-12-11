@@ -227,4 +227,20 @@ describe('translations', () => {
       expect(hitsCount).toContain('3');
     }
   });
+
+  it('defines plain-language video.wakingUp across EN, ID, MS, and TH with zero forbidden jargon', () => {
+    expect(t('video.wakingUp', 'en')).toBe('Waking up cloud analyzer…');
+    expect(t('video.wakingUp', 'id')).toBe('Menyiapkan penganalisis video…');
+    expect(t('video.wakingUp', 'ms')).toBe('Menyediakan penganalisis video…');
+    expect(t('video.wakingUp', 'th')).toBe('กำลังเปิดระบบวิเคราะห์วิดีโอ…');
+
+    for (const lang of LANGUAGES) {
+      const value = t('video.wakingUp', lang);
+      expect(value.trim().length).toBeGreaterThan(0);
+      const lower = value.toLowerCase();
+      for (const forbidden of FORBIDDEN_JARGON) {
+        expect(lower.includes(forbidden.toLowerCase())).toBe(false);
+      }
+    }
+  });
 });
