@@ -85,9 +85,12 @@ for ATTEMPT in $(seq 1 "${MAX_ATTEMPTS}"); do
     if printf '%s' "${BODY}" | "${PYTHON_BIN}" -c '
 import json, sys
 data = json.load(sys.stdin)
-assert data.get("status") == "ok", f"status={data.get(\"status\")!r}"
-assert data.get("manifest_available") is True, f"manifest_available={data.get(\"manifest_available\")!r}"
-print(f"status={data[\"status\"]}, manifest_available={data[\"manifest_available\"]}, manifest_version={data.get(\"manifest_version\")}")
+status = data.get("status")
+manifest_available = data.get("manifest_available")
+manifest_version = data.get("manifest_version")
+assert status == "ok", "status=%r" % (status,)
+assert manifest_available is True, "manifest_available=%r" % (manifest_available,)
+print("status=%s, manifest_available=%s, manifest_version=%s" % (status, manifest_available, manifest_version))
 '; then
       HEALTH_BODY="${BODY}"
       HEALTH_OK=1
