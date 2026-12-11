@@ -9,6 +9,16 @@ from fastapi import HTTPException
 from src.api.main import app as fastapi_app
 from src.api.routes.model import load_onnx_manifest
 
+try:
+    import spaces
+
+    @spaces.GPU(duration=1)
+    def _zerogpu_health_probe() -> str:
+        """Top-level ZeroGPU hook so the Space boots cleanly on ZeroGPU hardware."""
+        return "ok"
+except ImportError:
+    pass
+
 PWA_URL = "https://baiz1d.github.io/ShuttleCoach/"
 
 
