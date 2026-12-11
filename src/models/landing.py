@@ -135,10 +135,29 @@ class LandingDataset(Dataset):
         return item
 
 
-class LandingMLP(nn.Module):
-    """Dual-head neural network predicting continuous coordinates and discrete grid logits."""
+class ResidualBlock(nn.Module):
+    """Pre-norm residual MLP block with SiLU activation for spatial regression (D-05)."""
 
-    def __init__(self, emb_dim: int = 8):
+    def __init__(self, hidden_dim: int = 128, dropout: float = 0.10):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(hidden_dim, hidden_dim),
+            nn.LayerNorm(hidden_dim),
+            nn.SiLU(),
+            nn.Dropout(dropout),
+            nn.Linear(hidden_dim, hidden_dim),
+            nn.LayerNorm(hidden_dim),
+        )
+        self.act = nn.SiLU()
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.act(x + self.net(x))
+
+
+class LandingMLP(nn.Module):
+    """Dual-head Residual MLP predicting continuous coordinates and discrete grid logits."""
+
+    def __init__(self, emb_dim: int = 8, hidden_dim: int = 128):
         super().__init__()
         self.emb_inc_type = nn.Embedding(11, emb_dim)  # 0..9 strokes + 10 sentinel
         self.emb_inc_zone = nn.Embedding(11, emb_dim)  # 1..10 zones + 0 sentinel
@@ -147,23 +166,17 @@ class LandingMLP(nn.Module):
 
         in_dim = 10 + 4 * emb_dim  # 10 + 32 = 42
 
-        # 3-Layer MLP with LayerNorm and GELU (D-05)
+        # Residual MLP Backbone (2 skip-connection blocks of 128 units with SiLU, D-05)
         self.backbone = nn.Sequential(
-            nn.Linear(in_dim, 128),
-            nn.LayerNorm(128),
-            nn.GELU(),
-            nn.Dropout(0.08),
-            nn.Linear(128, 64),
-            nn.LayerNorm(64),
-            nn.GELU(),
-            nn.Dropout(0.08),
-            nn.Linear(64, 32),
-            nn.LayerNorm(32),
-            nn.GELU(),
+            nn.Linear(in_dim, hidden_dim),
+            nn.LayerNorm(hidden_dim),
+            nn.SiLU(),
+            ResidualBlock(hidden_dim, dropout=0.10),
+            ResidualBlock(hidden_dim, dropout=0.10),
         )
 
-        self.head_coords = nn.Linear(32, 2)  # (x, y) zero-centered in [-1, 1]
-        self.head_zone = nn.Linear(32, 10)  # discrete logits for 10 zones
+        self.head_coords = nn.Linear(hidden_dim, 2)  # (x, y) zero-centered in [-1, 1]
+        self.head_zone = nn.Linear(hidden_dim, 10)  # discrete logits for 10 zones
 
     def forward(
         self,
@@ -222,6 +235,9 @@ def evaluate_landing_model(
     top2_hits = 0
 
     with torch.no_grad():
+        scale = torch.tensor(
+            [COURT_WIDTH_M / 2.0, COURT_LENGTH_M / 2.0], device=device
+        )
         for batch in loader:
             cont = batch["continuous"].to(device)
             inc_t = batch["inc_type"].to(device)
@@ -232,21 +248,13 @@ def evaluate_landing_model(
             tgt_zone = batch["target_zone"].to(device)
 
             pred_coords, pred_logits = model(cont, inc_t, inc_z, p_iso, c_st)
-            loss = 2.0 * smooth_l1(pred_coords, tgt_coords) + 0.5 * ce_loss(
-                pred_logits, tgt_zone
-            )
+            diff_m = (pred_coords - tgt_coords) * scale
+            dist_m = torch.sqrt((diff_m ** 2).sum(dim=-1) + 1e-6)
+            loss = dist_m.mean() + 0.5 * ce_loss(pred_logits, tgt_zone)
 
             bs = cont.size(0)
             total_loss += loss.item() * bs
             total_samples += bs
-
-            # Unscale [-1, 1] -> [0, 1] -> metric meters
-            pred_x_m = ((pred_coords[:, 0] + 1.0) / 2.0) * COURT_WIDTH_M
-            pred_y_m = ((pred_coords[:, 1] + 1.0) / 2.0) * COURT_LENGTH_M
-            tgt_x_m = ((tgt_coords[:, 0] + 1.0) / 2.0) * COURT_WIDTH_M
-            tgt_y_m = ((tgt_coords[:, 1] + 1.0) / 2.0) * COURT_LENGTH_M
-
-            dist_m = torch.sqrt((pred_x_m - tgt_x_m) ** 2 + (pred_y_m - tgt_y_m) ** 2)
             total_dist_m += dist_m.sum().item()
 
             top2_idx = torch.topk(pred_logits, k=2, dim=1).indices
@@ -264,9 +272,9 @@ def evaluate_landing_model(
 def train_landing_model(
     train_df: pd.DataFrame,
     val_df: pd.DataFrame,
-    epochs: int = 15,
+    epochs: int = 35,
     batch_size: int = 256,
-    lr: float = 1e-3,
+    lr: float = 2e-3,
     weight_decay: float = 1e-4,
     checkpoint_path: Path | str = Path("models/landing_mlp.pt"),
     device: Optional[torch.device] = None,
@@ -294,6 +302,9 @@ def train_landing_model(
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
     smooth_l1 = nn.SmoothL1Loss()
     ce_loss = nn.CrossEntropyLoss()
+    scale = torch.tensor(
+        [COURT_WIDTH_M / 2.0, COURT_LENGTH_M / 2.0], device=target_device
+    )
 
     best_val_loss = float("inf")
     best_metrics: dict[str, float] = {}
@@ -314,9 +325,9 @@ def train_landing_model(
 
             optimizer.zero_grad()
             pred_coords, pred_logits = model(cont, inc_t, inc_z, p_iso, c_st)
-            loss = 2.0 * smooth_l1(pred_coords, tgt_coords) + 0.5 * ce_loss(
-                pred_logits, tgt_zone
-            )
+            diff_m = (pred_coords - tgt_coords) * scale
+            dist_loss = torch.sqrt((diff_m ** 2).sum(dim=-1) + 1e-6).mean()
+            loss = dist_loss + 0.5 * ce_loss(pred_logits, tgt_zone)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
             optimizer.step()
@@ -362,8 +373,9 @@ def main() -> None:
     _, val_metrics = train_landing_model(
         train_df=train_df,
         val_df=val_df,
-        epochs=15,
+        epochs=35,
         batch_size=256,
+        lr=2e-3,
         checkpoint_path=model_path,
         device=DEVICE,
     )

@@ -1,11 +1,11 @@
 {
-  "timestamp": "2026-11-13T00:28:48.532685+00:00",
+  "timestamp": "2026-11-13T00:55:16.663565+00:00",
   "dataset_path": "data/processed/test.parquet",
   "dataset_rows": 3253,
   "terminal_rows": 929,
   "artifact_sha256": {
     "stroke_classifier": "d59ddcf3b388226b2a648a61baa91960d795f3f4a1242d10509ba71ecff64369",
-    "landing_mlp": "ee672d6d2588ee228c52340c40510834c1f26dfb8a4103fc4cb2e86a2678aa49",
+    "landing_mlp": "7664fc8aa17f8bf83ceecfc80d8633efe69dc418401994dcdcd4d10352ebb8db",
     "win_predictor": "6f0505889bd3abfe2db820a669005a4daa8897100b1a1cff568f7428498bc4c9"
   },
   "stroke_classifier": {
@@ -17,8 +17,8 @@
     "gate_passed": true
   },
   "landing_mlp": {
-    "mean_euclidean_error_m": 1.638636,
-    "top2_zone_accuracy": 0.705195,
+    "mean_euclidean_error_m": 1.539331,
+    "top2_zone_accuracy": 0.691669,
     "gate_passed": true
   },
   "win_probability": {
