@@ -18,8 +18,10 @@ import type {
   WorkerOutboundMessage,
 } from './onnxPredictor';
 
-// Configure single-threaded Wasm with self-hosted assets (D-01, D-02)
-ort.env.wasm.wasmPaths = '/ort/';
+const BASE_URL = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/');
+
+// Configure single-threaded Wasm with self-hosted assets (D-01, D-02, D-03)
+ort.env.wasm.wasmPaths = `${BASE_URL}ort/`;
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.simd = true;
 ort.env.wasm.proxy = false;
@@ -45,10 +47,10 @@ async function initSessions(): Promise<void> {
     };
 
     const [stroke, landing, win, kinematic] = await Promise.all([
-      ort.InferenceSession.create('/models/stroke_classifier.onnx', options),
-      ort.InferenceSession.create('/models/landing_mlp.onnx', options),
-      ort.InferenceSession.create('/models/win_predictor.onnx', options),
-      ort.InferenceSession.create('/models/kinematic_classifier.onnx', options),
+      ort.InferenceSession.create(`${BASE_URL}models/stroke_classifier.onnx`, options),
+      ort.InferenceSession.create(`${BASE_URL}models/landing_mlp.onnx`, options),
+      ort.InferenceSession.create(`${BASE_URL}models/win_predictor.onnx`, options),
+      ort.InferenceSession.create(`${BASE_URL}models/kinematic_classifier.onnx`, options),
     ]);
 
     sessions = { stroke, landing, win, kinematic };

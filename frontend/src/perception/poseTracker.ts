@@ -9,8 +9,10 @@ export const POSE_LANDMARK_INDEX = {
   RIGHT_ANKLE: 28,
 } as const;
 
-export const DEFAULT_WASM_BASE_PATH = '/mediapipe/wasm';
-export const DEFAULT_POSE_MODEL_PATH = '/models/pose_landmarker_lite.task';
+const BASE_URL = (import.meta.env?.BASE_URL || '/').replace(/\/?$/, '/');
+
+export const DEFAULT_WASM_BASE_PATH = `${BASE_URL}mediapipe/wasm`;
+export const DEFAULT_POSE_MODEL_PATH = `${BASE_URL}models/pose_landmarker_lite.task`;
 
 export type PoseTrackingMode = 'live' | 'drill';
 

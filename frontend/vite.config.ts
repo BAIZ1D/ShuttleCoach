@@ -2,6 +2,16 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+function normalizeBasePath(raw?: string): string {
+  const trimmed = (raw ?? '/').trim();
+  if (!trimmed || trimmed === '/') {
+    return '/';
+  }
+  return `/${trimmed.replace(/^\/+|\/+$/g, '')}/`;
+}
+
+const basePath = normalizeBasePath(process.env.VITE_BASE_PATH);
+
 const apiProxy = {
   '/api': {
     target: process.env.VITE_PROXY_TARGET || 'http://127.0.0.1:6251',
@@ -10,6 +20,7 @@ const apiProxy = {
 };
 
 export default defineConfig({
+  base: basePath,
   plugins: [
     react(),
     VitePWA({
@@ -20,24 +31,25 @@ export default defineConfig({
         short_name: 'ShuttleCoach',
         description: 'Offline-first AI Badminton Tactical Coaching PWA',
         display: 'standalone',
-        start_url: '/',
+        start_url: basePath,
+        scope: basePath,
         theme_color: '#0D6E5B',
         background_color: '#020617',
         icons: [
           {
-            src: '/icons/icon-192.svg',
+            src: `${basePath}icons/icon-192.svg`,
             sizes: '192x192',
             type: 'image/svg+xml',
             purpose: 'any',
           },
           {
-            src: '/icons/icon-512.svg',
+            src: `${basePath}icons/icon-512.svg`,
             sizes: '512x512',
             type: 'image/svg+xml',
             purpose: 'any',
           },
           {
-            src: '/icons/icon-512.svg',
+            src: `${basePath}icons/icon-512.svg`,
             sizes: '512x512',
             type: 'image/svg+xml',
             purpose: 'maskable',
@@ -48,7 +60,8 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm,mjs,onnx,json}'],
         globIgnores: ['**/ort-wasm-simd-threaded.jsep-*.wasm'],
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallback: `${basePath}index.html`,
+        navigateFallbackDenylist: [/^\/api\//, /\/api\//],
         runtimeCaching: [
           {
             urlPattern: /^\/api\/.*$/i,

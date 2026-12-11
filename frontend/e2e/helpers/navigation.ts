@@ -19,7 +19,7 @@ export const SURFACES = [
 export type AppSurface = (typeof SURFACES)[number];
 
 export async function waitForAppReady(page: Page): Promise<void> {
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByTestId('court-stage')).toBeVisible();
   await expect(page.getByTestId('coaching-peek-bar')).toBeVisible();
   await expect(

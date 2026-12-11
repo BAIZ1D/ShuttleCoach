@@ -21,12 +21,26 @@ if (!fs.existsSync(indexHtmlPath)) {
   process.exit(1);
 }
 
+function normalizeBasePath(raw) {
+  const trimmed = (raw || '/').trim();
+  if (!trimmed || trimmed === '/') {
+    return '/';
+  }
+  return `/${trimmed.replace(/^\/+|\/+$/g, '')}/`;
+}
+
+const normalizedBase = normalizeBasePath(process.env.VITE_BASE_PATH);
+
 function isExternalUrl(url) {
   return /^(https?:)?\/\//i.test(url.trim());
 }
 
 function resolveDistAsset(href) {
-  const cleanHref = href.split(/[?#]/)[0].replace(/^\/+/, '');
+  let cleanHref = href.split(/[?#]/)[0];
+  if (normalizedBase !== '/' && cleanHref.startsWith(normalizedBase)) {
+    cleanHref = cleanHref.slice(normalizedBase.length);
+  }
+  cleanHref = cleanHref.replace(/^\/+/, '');
   const resolved = path.resolve(distDir, cleanHref);
   if (!resolved.startsWith(distDir + path.sep)) {
     throw new Error(
