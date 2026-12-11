@@ -65,7 +65,9 @@ cd frontend && npm run dev
 Start the optional backend API from the repository root:
 
 ```bash
-.venv/bin/uvicorn src.api.main:app --reload --port 8000
+uv run uvicorn src.api.main:app --host 127.0.0.1 --port 6251 --reload
+# or:
+uv run python -m src.api.main
 ```
 
 ### 3. Run Full Automated Test Suites

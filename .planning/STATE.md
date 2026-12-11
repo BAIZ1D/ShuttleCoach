@@ -105,6 +105,7 @@ Recent decisions affecting current work:
 - [Phase 17-02]: Keep LiveCameraDock <video> at invariant child index 1 inside a single top container div so expanded <-> minimized transitions never drop MediaStream.
 - [Phase 17-03]: Minimize active camera dock when opening CourtCalibrationModal from either LiveCameraDock or SettingsDrawer so calibration hot-applies without stopping camera tracks.
 - [Phase 17-03]: Single lazy PersistentMediaDockHost chunk (13.93 KB gz) keeps vision_bundle (46.16 KB gz) isolated and index-*.js at 108.10 KB gz (<= 200 KB).
+- [Port Policy]: FastAPI Tier-2 backend is permanently pinned to port `6251` (`127.0.0.1:6251`, never `8000` — `8000` is reserved by GeoRhizome `local_bge_server.py`). Vite `/api` proxy and `src.api.main` default to `6251`.
 
 ### Quick Tasks Completed
 

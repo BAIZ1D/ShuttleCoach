@@ -17,6 +17,9 @@ from src.api.routes.telemetry import router as telemetry_router
 from src.api.routes.video import router as video_router
 from src.api.schemas import HealthResponse
 
+DEFAULT_API_HOST = "127.0.0.1"
+DEFAULT_API_PORT = 6251
+
 DEFAULT_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://localhost:4173",
@@ -105,3 +108,14 @@ def create_app() -> FastAPI:
 
 
 app = create_app()
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        "src.api.main:app",
+        host=os.getenv("SHUTTLECOACH_API_HOST", DEFAULT_API_HOST),
+        port=int(os.getenv("SHUTTLECOACH_API_PORT", str(DEFAULT_API_PORT))),
+        reload=True,
+    )
